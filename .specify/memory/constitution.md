@@ -101,7 +101,9 @@ E2E テストは、作りで安全を保証したうえで CI で繰り返し回
 
 ## 技術的な制約
 
-- C# の Windows アプリケーションとして、Visual Studio 2019（MSBuild 16.x）で開発する。
+- C# の Windows アプリケーションとして、Visual Studio 2026（MSBuild 18.x）で開発する
+  （[ADR-007](../../docs/02_design/decisions/ADR-007_vs2026-community.md)）。Community エディションを
+  使う場合は、ADR-007 の使用条件を満たしていることを毎年確かめる。
   ビルドは `scripts/build.ps1` で行う。
 - 対象の .NET Framework のバージョンは未定（TODO(DOTNET_VERSION): ソリューション作成時に決める）。
 - Microsoft Excel がなくても動作しなければならない。
@@ -138,4 +140,4 @@ E2E テストは、作りで安全を保証したうえで CI で繰り返し回
 - 日々の作業の細かなルールは `AGENTS.md` とオンボーディング資料
   （`docs/00_onboarding/onboarding_dev.md`）に書く。
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-11-30
+**Version**: 2.1.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-11-30

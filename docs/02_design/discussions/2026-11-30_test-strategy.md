@@ -14,7 +14,7 @@
 ## 背景
 
 - 画面は WinForms（.NET Framework）の MDI で、解析ごとに子ウインドウを作る案がある（[2026-11-19_phase1-scope.md](2026-11-19_phase1-scope.md)「画面の構成」）。方式は `/speckit-plan` で決める。
-- 開発は Visual Studio 2019。対象の .NET Framework の版は未定（constitution「技術的な制約」）。
+- 開発は Visual Studio 2026 Community（2026-11-30 に VS2019 から移すことに決めた。[ADR-007](../decisions/ADR-007_vs2026-community.md)）。対象の .NET Framework の版は未定（constitution「技術的な制約」）。下の候補の比較で「VS2019」とある列は、移す前に調べた状況。
 - constitution 原則 I: 普段の自動テストは実機なしで実行できること。exe の実行と実機テストは、人が安全を確かめてから行う。ただし、条件を満たすモック専用の exe は、E2E テストのために人の確認なしに起動してよい（constitution 2.0.0、[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)）。
 - constitution 原則 III: 解析は UI に依存しない純粋な計算として作り、単体テストで確かめる。
 - リポジトリは将来、社内 GitLab へ移る予定。CI の実行場所が変わる。
@@ -67,7 +67,7 @@
   - 許容誤差つきの比較（`Is.EqualTo(x).Within(誤差)`）と、サンプルの CSV ごとに同じテストを回す書き方（`[TestCaseSource]`）がしやすい（原則 II）。
   - `[Apartment(ApartmentState.STA)]` で、WinForms のフォームをテストの中で作れる（段 2）。
   - FlaUI の例は NUnit と組み合わせたものが多い。
-- **確かめること（ソリューションを作るとき）**: どのフレームワークも、最新版が VS2019 で動くかを公式に書いていない。VS2019（MSBuild 16）で、.NET Framework 4.8 のテストのプロジェクトに最新の NUnit とアダプターを入れ、テストエクスプローラーと `vstest.console` で動くかを試す。
+- **確かめること（ソリューションを作るとき）**: VS2026 で、.NET Framework 4.8（x64）のテストのプロジェクトに最新の NUnit とアダプターを入れ、テストエクスプローラーと `vstest.console` で動くかを試す。VS2019 のときに心配した「最新版が動くか」は、VS2026 に移すことで小さくなった（ADR-007）。→ 2026-11-30 に確かめた: NUnit 4.6.0、NUnit3TestAdapter 6.3.1、Microsoft.NET.Test.Sdk 18.12.0 で、VS2026 の `vstest.console` から動いた。`[Explicit]` は普段の実行で飛ばされ、名前を指定したときだけ動いた（ADR-007「開発機での確認」）。
   - 動かなければ、アダプターと `Microsoft.NET.Test.Sdk` を少し古い版（5.x と 17.x など）に下げる。
   - それでも駄目なら MSTest を検討し直す。
   - テストの実行は `.claude/settings.json` で ask になっているので、試すときは人が確認する。
@@ -104,7 +104,7 @@
 - 第一候補だった Verify は、最新版が .NET SDK 9.0.301 以上を前提にしている（README の「Supported SDK」）。VS2019（MSBuild 16）の環境では、そのままでは使えない見込み。
 - 自前の比較は外部への依存がなく、VS2019 でも確実に動く。
 
-**見直す条件**: VS2022 以降に移したら（未決事項「VS2019 を使い続けるか」）、Verify + Verify.NUnit + Verify.ImageMagick に切り替えることを検討する。差分の道具との連携や、正解の更新の手順まで揃っている。
+**見直す条件**: VS2022 以降に移したら（未決事項「VS2019 を使い続けるか」）、Verify + Verify.NUnit + Verify.ImageMagick に切り替えることを検討する。差分の道具との連携や、正解の更新の手順まで揃っている。→ 2026-11-30 に VS2026 に移すことに決めたので（ADR-007）、この条件を満たした。Verify を使うかは、ソリューションを作るときに検討し直す（未決事項）。
 
 候補の比較（2026-11-30 に調べた状況）:
 
@@ -151,12 +151,14 @@
 
 **第一候補を ScottPlot 5 にする理由**: 点数の上限をなくす（ADR-006）ので、大量の点を描けることが spec 001 から必要になる。標準の Chart では、spec 001 から間引きを自前で作ることになる。新しい .NET に移るときも、そのまま使える。
 
-**試すこと（ソリューションを作るとき）**: VS2019 と .NET Framework 4.8 で、次を確かめる。問題が出たら、標準の Chart と間引きの組み合わせを検討し直す。
+**試すこと（ソリューションを作るとき）**: VS2026 と .NET Framework 4.8（x64）で、次を確かめる。問題が出たら、標準の Chart と間引きの組み合わせを検討し直す。
 
 1. ビルドして、MDI の子ウインドウに表示できる。
 2. 数百万点を描ける（表示、拡大・縮小の速さ）。
 3. PrintDocument から印刷できる。
 4. 画面なしで PNG に描ける。
+
+→ 2026-11-30 に VS2026 で、4 を確かめた（ScottPlot 5.1.59 で 200 万点を約 0.3 秒）。ScottPlot.WinForms を使う exe のビルドも通った。1〜3 は、画面に出して人が見る必要があるので、まだ確かめていない（ADR-007「開発機での確認」）。
 
 調べた資料: [NuGet: ScottPlot.WinForms](https://www.nuget.org/packages/ScottPlot.WinForms)、[ScottPlot の変更履歴](https://scottplot.net/changelog/)、[ScottPlot issue #3526](https://github.com/ScottPlot/ScottPlot/issues/3526)、[NuGet: WinForms.DataVisualization](https://feed.nuget.org/packages/WinForms.DataVisualization)、[NuGet: OxyPlot.WindowsForms](https://www.nuget.org/packages/oxyplot.windowsforms)、[Syncfusion Community License](https://www.syncfusion.com/products/communitylicense)。
 
@@ -170,8 +172,9 @@
 
 - [x] **E2E と原則 I の関係** → 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、人の確認なしに起動してよい（[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)、2026-11-30 Shunsuke）。constitution 原則 I を 2.0.0 に改定した（PR #1 で `develop` にマージ済み）。
 - [x] **E2E のツール** → FlaUI（2026-11-30 Shunsuke。上の「E2E のツール」）。
-- [x] **単体テストのフレームワーク** → NUnit（2026-11-30 Shunsuke。上の「単体テストのフレームワーク」）。VS2019 で動くかは、ソリューションを作るときに試す。
-- [ ] **VS2019 を使い続けるか**。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。実際に、画像の比較の第一候補だった Verify は、VS2019 では使えない見込みで見送った。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
+- [x] **単体テストのフレームワーク** → NUnit（2026-11-30 Shunsuke。上の「単体テストのフレームワーク」）。VS2026 で動くかは、ソリューションを作るときに試す。
+- [x] **VS2019 を使い続けるか** → VS2026 Community に移す（2026-11-30 Shunsuke。[ADR-007](../decisions/ADR-007_vs2026-community.md)、constitution 2.1.0）。以下は検討したときの記録。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。実際に、画像の比較の第一候補だった Verify は、VS2019 では使えない見込みで見送った。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
+- [ ] **画像の比較に Verify を使うか**。VS2026 に移すので、Verify（.NET SDK 9.0.301 以上が前提）が使えるようになる見込み。自前の比較のままにするか、ソリューションを作るときに検討し直す。
 - [ ] **CI の実行場所**。UI Automation は、ログインした画面のある環境でないと動かない。GitHub Actions の Windows ランナーなら動く。社内 GitLab で自前の Windows ランナーを使う場合は、ランナーをサービスではなく、ログインしたセッションで動かす必要がある。
 - [x] **画像の比較** → 当面は自前の比較（System.Drawing）。大部分はグラフに渡すデータを比べ、画像の比較は少数に絞る（2026-11-30 Shunsuke。上の「画像の比較」）。VS2022 以降に移したら Verify を検討する。
 - [ ] **グラフの部品**。ScottPlot 5 を第一候補にした（上の「グラフの部品」）。ソリューションを作るときに試し、`/speckit-plan` で決める。
@@ -187,3 +190,4 @@
 - 2026-11-30: 単体テストのフレームワークの候補を調べた。xUnit v3 は公式に VS2022 以降が前提で、NUnit と MSTest も最新版の VS2019 での動作は公式に書かれていない。実機テストに `[Explicit]` を使えることを決め手に、NUnit に決めた（Shunsuke）。
 - 2026-11-30: 画像の比較の候補を調べた。Verify の最新版は .NET SDK 9.0.301 以上が前提で、VS2019 では使えない見込み。当面は自前の比較にし、VS2022 以降に移したら Verify を検討することにした（Shunsuke）。
 - 2026-11-30: グラフの部品の候補を調べた。32,000 点は古い Excel の制限なのでなくしたい（Shunsuke）→ ADR-006。大量の点を描く前提になったので、ScottPlot 5 を第一候補にした。
+- 2026-11-30: VS2019 を使い続けるかを検討し、VS2026 Community に移すことにした（Shunsuke）。会社は Community の使用条件の「enterprise」に当たらない（社員 10 名以下、売上 1.5 億円未満）。→ ADR-007。

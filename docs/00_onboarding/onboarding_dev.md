@@ -77,12 +77,12 @@ TPCVisualLoggingApp は、C# で作る Windows アプリケーションです。
 
 | ツール | 用途 | 根拠 |
 |---|---|---|
-| Visual Studio 2019 | C# のビルド。MSBuild（16.x）を使います | [build.ps1](../../scripts/build.ps1) が VS2019 の MSBuild を探します |
+| Visual Studio 2026 Community | C# のビルド。MSBuild（18.x）を使います。「.NET デスクトップ開発」のワークロードと .NET Framework 4.8 の開発ツールを入れます | [build.ps1](../../scripts/build.ps1) が VS2026 の MSBuild を探します。Community を使う条件（会社の規模、5 人まで）は [ADR-007](../02_design/decisions/ADR-007_vs2026-community.md) にあります |
 | Git | バージョン管理 | — |
 | Python 3.12 | PDF マニュアルを Markdown に変換するツールと、TPC-Excel から VBA を取り出すツール用です。アプリの開発だけなら不要です | 開発者の手元にある `.venv` が Python 3.12 です |
 | RTMC64 の通信ライブラリ | アプリから RTMC64 と通信します | インストールはしません。レジストリや環境変数を変えないポリシーのパッケージで、DLL を exe と同じフォルダに置いて使います（[sdk.md](../03_reference/rtmc64/sdk.md)「DLL の置き方」） |
 
-Visual Studio 2019 のエディションやワークロード、.NET Framework のバージョンは **未整備** です（ソリューション `.sln` がまだリポジトリにありません）。
+.NET Framework のバージョンは **未整備** です（ソリューション `.sln` がまだリポジトリにありません）。テストの道具（NUnit、FlaUI）の都合で、4.8 以上になる見込みです。
 
 ### クローン後にやること
 
@@ -110,7 +110,7 @@ Visual Studio 2019 のエディションやワークロード、.NET Framework �
 | [.claude/settings.json](../../.claude/settings.json) | Claude Code の権限設定です（チームで共有します） |
 | [.claude/README.md](../../.claude/README.md) | 権限設定の意味と理由の説明です |
 | [.claude/skills/](../../.claude/skills/) | Claude Code の skill です（この資料を作る `/onboarding-dev`、営業向け資料を作る `/onboarding-sales`、PDF マニュアルを変換する `/convert-manual`） |
-| [scripts/build.ps1](../../scripts/build.ps1) | VS2019 の MSBuild でビルドするスクリプトです |
+| [scripts/build.ps1](../../scripts/build.ps1) | VS2026 の MSBuild でビルドするスクリプトです |
 | [scripts/convert_pdf.py](../../scripts/convert_pdf.py) | PDF マニュアルを Markdown に変換するスクリプトです |
 | [scripts/extract_vba.py](../../scripts/extract_vba.py) | Excel ファイル（TPC-Excel など）から VBA のソースコードを取り出すスクリプトです |
 | [docs/](../) | ドキュメントです（[8 章](#8-資料の読み方)） |
@@ -131,13 +131,13 @@ C# のソースコードは **未整備** です（まだリポジトリにあ�
 ### ビルド
 
 ```powershell
-.\scripts\build.ps1                          # Debug ビルド（.sln を自動で探します）
+.\scripts\build.ps1                          # Debug ビルド（.sln か .slnx を自動で探します）
 .\scripts\build.ps1 -Configuration Release
 .\scripts\build.ps1 -Solution src\Foo.sln -Platform x64
 ```
 
-- MSBuild は PATH に入っていません。スクリプトがまず vswhere で探し、見つからなければ VS2019 の既定のインストール先を探します。
-- `.sln` が 0 個または複数あるときは、エラーになります。そのときは `-Solution` で指定してください。
+- MSBuild は PATH に入っていません。スクリプトがまず vswhere で探し、見つからなければ VS2026 の既定のインストール先を探します。
+- `.sln` と `.slnx`（VS2026 などが作る新しい形式）が、合わせて 0 個または複数あるときは、エラーになります。そのときは `-Solution` で指定してください。
 - 詳しくは [.claude/README.md の「ビルドスクリプト」](../../.claude/README.md#ビルドスクリプトscriptsbuildps1) を読んでください。
 
 ### 実行
@@ -222,7 +222,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 
 | 文書 | 内容 | 状態 |
 |---|---|---|
-| ★ [constitution.md](../../.specify/memory/constitution.md) | プロジェクト全体の原則です。I 実機の安全を最優先する、II TPC-Excel と計算結果をそろえる、III 取得・表示・解析を分け、追加しやすく作る、IV 記録したデータを欠けさせず、欠けたら隠さない、V 確定した仕様と確かめたユースケースだけを作る | v2.0.0（2026-11-19 制定、2026-11-30 改定） |
+| ★ [constitution.md](../../.specify/memory/constitution.md) | プロジェクト全体の原則です。I 実機の安全を最優先する、II TPC-Excel と計算結果をそろえる、III 取得・表示・解析を分け、追加しやすく作る、IV 記録したデータを欠けさせず、欠けたら隠さない、V 確定した仕様と確かめたユースケースだけを作る | v2.1.0（2026-11-19 制定、2026-11-30 改定） |
 | 機能ごとの仕様（`spec.md`） | — | まだありません。`Approved` の仕様も `Draft` の仕様も 0 件です。次は spec 001 を作る予定です |
 
 ### 02_design: 検討中の資料
@@ -237,6 +237,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-003](../02_design/decisions/ADR-003_supported-versions.md) | 対応する製品ソフトウェアの版（開発時の最新版以降。RTMC64-EC は V310A、DLL 1.9.0.0 以降） |
 | [ADR-004](../02_design/decisions/ADR-004_hardware-test.md) | 実機をつないだテストは、人が安全を確かめて許可したときだけ行う。軸の動作は人が別のツールで行い、テストからは送らない |
 | [ADR-005](../02_design/decisions/ADR-005_e2e-mock-exe.md) | 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、E2E テストで人の確認なしに起動してよい（constitution 2.0.0 の原則 I） |
+| [ADR-007](../02_design/decisions/ADR-007_vs2026-community.md) | 開発環境を Visual Studio 2026 Community に移す（constitution 2.1.0）。Community を使える条件を毎年確かめる |
 | [ADR-006](../02_design/decisions/ADR-006_no-point-limit.md) | データの点数に上限を設けない（TPC-Excel の 32,000 点の制限を引き継がない）。上限を超えるデータでの TPC-Excel との違いは spec 001 に書く |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応） |
 
