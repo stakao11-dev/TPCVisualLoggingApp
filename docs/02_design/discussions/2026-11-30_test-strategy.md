@@ -14,7 +14,8 @@
 ## 背景
 
 - 画面は WinForms（.NET Framework）の MDI で、解析ごとに子ウインドウを作る案があった（[2026-11-19_phase1-scope.md](2026-11-19_phase1-scope.md)「画面の構成」）。2026-11-30 に MDI はやめ、画面の並べ方と UI の技術（WinForms、WPF、WinUI 3）を検討し直すことにした（[2026-11-30_ui-layout.md](2026-11-30_ui-layout.md)）。このメモの道具（NUnit、FlaUI、ScottPlot）は、どの技術でも使える。
-- 開発は Visual Studio 2026 Community（2026-11-30 に VS2019 から移すことに決めた。[ADR-007](../decisions/ADR-007_vs2026-community.md)）。対象の .NET Framework の版は未定（constitution「技術的な制約」）。下の候補の比較で「VS2019」とある列は、移す前に調べた状況。- constitution 原則 I: 普段の自動テストは実機なしで実行できること。exe の実行と実機テストは、人が安全を確かめてから行う。ただし、条件を満たすモック専用の exe は、E2E テストのために人の確認なしに起動してよい（constitution 2.0.0、[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)）。
+- 開発は Visual Studio 2026 Community（2026-11-30 に VS2019 から移すことに決めた。[ADR-007](../decisions/ADR-007_vs2026-community.md)）。対象の .NET Framework の版は未定（constitution「技術的な制約」）。下の候補の比較で「VS2019」とある列は、移す前に調べた状況。
+- constitution 原則 I: 普段の自動テストは実機なしで実行できること。exe の実行と実機テストは、人が安全を確かめてから行う。ただし、条件を満たすモック専用の exe は、E2E テストのために人の確認なしに起動してよい（constitution 2.0.0、[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)）。
 - constitution 原則 III: 解析は UI に依存しない純粋な計算として作り、単体テストで確かめる。
 - リポジトリは将来、社内 GitLab へ移る予定。CI の実行場所が変わる。
 
@@ -175,7 +176,7 @@
 - [x] **VS2019 を使い続けるか** → VS2026 Community に移す（2026-11-30 Shunsuke。[ADR-007](../decisions/ADR-007_vs2026-community.md)、constitution 2.1.0）。以下は検討したときの記録。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。実際に、画像の比較の第一候補だった Verify は、VS2019 では使えない見込みで見送った。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
 - [ ] **画像の比較に Verify を使うか**。VS2026 に移すので、Verify（.NET SDK 9.0.301 以上が前提）が使えるようになる見込み。自前の比較のままにするか、ソリューションを作るときに検討し直す。
 - [ ] **CI の実行場所**。UI Automation は、ログインした画面のある環境でないと動かない。GitHub Actions の Windows ランナーなら動く。社内 GitLab で自前の Windows ランナーを使う場合は、ランナーをサービスではなく、ログインしたセッションで動かす必要がある。
-- [x] **画像の比較** → 当面は自前の比較（System.Drawing）。大部分はグラフに渡すデータを比べ、画像の比較は少数に絞る（2026-11-30 Shunsuke。上の「画像の比較」）。VS2022 以降に移したら Verify を検討する。
+- [x] **画像の比較** → 当面は自前の比較（System.Drawing）。大部分はグラフに渡すデータを比べ、画像の比較は少数に絞る（2026-11-30 Shunsuke。上の「画像の比較」）。VS2026 に移すので（ADR-007）、Verify を使うかは下の未決事項「画像の比較に Verify を使うか」で検討する。
 - [ ] **グラフの部品**。ScottPlot 5 を第一候補にした（上の「グラフの部品」）。ソリューションを作るときに試し、`/speckit-plan` で決める。
 - [x] **通信ライブラリ（DLL）は 32 ビットか 64 ビットか** → 両方の版があるので、64 ビット版を使い、アプリも 64 ビット（x64）で作る（2026-11-30 Shunsuke。[sdk.md](../../03_reference/rtmc64/sdk.md)）。メモリの約 2 GB の制限はなくなり、SkiaSharp のネイティブの DLL も 64 ビット用を同梱する。テストのプロジェクトも x64 で動かす。
 - [ ] **.NET Framework の版との相性**。FlaUI 5.0.0 は 4.8 以上が前提（確かめた）。少なくともテストのプロジェクトは 4.8 以上にする必要があるので、constitution の TODO(DOTNET_VERSION) は 4.8 か 4.8.1 にするのが自然。Verify を使う場合は、その対応版も版を決めるときに確かめる。

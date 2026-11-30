@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
 function Find-MSBuild {
-    # 1. vswhere で VS2026 (18.x) を探す
+    # 1. vswhere で VS2026 (18.x) の正式版を探す。プレビュー版 (Insiders) は対象にしない (-prerelease を付けない)
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     if (Test-Path $vswhere) {
         $found = & $vswhere -version '[18.0,19.0)' -products * -requires Microsoft.Component.MSBuild `
@@ -32,14 +32,20 @@ function Find-MSBuild {
         if ($found) { return $found }
     }
     # 2. vswhere に登録されていない場合は既定のインストール先を探す
-    #    (VS2022 以降は 64 ビットの Program Files に入る。VS2026 のフォルダ名は 18 か 2026 のどちらも見る)
-    foreach ($folder in '18', '2026') {
-        foreach ($edition in 'Enterprise', 'Professional', 'Community', 'BuildTools') {
-            $path = Join-Path $env:ProgramFiles "Microsoft Visual Studio\$folder\$edition\MSBuild\Current\Bin\MSBuild.exe"
-            if (Test-Path $path) { return $path }
+    #    - VS 本体 (Community など) は 64 ビットの Program Files に、単体の Build Tools は Program Files (x86) に入るので、両方を見る
+    #    - 32 ビットの PowerShell では $env:ProgramFiles が (x86) を指すので、64 ビット側は $env:ProgramW6432 で求める
+    #    - VS2026 のフォルダ名は 18 か 2026 のどちらも見る
+    $bases = @($env:ProgramW6432, $env:ProgramFiles, ${env:ProgramFiles(x86)}) |
+        Where-Object { $_ } | Select-Object -Unique
+    foreach ($base in $bases) {
+        foreach ($folder in '18', '2026') {
+            foreach ($edition in 'Enterprise', 'Professional', 'Community', 'BuildTools') {
+                $path = Join-Path $base "Microsoft Visual Studio\$folder\$edition\MSBuild\Current\Bin\MSBuild.exe"
+                if (Test-Path $path) { return $path }
+            }
         }
     }
-    throw 'Visual Studio 2026 の MSBuild.exe が見つかりません。VS2026 (Community など) と「.NET デスクトップ開発」のワークロードを入れてください (ADR-007)。'
+    throw 'Visual Studio 2026 (正式版) の MSBuild.exe が見つかりません。VS2026 (Community など) と「.NET デスクトップ開発」のワークロードを入れてください。プレビュー版 (Insiders) は対象にしていません (ADR-007)。'
 }
 
 if (-not $Solution) {
