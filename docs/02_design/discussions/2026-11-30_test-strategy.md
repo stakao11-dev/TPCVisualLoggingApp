@@ -3,7 +3,7 @@
 - **ステータス**: 検討中（検討中 / 決定済み / 見送り）
 - **作成日**: 2026-11-30
 - **関係者**: Shunsuke
-- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。画面のテストのツールは未決
+- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」に記録。ADR はまだ）。ほかは未決
 
 ## 何を決めたいか
 
@@ -32,15 +32,32 @@
 - 良い点: 大部分を速く壊れにくい段 1・2 で確かめられる。段 2 を効かせるため画面のロジックをフォームから分けることが、原則 III とも合う。
 - 気になる点: 段 3 は exe を起動するので、原則 I との関係を決める必要がある（→ ADR-005 で決定）。
 
-### E2E のツールの比較
+### E2E のツール: FlaUI に決定（2026-11-30 Shunsuke）
 
-| ツール | 評価 |
-|---|---|
-| FlaUI | 有力。C# で書け、NUnit などと組み合わせられる。WinForms では UIA2 のほうが安定することがあり、UIA2 と UIA3 を切り替えられる。オープンソース（MIT）。TestStack.White の後継 |
-| WinAppDriver（Appium） | Microsoft の更新がほぼ止まっている。開発者モードが要る |
-| Coded UI Test | VS2019 が最後の版で、廃止済み |
-| TestComplete、Ranorex | 記録して再生でき、非エンジニアも書ける。有償でライセンスの費用が大きい |
-| pywinauto | Python。チームの言語（C#）とそろわない |
+- **使うもの**: FlaUI（UI Automation を C# から使うライブラリ。オープンソース、MIT）。WinForms では UIA2 のほうが安定することがあるので、UIA2 と UIA3 のどちらを使うかは、実際の画面で試して決める。
+- **理由**
+  - C# のテストのプロジェクトに NuGet で入れるだけで済み、同じソリューションで、NUnit や MSTest と組み合わせて書ける。動かす部品が一番少ない。
+  - ADR-005 の起動前の確認（DLL と本物の取得部品がないこと）も、同じテストのコードに書ける。
+  - リリースの間隔は長い（v4 が 2022 年、v5 が 2025 年）が、開発は続いている（リポジトリの更新は 2026-08 まで）。
+- **前提になること**: FlaUI 5.0.0 は .NET Framework 4.8 以上が前提（v4 で 4.8 未満の対応をやめた）。アプリのテストのプロジェクトも 4.8 以上にする必要がある（未決事項「.NET Framework の版との相性」）。
+- **見直す条件**: WinCore ドライバー（下の表）の実績が増え、FlaUI の開発が止まった場合は、比べ直す。
+
+候補の比較（2026-11-30 に調べた状況）:
+
+| 候補 | 種類 | 書く言語 | 状況 | 評価 |
+|---|---|---|---|---|
+| **FlaUI** | ライブラリ（UI Automation を直接使う） | C# | 最新は v5.0.0（2025-02）。.NET Framework 4.8 と新しい .NET を対象にしている | **採用** |
+| Appium + WinCore ドライバー | Appium（WebDriver の仕組み）のドライバー | C# など | 2026-03 にできた、Appium 4 以降の公式の Windows 用ドライバー。WinAppDriver は不要。UWP、WinForms、WPF、Win32 に対応 | 様子見。仕組みはよいが、Node.js の Appium サーバーが別に要り、まだ実績が少ない |
+| Appium + NovaWindows ドライバー | 同上（コミュニティ製） | C# など | コミュニティが保守。WinAppDriver は不要 | 公式が WinCore に移ったので、選ぶ理由が薄い |
+| WinAppDriver（旧来の Appium ドライバー） | Microsoft のサーバー | C# など | 最後のリリースは v1.2.99（2021-07）。Appium も保守されていないと明記し、legacy 扱い | 使わない |
+| Robot Framework + robotframework-flaui | キーワードで書く枠組み（中身は FlaUI） | Python とキーワード | — | Python の環境が増え、C# とそろわない |
+| pywinauto | ライブラリ | Python | — | C# とそろわない |
+| TestComplete、Ranorex | 有償の製品 | 記録と再生、スクリプト | 更新は続いている（画像認識、OCR など）。Ranorex は年 $2,500／人からという掲載がある | 非エンジニアも書けるが、費用に見合う規模ではない |
+| Coded UI Test | Visual Studio の機能 | C# | VS2019 が最後で、廃止済み | 使えない |
+
+画面を見て操作する AI（computer use など）は、毎回同じ結果になるとは限らず、繰り返し回すテストに向かないので、候補にしていない。
+
+調べた資料: [FlaUI のリリース](https://github.com/FlaUI/FlaUI/releases)、[NuGet: FlaUI.UIA3](https://www.nuget.org/packages/FlaUI.UIA3)、[Appium Drivers](https://appium.io/docs/en/latest/ecosystem/drivers/)、[appium-wincore-driver](https://github.com/appium/appium-wincore-driver)、[WinAppDriver のリリース](https://github.com/microsoft/WinAppDriver/releases)。
 
 ### 実機テスト（ADR-004 で決定）
 
@@ -50,13 +67,15 @@
 
 ## 未決事項
 
-- [x] **E2E と原則 I の関係** → 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、人の確認なしに起動してよい（[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)、2026-11-30 Shunsuke）。constitution 原則 I の改定（MAJOR）が必要。
+- [x] **E2E と原則 I の関係** → 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、人の確認なしに起動してよい（[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)、2026-11-30 Shunsuke）。constitution 原則 I を 2.0.0 に改定した（PR #1 で `develop` にマージ済み）。
+- [x] **E2E のツール** → FlaUI（2026-11-30 Shunsuke。上の「E2E のツール」）。
 - [ ] **CI の実行場所**。UI Automation は、ログインした画面のある環境でないと動かない。GitHub Actions の Windows ランナーなら動く。社内 GitLab で自前の Windows ランナーを使う場合は、ランナーをサービスではなく、ログインしたセッションで動かす必要がある。
 - [ ] **グラフの部品**。標準の Chart か、ScottPlot などの外部ライブラリか。段 2 の画像比較のしやすさが変わる。
-- [ ] **.NET Framework の版との相性**。FlaUI と Verify の最近の版は、.NET Framework 4.6.2 か 4.8 以上を前提にしていることがある。版を決めるときに確かめる。
+- [ ] **.NET Framework の版との相性**。FlaUI 5.0.0 は 4.8 以上が前提（確かめた）。少なくともテストのプロジェクトは 4.8 以上にする必要があるので、constitution の TODO(DOTNET_VERSION) は 4.8 か 4.8.1 にするのが自然。Verify を使う場合は、その対応版も版を決めるときに確かめる。
 - [ ] **実機テストの進め方の細部**（ADR-004 の「影響」）。分類の付け方、実行の指定のしかた、実行の記録の残し方。`/speckit-plan` で決める。
 
 ## メモ
 
 - 2026-11-30: これまでの開発でも、安全な試験機（モータの先に円盤が付いているだけのもの）で、実際のサーボの応答を使ってテストしてきた（Shunsuke）。条件を幅広く振れるので、人の確認を前提に実機テストを認めるほうが効果的。
 - 2026-11-30: 動作の指令をテストのコードから送る案（条件を振った試験を丸ごと自動化できる）と、人が別のツールで動かす案を比べ、後者に決めた（Shunsuke）。理由は ADR-004。
+- 2026-11-30: E2E のツールの候補を調べ直した。Appium の Windows 用ドライバーが WinCore に入れ替わり、WinAppDriver を使う旧来のドライバーは legacy 扱いになっていた。FlaUI に決めた（Shunsuke）。
