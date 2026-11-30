@@ -3,7 +3,7 @@
 - **ステータス**: 検討中（検討中 / 決定済み / 見送り）
 - **作成日**: 2026-11-30
 - **関係者**: Shunsuke
-- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI、単体テストのフレームワークは NUnit に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」「単体テストのフレームワーク」に記録。ADR はまだ）。ほかは未決
+- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI、単体テストのフレームワークは NUnit、画像の比較は当面は自前の比較に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」「単体テストのフレームワーク」「画像の比較」に記録。ADR はまだ）。ほかは未決
 
 ## 何を決めたいか
 
@@ -26,7 +26,7 @@
 | 段 | 何を確かめるか | ツール（案） | exe の起動 |
 |---|---|---|---|
 | 1. 単体テスト | 解析の計算、CSV の読み込み、欠けの扱い | NUnit（下の「単体テストのフレームワーク」） | しない |
-| 2. 画面のロジックと描画 | Presenter（MVP など）の振る舞い。グラフや印刷の画像が前と同じか | NUnit と Verify（画像のスナップショット比較） | しない（テストの中でフォームを作り、Bitmap に描く） |
+| 2. 画面のロジックと描画 | Presenter（MVP など）の振る舞い。グラフに渡すデータ。少数のグラフや印刷の画像が前と同じか | NUnit と自前の画像の比較（下の「画像の比較」） | しない（テストの中でフォームを作り、Bitmap に描く） |
 | 3. E2E | メニューから解析を開き、CSV を読み、グラフが出るまでの主な流れ | FlaUI（UI Automation） | する（DLL はモックに固定） |
 
 - 良い点: 大部分を速く壊れにくい段 1・2 で確かめられる。段 2 を効かせるため画面のロジックをフォームから分けることが、原則 III とも合う。
@@ -84,6 +84,40 @@
 
 調べた資料: [NUnit のリリースノート](https://docs.nunit.org/articles/nunit/release-notes/framework.html)、[NUnit VS Test Adapter](https://docs.nunit.org/articles/vs-test-adapter/Index.html)、[MSTest v3 から v4 への移行](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-migration-v3-v4)、[NuGet: Microsoft.NET.Test.Sdk](https://www.nuget.org/packages/Microsoft.NET.Test.Sdk)、[xUnit v3 への移行](https://xunit.net/docs/getting-started/v3/migration)、[NuGet: xunit.runner.visualstudio](https://www.nuget.org/packages/xunit.runner.visualstudio)、[TUnit](https://github.com/thomhurst/TUnit)。
 
+### 画像の比較: 当面は自前の比較に決定（2026-11-30 Shunsuke）
+
+**考え方: 画素で比べるのは壊れやすいので、2 段に分ける**
+
+グラフの画像は、フォント、画面の拡大率、Windows の更新、グラフの部品の版で、1 画素単位で変わる。画素の比較ばかりにすると、計算は正しいのにテストが落ちることが増える。
+
+1. **大部分は、グラフに渡すデータを比べる**。系列の点の値、軸の範囲、ラベル、判定の結果など（段 2 の Presenter の出力）。NUnit の比較だけで書け、画面の環境に左右されない。
+2. **画像の比較は少数に絞る**。グラフの見た目、印刷、画像の保存の確認に、数枚だけ使う。描く条件（画面の拡大率 100% など）をそろえ、許容差を持たせる。
+
+**使うもの（2 の画像の比較）**
+
+- 自前の比較を書く。正解の画像（PNG）をリポジトリに置き、テストで描いた画像と System.Drawing で画素を比べる。許容差と、食い違ったときの差分画像の保存も自前で書く（数十〜百行程度の見込み）。
+- 差分の数値や差分画像の作りに手間がかかるようになったら、Magick.NET（Apache-2.0）を足す。.NET Framework の対応版は足すときに確かめる。
+- 正解の画像を更新する手順（どの画像を、誰が見て正しいと判断して置き換えるか）は `/speckit-plan` で決める。
+
+**理由**
+
+- 第一候補だった Verify は、最新版が .NET SDK 9.0.301 以上を前提にしている（README の「Supported SDK」）。VS2019（MSBuild 16）の環境では、そのままでは使えない見込み。
+- 自前の比較は外部への依存がなく、VS2019 でも確実に動く。
+
+**見直す条件**: VS2022 以降に移したら（未決事項「VS2019 を使い続けるか」）、Verify + Verify.NUnit + Verify.ImageMagick に切り替えることを検討する。差分の道具との連携や、正解の更新の手順まで揃っている。
+
+候補の比較（2026-11-30 に調べた状況）:
+
+| 候補 | 中身 | .NET Framework | VS2019 | ライセンス | 評価 |
+|---|---|---|---|---|---|
+| Verify + Verify.NUnit + Verify.ImageMagick | スナップショットテストの定番。画像は ImageMagick で許容差つきで比べる | 4.6.2 以上（Verify.ImageMagick は 4.8 を対象） | 最新版は .NET SDK 9.0.301 以上が前提 | MIT（ImageMagick 側は Apache-2.0） | VS2022 以降に移したら第一候補 |
+| Verify + Verify.ImageSharp.Compare | 画像の比較に ImageSharp を使う | 最新版は .NET 8 のみ | 使えない | ImageSharp は Six Labors Split License（年商 100 万ドル以上の会社は有償の可能性） | 使わない |
+| Verify + Verify.Phash | 見た目が似ているかで比べる（知覚ハッシュ） | .NET Standard 2.0 経由 | 使えない（Verify と同じ） | — | 細かな違いを見逃しやすい |
+| ApprovalTests.Net（WinFormsApprovals） | Verify の前身。フォームを画像にして比べる | 対応 | 動く見込み | Apache-2.0 | 更新は 2025-10 まで。WinForms 用は 2018 年から更新がなく、後継として Verify を勧めている |
+| **自前の比較**（System.Drawing）＋必要なら Magick.NET | 正解の PNG と画素で比べる | 対応 | 動く | 自前のコード。Magick.NET は Apache-2.0 | **採用（当面）** |
+
+調べた資料: [Verify](https://github.com/VerifyTests/Verify)、[NuGet: Verify.ImageMagick](https://nuget.org/packages/Verify.ImageMagick)、[NuGet: Verify.ImageSharp.Compare](https://nuget.org/packages/Verify.ImageSharp.Compare)、[NuGet: ApprovalTests.WinForms](https://packages.nuget.org/packages/ApprovalTests.WinForms)、[ImageSharp のライセンス](https://packages.nuget.org/packages/SixLabors.ImageSharp/3.1.3/License)、[Magick.NET](https://github.com/dlemstra/Magick.NET)。
+
 ### 実機テスト（ADR-004 で決定）
 
 - 人が安全を確かめて許可したときだけ行う。普段のテストとは別の分類にする。
@@ -95,9 +129,10 @@
 - [x] **E2E と原則 I の関係** → 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、人の確認なしに起動してよい（[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)、2026-11-30 Shunsuke）。constitution 原則 I を 2.0.0 に改定した（PR #1 で `develop` にマージ済み）。
 - [x] **E2E のツール** → FlaUI（2026-11-30 Shunsuke。上の「E2E のツール」）。
 - [x] **単体テストのフレームワーク** → NUnit（2026-11-30 Shunsuke。上の「単体テストのフレームワーク」）。VS2019 で動くかは、ソリューションを作るときに試す。
-- [ ] **VS2019 を使い続けるか**。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
+- [ ] **VS2019 を使い続けるか**。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。実際に、画像の比較の第一候補だった Verify は、VS2019 では使えない見込みで見送った。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
 - [ ] **CI の実行場所**。UI Automation は、ログインした画面のある環境でないと動かない。GitHub Actions の Windows ランナーなら動く。社内 GitLab で自前の Windows ランナーを使う場合は、ランナーをサービスではなく、ログインしたセッションで動かす必要がある。
-- [ ] **グラフの部品**。標準の Chart か、ScottPlot などの外部ライブラリか。段 2 の画像比較のしやすさが変わる。
+- [x] **画像の比較** → 当面は自前の比較（System.Drawing）。大部分はグラフに渡すデータを比べ、画像の比較は少数に絞る（2026-11-30 Shunsuke。上の「画像の比較」）。VS2022 以降に移したら Verify を検討する。
+- [ ] **グラフの部品**。標準の Chart か、ScottPlot などの外部ライブラリか。グラフに渡すデータの取り出しやすさと、Bitmap への描きやすさが変わる。
 - [ ] **.NET Framework の版との相性**。FlaUI 5.0.0 は 4.8 以上が前提（確かめた）。少なくともテストのプロジェクトは 4.8 以上にする必要があるので、constitution の TODO(DOTNET_VERSION) は 4.8 か 4.8.1 にするのが自然。Verify を使う場合は、その対応版も版を決めるときに確かめる。
 - [ ] **実機テストの進め方の細部**（ADR-004 の「影響」）。分類の付け方、実行の指定のしかた、実行の記録の残し方。`/speckit-plan` で決める。
 
@@ -107,3 +142,4 @@
 - 2026-11-30: 動作の指令をテストのコードから送る案（条件を振った試験を丸ごと自動化できる）と、人が別のツールで動かす案を比べ、後者に決めた（Shunsuke）。理由は ADR-004。
 - 2026-11-30: E2E のツールの候補を調べ直した。Appium の Windows 用ドライバーが WinCore に入れ替わり、WinAppDriver を使う旧来のドライバーは legacy 扱いになっていた。FlaUI に決めた（Shunsuke）。
 - 2026-11-30: 単体テストのフレームワークの候補を調べた。xUnit v3 は公式に VS2022 以降が前提で、NUnit と MSTest も最新版の VS2019 での動作は公式に書かれていない。実機テストに `[Explicit]` を使えることを決め手に、NUnit に決めた（Shunsuke）。
+- 2026-11-30: 画像の比較の候補を調べた。Verify の最新版は .NET SDK 9.0.301 以上が前提で、VS2019 では使えない見込み。当面は自前の比較にし、VS2022 以降に移したら Verify を検討することにした（Shunsuke）。
