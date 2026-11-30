@@ -113,6 +113,7 @@ TPCVisualLoggingApp は、C# で作る Windows アプリケーションです。
 | [scripts/build.ps1](../../scripts/build.ps1) | VS2026 の MSBuild でビルドするスクリプトです |
 | [scripts/convert_pdf.py](../../scripts/convert_pdf.py) | PDF マニュアルを Markdown に変換するスクリプトです |
 | [scripts/extract_vba.py](../../scripts/extract_vba.py) | Excel ファイル（TPC-Excel など）から VBA のソースコードを取り出すスクリプトです |
+| [scripts/export_tpcexcel_result.ps1](../../scripts/export_tpcexcel_result.ps1) | 開いている TPC-Excel V11 の「測定結果」シートを、正解値の CSV に書き出すスクリプトです。手順は [v11-expected-values.md](../03_reference/tpcexcel/v11-expected-values.md) にあります |
 | [docs/](../) | ドキュメントです（[8 章](#8-資料の読み方)） |
 | [specs/](../../specs/) | 確定した仕様です（Spec Kit で機能ごとに作ります） |
 | [.specify/](../../.specify/) | Spec Kit の設定・テンプレートと、プロジェクトの原則（[constitution.md](../../.specify/memory/constitution.md)）です |
@@ -124,7 +125,7 @@ C# のソースコードは **未整備** です（まだリポジトリにあ�
 
 - `.cs`、`.csproj`、`.sln`、`.ps1`、`.bas`（VBA）などの Windows 系ファイルは、**CRLF** に固定しています（[.gitattributes](../../.gitattributes)）。
 - Excel ファイル（`.xls`、`.xlt`、`.xlsx`、`.xlsm`、`.xltm`）は、バイナリとして扱います。
-- `build.ps1` は **BOM 付き UTF-8** で保存しています。Windows PowerShell 5.1 で日本語が文字化けしないようにするためです。編集するときもこの形式を保ってください。
+- `build.ps1` と `export_tpcexcel_result.ps1` は **BOM 付き UTF-8** で保存しています。Windows PowerShell 5.1 で日本語が文字化けしないようにするためです。編集するときもこの形式を保ってください。
 
 ## 5. ビルドと実行
 
@@ -368,6 +369,7 @@ TPC-Excel を新しい Excel（Office 2024）で動かすための修正は、�
 | ★ Tpc-Excel2024_V11/TPC-Excel2024_V11.xltm | TPC-Excel 本体（Office 2024 向け）。V10 のボタンの不具合を直し、説明行付きの CSV を読めるようにした版で、今後の作業の基準です。解析の計算は V10 と同じです |
 | Tpc-Excel_V16A/sampl-data/ | サンプルデータです。サーボ応答精度用 3 つ（servosmpl1〜3.csv）、真円精度用 2 つ（cirsmpl1〜2.csv） |
 | ★ Tpc-Excel2024_V11/sampl-data/ | V16A の 5 つに、直線精度用 2 つ（linsmpl1〜2.csv。1 行目に説明行が付く新しい形式）を加えたサンプルデータです |
+| ★ Tpc-Excel2024_V11/expected/ | V11 で 7 つのサンプルを解析した「測定結果」シートの値です。spec 001 の自動テストの正解値に使います。入力値と出し方は [v11-expected-values.md](../03_reference/tpcexcel/v11-expected-values.md) にあります |
 | ★ [converted/README.md](../03_reference/tpcexcel/converted/README.md) | 取り出した VBA ソースの説明です。どの解析の計算がどのモジュールにあるかの一覧があります |
 
 ## 9. 困ったときは
