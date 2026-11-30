@@ -241,6 +241,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-007](../02_design/decisions/ADR-007_vs2026-community.md) | 開発環境を Visual Studio 2026 Community に移す（constitution 2.1.0）。Community を使える条件を毎年確かめる |
 | [ADR-008](../02_design/decisions/ADR-008_screen-layout.md) | 画面の並べ方は「1 つの解析 + 比べる」（案 E）。比べるときは目盛をそろえ、目盛はマウスで変えられ数値でも入れられる。直線精度は軌跡と軸別直線精度を同時に見る |
 | [ADR-009](../02_design/decisions/ADR-009_wpf-netfx48.md) | 画面は WPF（MVVM で、画面の動きは ViewModel に書いてテストする）、.NET Framework 4.8（x64）で作る。画面以外はなるべく .NET Standard 2.0（constitution 2.2.0） |
+| [ADR-010](../02_design/decisions/ADR-010_multicolumn-csv-import.md) | CSV の読み込みを、TPC-Excel と同じ 2 列に加えて、仮想指令位置などを含む多列の CSV（セッティング PC の 64ch 形式）にも広げ、spec 001 に入れる。列は説明行から見分ける。CSV の形は [rtmc64/sdk.md](../03_reference/rtmc64/sdk.md) |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル
