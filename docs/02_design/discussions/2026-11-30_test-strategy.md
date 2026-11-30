@@ -3,7 +3,7 @@
 - **ステータス**: 検討中（検討中 / 決定済み / 見送り）
 - **作成日**: 2026-11-30
 - **関係者**: Shunsuke
-- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」に記録。ADR はまだ）。ほかは未決
+- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI、単体テストのフレームワークは NUnit に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」「単体テストのフレームワーク」に記録。ADR はまだ）。ほかは未決
 
 ## 何を決めたいか
 
@@ -25,7 +25,7 @@
 
 | 段 | 何を確かめるか | ツール（案） | exe の起動 |
 |---|---|---|---|
-| 1. 単体テスト | 解析の計算、CSV の読み込み、欠けの扱い | NUnit か MSTest | しない |
+| 1. 単体テスト | 解析の計算、CSV の読み込み、欠けの扱い | NUnit（下の「単体テストのフレームワーク」） | しない |
 | 2. 画面のロジックと描画 | Presenter（MVP など）の振る舞い。グラフや印刷の画像が前と同じか | NUnit と Verify（画像のスナップショット比較） | しない（テストの中でフォームを作り、Bitmap に描く） |
 | 3. E2E | メニューから解析を開き、CSV を読み、グラフが出るまでの主な流れ | FlaUI（UI Automation） | する（DLL はモックに固定） |
 
@@ -59,6 +59,31 @@
 
 調べた資料: [FlaUI のリリース](https://github.com/FlaUI/FlaUI/releases)、[NuGet: FlaUI.UIA3](https://www.nuget.org/packages/FlaUI.UIA3)、[Appium Drivers](https://appium.io/docs/en/latest/ecosystem/drivers/)、[appium-wincore-driver](https://github.com/appium/appium-wincore-driver)、[WinAppDriver のリリース](https://github.com/microsoft/WinAppDriver/releases)。
 
+### 単体テストのフレームワーク: NUnit に決定（2026-11-30 Shunsuke）
+
+- **使うもの**: NUnit 4（アダプターは NUnit3TestAdapter）。段 1〜3 のすべてのテストを NUnit で書く（段 3 は NUnit と FlaUI）。
+- **理由**
+  - `[Explicit]`（名前を指定したときだけ動く）がある。実機テストに付ければ、指定し忘れても動かない作りにでき、ADR-004 と原則 I の安全側の考え方に合う。分類には `[Category]` も使える。
+  - 許容誤差つきの比較（`Is.EqualTo(x).Within(誤差)`）と、サンプルの CSV ごとに同じテストを回す書き方（`[TestCaseSource]`）がしやすい（原則 II）。
+  - `[Apartment(ApartmentState.STA)]` で、WinForms のフォームをテストの中で作れる（段 2）。
+  - FlaUI の例は NUnit と組み合わせたものが多い。
+- **確かめること（ソリューションを作るとき）**: どのフレームワークも、最新版が VS2019 で動くかを公式に書いていない。VS2019（MSBuild 16）で、.NET Framework 4.8 のテストのプロジェクトに最新の NUnit とアダプターを入れ、テストエクスプローラーと `vstest.console` で動くかを試す。
+  - 動かなければ、アダプターと `Microsoft.NET.Test.Sdk` を少し古い版（5.x と 17.x など）に下げる。
+  - それでも駄目なら MSTest を検討し直す。
+  - テストの実行は `.claude/settings.json` で ask になっているので、試すときは人が確認する。
+
+候補の比較（2026-11-30 に調べた状況）:
+
+| 候補 | 状況 | .NET Framework | VS2019 | 評価 |
+|---|---|---|---|---|
+| **NUnit 4** | 4.6.0（2026-05）。アダプター 6.x は新しいテストの仕組み（MTP）に寄っている | 4.6.2 以上 | 公式の記述なし | **採用** |
+| MSTest 3 / 4 | Microsoft 製。v4 は既定で MTP を使い、従来の VSTest で動かすには `Microsoft.NET.Test.Sdk` を自分で足す | 4.6.2 以上 | 公式の記述なし | 次点。Visual Studio との相性はよいが、実機テストを「指定したときだけ動かす」には実行時のフィルターに頼ることになる |
+| xUnit v3 | 公式の Visual Studio 用ランナーは「VS2022 以降」と明記 | 4.7.2 以上 | 公式には対応していない | 使わない |
+| xUnit v2（2.9 系） | 保守の段階で、新しい機能は v3 に移った | 対応 | 記述なし | これから始めるのに選ぶ理由がない |
+| TUnit | README は「.NET 8 以降向け」 | 正式な対応は不明 | — | 使わない |
+
+調べた資料: [NUnit のリリースノート](https://docs.nunit.org/articles/nunit/release-notes/framework.html)、[NUnit VS Test Adapter](https://docs.nunit.org/articles/vs-test-adapter/Index.html)、[MSTest v3 から v4 への移行](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-migration-v3-v4)、[NuGet: Microsoft.NET.Test.Sdk](https://www.nuget.org/packages/Microsoft.NET.Test.Sdk)、[xUnit v3 への移行](https://xunit.net/docs/getting-started/v3/migration)、[NuGet: xunit.runner.visualstudio](https://www.nuget.org/packages/xunit.runner.visualstudio)、[TUnit](https://github.com/thomhurst/TUnit)。
+
 ### 実機テスト（ADR-004 で決定）
 
 - 人が安全を確かめて許可したときだけ行う。普段のテストとは別の分類にする。
@@ -69,6 +94,8 @@
 
 - [x] **E2E と原則 I の関係** → 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、人の確認なしに起動してよい（[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)、2026-11-30 Shunsuke）。constitution 原則 I を 2.0.0 に改定した（PR #1 で `develop` にマージ済み）。
 - [x] **E2E のツール** → FlaUI（2026-11-30 Shunsuke。上の「E2E のツール」）。
+- [x] **単体テストのフレームワーク** → NUnit（2026-11-30 Shunsuke。上の「単体テストのフレームワーク」）。VS2019 で動くかは、ソリューションを作るときに試す。
+- [ ] **VS2019 を使い続けるか**。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
 - [ ] **CI の実行場所**。UI Automation は、ログインした画面のある環境でないと動かない。GitHub Actions の Windows ランナーなら動く。社内 GitLab で自前の Windows ランナーを使う場合は、ランナーをサービスではなく、ログインしたセッションで動かす必要がある。
 - [ ] **グラフの部品**。標準の Chart か、ScottPlot などの外部ライブラリか。段 2 の画像比較のしやすさが変わる。
 - [ ] **.NET Framework の版との相性**。FlaUI 5.0.0 は 4.8 以上が前提（確かめた）。少なくともテストのプロジェクトは 4.8 以上にする必要があるので、constitution の TODO(DOTNET_VERSION) は 4.8 か 4.8.1 にするのが自然。Verify を使う場合は、その対応版も版を決めるときに確かめる。
@@ -79,3 +106,4 @@
 - 2026-11-30: これまでの開発でも、安全な試験機（モータの先に円盤が付いているだけのもの）で、実際のサーボの応答を使ってテストしてきた（Shunsuke）。条件を幅広く振れるので、人の確認を前提に実機テストを認めるほうが効果的。
 - 2026-11-30: 動作の指令をテストのコードから送る案（条件を振った試験を丸ごと自動化できる）と、人が別のツールで動かす案を比べ、後者に決めた（Shunsuke）。理由は ADR-004。
 - 2026-11-30: E2E のツールの候補を調べ直した。Appium の Windows 用ドライバーが WinCore に入れ替わり、WinAppDriver を使う旧来のドライバーは legacy 扱いになっていた。FlaUI に決めた（Shunsuke）。
+- 2026-11-30: 単体テストのフレームワークの候補を調べた。xUnit v3 は公式に VS2022 以降が前提で、NUnit と MSTest も最新版の VS2019 での動作は公式に書かれていない。実機テストに `[Explicit]` を使えることを決め手に、NUnit に決めた（Shunsuke）。
