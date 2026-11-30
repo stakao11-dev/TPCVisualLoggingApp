@@ -15,7 +15,7 @@
 
 - 画面は WinForms（.NET Framework）の MDI で、解析ごとに子ウインドウを作る案がある（[2026-11-19_phase1-scope.md](2026-11-19_phase1-scope.md)「画面の構成」）。方式は `/speckit-plan` で決める。
 - 開発は Visual Studio 2019。対象の .NET Framework の版は未定（constitution「技術的な制約」）。
-- constitution 原則 I: 普段の自動テストは実機なしで実行できること。exe の実行と実機テストは、人が安全を確かめてから行う。
+- constitution 原則 I: 普段の自動テストは実機なしで実行できること。exe の実行と実機テストは、人が安全を確かめてから行う。ただし、条件を満たすモック専用の exe は、E2E テストのために人の確認なしに起動してよい（constitution 2.0.0、[ADR-005](../decisions/ADR-005_e2e-mock-exe.md)）。
 - constitution 原則 III: 解析は UI に依存しない純粋な計算として作り、単体テストで確かめる。
 - リポジトリは将来、社内 GitLab へ移る予定。CI の実行場所が変わる。
 
