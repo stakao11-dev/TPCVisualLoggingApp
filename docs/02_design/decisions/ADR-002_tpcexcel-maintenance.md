@@ -42,6 +42,8 @@
 
 - 完成版 `TPC-Excel2024_V10.xltm` を `source/Tpc-Excel2024_V10/` に置いた。V003 を元に不具合を直し、開発機（買い切りの Office 2024）で動くことを確かめた版（Shunsuke）。
 - 修正の作業場所は、開発機の `C:\Asiss\AITraning\task\TPCExcel`。2026-11-30 に Git の管理に移した（Shunsuke）。これが「決定」の「別のリポジトリ」にあたる。
+  - リモート: https://github.com/stakao11-dev/TPCExcel （非公開。TPCVisualLoggingApp と同じく、将来は社内 GitLab へ移す想定）
+  - 変更の経緯は、そのリポジトリの `docs/backlog.md` にある。
 - V10 のボタンの扱いに問題が見つかった（灰色のボタンでもマクロが動く、など）。計算には関わらない。直し方は TPCExcel の `docs/handoff_2026-11-30_from-TPCVisualLoggingApp.md` に引き継いだ。
 - VBA ソースを `converted/Tpc-Excel2024_V10/vba/` に取り出し、V003 と比べた。解析の計算のモジュールはバイト単位で同じで、ワークシートにセルの数式はない。変わったのは、ActiveX のボタンをフォームコントロールのボタンに置き換えた部分だけ（詳細は [converted/README.md](../../03_reference/tpcexcel/converted/README.md)「V003 から V10 で変わったところ」）。
 - これで「影響」の、計算が変わっていないことの確認が済んだ。今後の作業の基準を V10 とした（Shunsuke）。→ 同じ日に V11 に移した（下の追記）。
