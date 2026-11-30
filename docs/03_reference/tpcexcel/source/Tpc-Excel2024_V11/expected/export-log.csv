@@ -1,0 +1,8 @@
+exported_at,output,source_file,analysis,points,inputs,workbook,excel_version,excel_build
+2026-11-30 20:20:32,servosmpl1_servo.csv,servosmpl1.csv,servo,1513,"H6=4",TPC-Excel2024_V111,16.0,20625
+2026-11-30 20:22:10,servosmpl2_servo.csv,servosmpl2.csv,servo,2549,"H6=4",TPC-Excel2024_V111,16.0,20625
+2026-11-30 20:23:02,servosmpl3_servo.csv,servosmpl3.csv,servo,689,"H6=4",TPC-Excel2024_V111,16.0,20625
+2026-11-30 20:24:13,cirsmpl1_circle.csv,cirsmpl1.csv,circle,1511,"H6=50000 H7=-210000 H8=400000 H9=50",TPC-Excel2024_V111,16.0,20625
+2026-11-30 20:25:22,cirsmpl2_circle.csv,cirsmpl2.csv,circle,1415,"H6=50000 H7=750000 H8=800000 H9=50",TPC-Excel2024_V111,16.0,20625
+2026-11-30 20:27:43,linsmpl1_line.csv,linsmpl1.csv,line,1743,"G7=0 H7=0 G8=300000 H8=400000 H10=1 H11=1743",TPC-Excel2024_V111,16.0,20625
+2026-11-30 20:29:22,linsmpl2_line.csv,linsmpl2.csv,line,1722,"G7=0 H7=0 G8=-400000 H8=-350000 H10=1 H11=1722",TPC-Excel2024_V111,16.0,20625
