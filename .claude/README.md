@@ -5,7 +5,7 @@ settings.json は JSON なのでコメントを書けません。ルールを変
 
 ## 前提
 
-- アプリは C# で書き、Visual Studio 2019 でビルドします。
+- アプリは C# で書き、Visual Studio 2026 でビルドします（[ADR-007](../docs/02_design/decisions/ADR-007_vs2026-community.md)）。
 - 開発中も **実機のコントローラ (RTMC64) に DLL 経由で接続しています**。ビルドした exe やテストを動かすと、実機に指令が届くおそれがあります。
 - Claude Code は Bash と PowerShell の両方のツールを使えます。そのため、同じ内容のルールを `Bash(...)` と `PowerShell(...)` の 2 通りで書いています。
 
@@ -75,15 +75,15 @@ settings.json は JSON なのでコメントを書けません。ルールを変
 
 ## ビルドスクリプト（scripts/build.ps1）
 
-MSBuild は PATH に入っていないので、このスクリプトで VS2019 の `MSBuild.exe` を探してビルドします。
+MSBuild は PATH に入っていないので、このスクリプトで VS2026 の `MSBuild.exe` を探してビルドします。
 
 ```powershell
-.\scripts\build.ps1                          # Debug ビルド（.sln を自動で探す）
+.\scripts\build.ps1                          # Debug ビルド（.sln か .slnx を自動で探す）
 .\scripts\build.ps1 -Configuration Release
 .\scripts\build.ps1 -Solution src\Foo.sln -Platform x64
 ```
 
-- MSBuild はまず vswhere で探します。見つからなければ、VS2019 の既定のインストール先を順に探します。
+- MSBuild はまず vswhere で VS2026（18.x）を探します。見つからなければ、VS2026 の既定のインストール先（`Program Files\Microsoft Visual Studio\18` か `2026` の下）を順に探します。VS2026 がなければ、エラーで止まります。
 - ビルドだけを行い、exe は実行しません。
 - Windows PowerShell 5.1 で日本語が化けないよう、**BOM 付きの UTF-8** で保存しています。編集するときもこの形式を保ってください。
 
