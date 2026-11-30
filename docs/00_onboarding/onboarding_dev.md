@@ -26,7 +26,7 @@ TPCVisualLoggingApp は、C# で作る Windows アプリケーションです。
 
 | spec | 内容 |
 |---|---|
-| 001 | 画面の基本、CSV の読み込み、TPC-Excel と同じ 3 つの解析、グラフ、印刷と画像保存 |
+| 001 | 画面の基本、CSV の読み込み（多列の CSV を含む。ADR-010）、TPC-Excel と同じ 3 つの解析、グラフ、解析の状態の保存、解析の結果の CSV 出力（ADR-011） |
 | 002 | コントローラからの取得（2 軸 × 3 種類の位置 = 6ch）、読み続けての長時間記録、CSV への保存 |
 | 003 | 解析の進化点（3 種類の位置の比較を含む） |
 
@@ -242,6 +242,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-008](../02_design/decisions/ADR-008_screen-layout.md) | 画面の並べ方は「1 つの解析 + 比べる」（案 E）。比べるときは目盛をそろえ、目盛はマウスで変えられ数値でも入れられる。直線精度は軌跡と軸別直線精度を同時に見る |
 | [ADR-009](../02_design/decisions/ADR-009_wpf-netfx48.md) | 画面は WPF（MVVM で、画面の動きは ViewModel に書いてテストする）、.NET Framework 4.8（x64）で作る。画面以外はなるべく .NET Standard 2.0（constitution 2.2.0） |
 | [ADR-010](../02_design/decisions/ADR-010_multicolumn-csv-import.md) | CSV の読み込みを、TPC-Excel と同じ 2 列に加えて、仮想指令位置などを含む多列の CSV（セッティング PC の 64ch 形式）にも広げ、spec 001 に入れる。列は説明行から見分ける。CSV の形は [rtmc64/sdk.md](../03_reference/rtmc64/sdk.md) |
+| [ADR-011](../02_design/decisions/ADR-011_spec001-tpcexcel-parity.md) | spec 001 で TPC-Excel から引き継ぐ範囲。印刷・画像保存・グラフのコメントは入れない。計算の癖のうち、整数の ms の制御周期と軸の上の点の角度は直す。解析の状態を 1 つのファイル（ZIP の中に JSON と CSV）に保存し、解析の結果を CSV に書き出せる |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル
