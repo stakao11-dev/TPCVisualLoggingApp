@@ -239,7 +239,8 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-005](../02_design/decisions/ADR-005_e2e-mock-exe.md) | 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、E2E テストで人の確認なしに起動してよい（constitution 2.0.0 の原則 I） |
 | [ADR-006](../02_design/decisions/ADR-006_no-point-limit.md) | データの点数に上限を設けない（TPC-Excel の 32,000 点の制限を引き継がない）。上限を超えるデータでの TPC-Excel との違いは spec 001 に書く |
 | [ADR-007](../02_design/decisions/ADR-007_vs2026-community.md) | 開発環境を Visual Studio 2026 Community に移す（constitution 2.1.0）。Community を使える条件を毎年確かめる |
-| [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応） |
+| [ADR-008](../02_design/decisions/ADR-008_screen-layout.md) | 画面の並べ方は「1 つの解析 + 比べる」（案 E）。比べるときは目盛をそろえ、目盛はマウスで変えられ数値でも入れられる。直線精度は軌跡と軸別直線精度を同時に見る |
+| [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル
 
