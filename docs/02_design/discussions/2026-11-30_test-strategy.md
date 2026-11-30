@@ -3,7 +3,7 @@
 - **ステータス**: 検討中（検討中 / 決定済み / 見送り）
 - **作成日**: 2026-11-30
 - **関係者**: Shunsuke
-- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI、単体テストのフレームワークは NUnit、画像の比較は当面は自前の比較に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」「単体テストのフレームワーク」「画像の比較」に記録。ADR はまだ）。ほかは未決
+- **決定の記録**: 実機テストの扱いは [ADR-004](../decisions/ADR-004_hardware-test.md)、E2E と原則 I の関係は [ADR-005](../decisions/ADR-005_e2e-mock-exe.md) で決定。E2E のツールは FlaUI、単体テストのフレームワークは NUnit、画像の比較は当面は自前の比較に決定（2026-11-30 Shunsuke。このメモの「E2E のツール」「単体テストのフレームワーク」「画像の比較」に記録。ADR はまだ）。データの点数の上限をなくすことは [ADR-006](../decisions/ADR-006_no-point-limit.md) で決定。グラフの部品は ScottPlot 5 を第一候補にし、試してから決める。ほかは未決
 
 ## 何を決めたいか
 
@@ -118,6 +118,48 @@
 
 調べた資料: [Verify](https://github.com/VerifyTests/Verify)、[NuGet: Verify.ImageMagick](https://nuget.org/packages/Verify.ImageMagick)、[NuGet: Verify.ImageSharp.Compare](https://nuget.org/packages/Verify.ImageSharp.Compare)、[NuGet: ApprovalTests.WinForms](https://packages.nuget.org/packages/ApprovalTests.WinForms)、[ImageSharp のライセンス](https://packages.nuget.org/packages/SixLabors.ImageSharp/3.1.3/License)、[Magick.NET](https://github.com/dlemstra/Magick.NET)。
 
+### グラフの部品: ScottPlot 5 を第一候補にする（2026-11-30。試してから決める）
+
+テストの検討から出た論点だが、表示の部品そのものの選択なので、決定は `/speckit-plan` で行う。ここでは候補の整理と、試すことを書く。
+
+**前提になる要求**
+
+- データの点数に上限を設けない（[ADR-006](../decisions/ADR-006_no-point-limit.md)）。spec 001 の時点で数十万〜数百万点を描く前提になる。制御周期 250 μs で 10 分読み続けると、1 系列あたり約 240 万点。
+- グラフを印刷・画像保存できる（ADR-001、spec 001）。
+- 画像の比較のテストのため、画面なしで Bitmap や PNG に描ける（上の「画像の比較」）。
+- 原則 III に沿って、グラフはインターフェイスの裏に隠す。部品を替えても、影響は表示の部品の中で済むようにする。
+
+**候補の比較（2026-11-30 に調べた状況）**
+
+| 候補 | 中身 | .NET Framework | 状況 | ライセンス |
+|---|---|---|---|---|
+| 標準の Chart（System.Windows.Forms.DataVisualization） | .NET Framework に付いている | 4.0 以降に標準で入っている | 機能の追加はもうない。新しい .NET（5 以降）には入っておらず、移るならコミュニティ版に頼る | .NET Framework の一部 |
+| **ScottPlot 5**（ScottPlot.WinForms） | 科学技術向け。描画は SkiaSharp | 4.6.2 向けのビルドがある（最新 5.1.59） | 更新は活発。古い版で .NET Framework のデザイナーの不具合の報告があり、デザイン時の表示を止めている | MIT |
+| OxyPlot | グラフのライブラリ | 4.6.2 以上 | 最新の正式版は 2.2.0（2024-09）で、それ以降出ていない | MIT |
+| LiveCharts2 | SkiaSharp を使う、動きのあるグラフ向け | 確かめていない | — | MIT |
+| 有償の部品（DevExpress、Telerik、Syncfusion、SciChart など） | 機能が多く、サポートがある | 対応 | Syncfusion の無償版は、年商 100 万ドル未満、開発者 5 人以下、従業員 10 人以下が条件 | 有償 |
+
+| 観点 | 標準の Chart | ScottPlot 5 |
+|---|---|---|
+| 追加の依存 | なし | ScottPlot と SkiaSharp（ネイティブの DLL を同梱。32 ビット・64 ビットのどちらにも対応） |
+| VS2019 と .NET Framework | 確実に動く。デザイナーも使える | 動く見込み。デザイナーでは表示されない |
+| 数百万点 | 重い。間引きを自前で作る必要がある | 得意（Signal などの高速な描き方がある） |
+| 印刷 | 印刷とプレビューの機能が付いている | 画像にして、自前で PrintDocument から印刷する |
+| 画面なしで画像に描く | `SaveImage` でできる | PNG や Bitmap にできる |
+| 高 DPI | .NET Framework 版は崩れることがある | 拡大率への対応がある |
+| 新しい .NET に移るとき | コミュニティ版に頼るか、作り直す | そのまま使える |
+
+**第一候補を ScottPlot 5 にする理由**: 点数の上限をなくす（ADR-006）ので、大量の点を描けることが spec 001 から必要になる。標準の Chart では、spec 001 から間引きを自前で作ることになる。新しい .NET に移るときも、そのまま使える。
+
+**試すこと（ソリューションを作るとき）**: VS2019 と .NET Framework 4.8 で、次を確かめる。問題が出たら、標準の Chart と間引きの組み合わせを検討し直す。
+
+1. ビルドして、MDI の子ウインドウに表示できる。
+2. 数百万点を描ける（表示、拡大・縮小の速さ）。
+3. PrintDocument から印刷できる。
+4. 画面なしで PNG に描ける。
+
+調べた資料: [NuGet: ScottPlot.WinForms](https://www.nuget.org/packages/ScottPlot.WinForms)、[ScottPlot の変更履歴](https://scottplot.net/changelog/)、[ScottPlot issue #3526](https://github.com/ScottPlot/ScottPlot/issues/3526)、[NuGet: WinForms.DataVisualization](https://feed.nuget.org/packages/WinForms.DataVisualization)、[NuGet: OxyPlot.WindowsForms](https://www.nuget.org/packages/oxyplot.windowsforms)、[Syncfusion Community License](https://www.syncfusion.com/products/communitylicense)。
+
 ### 実機テスト（ADR-004 で決定）
 
 - 人が安全を確かめて許可したときだけ行う。普段のテストとは別の分類にする。
@@ -132,7 +174,8 @@
 - [ ] **VS2019 を使い続けるか**。VS2019 は 2024 年に通常のサポートが終わり、延長サポートの期間に入っている。新しいテストの道具は VS2022 以降を前提にすることが増えていて、「VS2019 で動くか」が毎回の確認事項になる。実際に、画像の比較の第一候補だった Verify は、VS2019 では使えない見込みで見送った。constitution の「技術的な制約」（VS2019、MSBuild 16.x）に関わるので、変えるなら ADR を書いて改定する。
 - [ ] **CI の実行場所**。UI Automation は、ログインした画面のある環境でないと動かない。GitHub Actions の Windows ランナーなら動く。社内 GitLab で自前の Windows ランナーを使う場合は、ランナーをサービスではなく、ログインしたセッションで動かす必要がある。
 - [x] **画像の比較** → 当面は自前の比較（System.Drawing）。大部分はグラフに渡すデータを比べ、画像の比較は少数に絞る（2026-11-30 Shunsuke。上の「画像の比較」）。VS2022 以降に移したら Verify を検討する。
-- [ ] **グラフの部品**。標準の Chart か、ScottPlot などの外部ライブラリか。グラフに渡すデータの取り出しやすさと、Bitmap への描きやすさが変わる。
+- [ ] **グラフの部品**。ScottPlot 5 を第一候補にした（上の「グラフの部品」）。ソリューションを作るときに試し、`/speckit-plan` で決める。
+- [ ] **通信ライブラリ（DLL）は 32 ビットか 64 ビットか**。アプリの対象の CPU が決まり、使えるメモリ（32 ビットなら約 2 GB）と、SkiaSharp のネイティブの DLL の種類にも関わる。
 - [ ] **.NET Framework の版との相性**。FlaUI 5.0.0 は 4.8 以上が前提（確かめた）。少なくともテストのプロジェクトは 4.8 以上にする必要があるので、constitution の TODO(DOTNET_VERSION) は 4.8 か 4.8.1 にするのが自然。Verify を使う場合は、その対応版も版を決めるときに確かめる。
 - [ ] **実機テストの進め方の細部**（ADR-004 の「影響」）。分類の付け方、実行の指定のしかた、実行の記録の残し方。`/speckit-plan` で決める。
 
@@ -143,3 +186,4 @@
 - 2026-11-30: E2E のツールの候補を調べ直した。Appium の Windows 用ドライバーが WinCore に入れ替わり、WinAppDriver を使う旧来のドライバーは legacy 扱いになっていた。FlaUI に決めた（Shunsuke）。
 - 2026-11-30: 単体テストのフレームワークの候補を調べた。xUnit v3 は公式に VS2022 以降が前提で、NUnit と MSTest も最新版の VS2019 での動作は公式に書かれていない。実機テストに `[Explicit]` を使えることを決め手に、NUnit に決めた（Shunsuke）。
 - 2026-11-30: 画像の比較の候補を調べた。Verify の最新版は .NET SDK 9.0.301 以上が前提で、VS2019 では使えない見込み。当面は自前の比較にし、VS2022 以降に移したら Verify を検討することにした（Shunsuke）。
+- 2026-11-30: グラフの部品の候補を調べた。32,000 点は古い Excel の制限なのでなくしたい（Shunsuke）→ ADR-006。大量の点を描く前提になったので、ScottPlot 5 を第一候補にした。

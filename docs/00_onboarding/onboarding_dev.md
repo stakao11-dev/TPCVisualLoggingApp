@@ -237,6 +237,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-003](../02_design/decisions/ADR-003_supported-versions.md) | 対応する製品ソフトウェアの版（開発時の最新版以降。RTMC64-EC は V310A、DLL 1.9.0.0 以降） |
 | [ADR-004](../02_design/decisions/ADR-004_hardware-test.md) | 実機をつないだテストは、人が安全を確かめて許可したときだけ行う。軸の動作は人が別のツールで行い、テストからは送らない |
 | [ADR-005](../02_design/decisions/ADR-005_e2e-mock-exe.md) | 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、E2E テストで人の確認なしに起動してよい（constitution 2.0.0 の原則 I） |
+| [ADR-006](../02_design/decisions/ADR-006_no-point-limit.md) | データの点数に上限を設けない（TPC-Excel の 32,000 点の制限を引き継がない）。上限を超えるデータでの TPC-Excel との違いは spec 001 に書く |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応） |
 
 ### 03_reference: 製品ごとのマニュアル
