@@ -82,7 +82,7 @@ TPCVisualLoggingApp は、C# で作る Windows アプリケーションです。
 | Python 3.12 | PDF マニュアルを Markdown に変換するツールと、TPC-Excel から VBA を取り出すツール用です。アプリの開発だけなら不要です | 開発者の手元にある `.venv` が Python 3.12 です |
 | RTMC64 の通信ライブラリ | アプリから RTMC64 と通信します | インストールはしません。レジストリや環境変数を変えないポリシーのパッケージで、DLL を exe と同じフォルダに置いて使います（[sdk.md](../03_reference/rtmc64/sdk.md)「DLL の置き方」） |
 
-.NET Framework のバージョンは **未整備** です（ソリューション `.sln` がまだリポジトリにありません）。テストの道具（NUnit、FlaUI）の都合で、4.8 以上になる見込みです。
+アプリは **WPF** で、**.NET Framework 4.8**（x64）の上で作ります。画面以外の部品は、なるべく .NET Standard 2.0 で作ります（[ADR-009](../02_design/decisions/ADR-009_wpf-netfx48.md)、constitution 2.2.0）。ソリューション（`.slnx`）はまだリポジトリにありません。
 
 ### クローン後にやること
 
@@ -222,7 +222,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 
 | 文書 | 内容 | 状態 |
 |---|---|---|
-| ★ [constitution.md](../../.specify/memory/constitution.md) | プロジェクト全体の原則です。I 実機の安全を最優先する、II TPC-Excel と計算結果をそろえる、III 取得・表示・解析を分け、追加しやすく作る、IV 記録したデータを欠けさせず、欠けたら隠さない、V 確定した仕様と確かめたユースケースだけを作る | v2.1.0（2026-11-19 制定、2026-11-30 改定） |
+| ★ [constitution.md](../../.specify/memory/constitution.md) | プロジェクト全体の原則です。I 実機の安全を最優先する、II TPC-Excel と計算結果をそろえる、III 取得・表示・解析を分け、追加しやすく作る、IV 記録したデータを欠けさせず、欠けたら隠さない、V 確定した仕様と確かめたユースケースだけを作る | v2.2.0（2026-11-19 制定、2026-11-30 改定） |
 | 機能ごとの仕様（`spec.md`） | — | まだありません。`Approved` の仕様も `Draft` の仕様も 0 件です。次は spec 001 を作る予定です |
 
 ### 02_design: 検討中の資料
@@ -239,7 +239,9 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-005](../02_design/decisions/ADR-005_e2e-mock-exe.md) | 通信ライブラリを呼ぶ部品を含まないモック専用の exe に限り、E2E テストで人の確認なしに起動してよい（constitution 2.0.0 の原則 I） |
 | [ADR-006](../02_design/decisions/ADR-006_no-point-limit.md) | データの点数に上限を設けない（TPC-Excel の 32,000 点の制限を引き継がない）。上限を超えるデータでの TPC-Excel との違いは spec 001 に書く |
 | [ADR-007](../02_design/decisions/ADR-007_vs2026-community.md) | 開発環境を Visual Studio 2026 Community に移す（constitution 2.1.0）。Community を使える条件を毎年確かめる |
-| [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応） |
+| [ADR-008](../02_design/decisions/ADR-008_screen-layout.md) | 画面の並べ方は「1 つの解析 + 比べる」（案 E）。比べるときは目盛をそろえ、目盛はマウスで変えられ数値でも入れられる。直線精度は軌跡と軸別直線精度を同時に見る |
+| [ADR-009](../02_design/decisions/ADR-009_wpf-netfx48.md) | 画面は WPF（MVVM で、画面の動きは ViewModel に書いてテストする）、.NET Framework 4.8（x64）で作る。画面以外はなるべく .NET Standard 2.0（constitution 2.2.0） |
+| [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル
 

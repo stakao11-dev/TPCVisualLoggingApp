@@ -105,7 +105,17 @@ E2E テストは、作りで安全を保証したうえで CI で繰り返し回
   （[ADR-007](../../docs/02_design/decisions/ADR-007_vs2026-community.md)）。Community エディションを
   使う場合は、ADR-007 の使用条件を満たしていることを毎年確かめる。
   ビルドは `scripts/build.ps1` で行う。
-- 対象の .NET Framework のバージョンは未定（TODO(DOTNET_VERSION): ソリューション作成時に決める）。
+- アプリは .NET Framework 4.8 を対象にし、64 ビット（x64）で作る
+  （[ADR-009](../../docs/02_design/decisions/ADR-009_wpf-netfx48.md)）。新しい .NET（.NET 8 以降）に
+  移す場合は、ADR を書いてこの節を改定する。
+- 画面は WPF で作る。画面の動き（表示する値、操作に応じた状態の変化など）は ViewModel に書き（MVVM）、
+  ViewModel は画面を出さずに自動テストで確かめる。画面を操作する E2E テストは、ViewModel のテストで
+  確かめられないことに絞る。
+- 画面以外の部品（解析、データの保持、取得のインターフェイス、ViewModel など）は、なるべく
+  .NET Standard 2.0 で作る。新しい .NET に移すときに、作り直すのを画面の部品だけにするため。
+  .NET Standard 2.0 にできない部品は、plan.md にその理由を書く。
+- 使う外部の部品（NuGet パッケージなど）は、.NET Framework 4.8 か .NET Standard 2.0 に対応している
+  ものに限る。
 - Microsoft Excel がなくても動作しなければならない。
 - コントローラとは、テクノの通信ライブラリ（DLL）を通してだけやり取りする。
 - Windows はリアルタイム OS ではないため、読み出しの遅れを前提に設計する（原則 IV）。
@@ -140,4 +150,4 @@ E2E テストは、作りで安全を保証したうえで CI で繰り返し回
 - 日々の作業の細かなルールは `AGENTS.md` とオンボーディング資料
   （`docs/00_onboarding/onboarding_dev.md`）に書く。
 
-**Version**: 2.1.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-11-30
+**Version**: 2.2.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-11-30
