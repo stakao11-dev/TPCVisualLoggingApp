@@ -40,6 +40,16 @@
 
 ## 追記（2026-11-30）: 完成版 V10
 
-- 完成版 `TPC-Excel2024_V10.xltm` を `source/Tpc-Excel2024_V10/` に置いた。V003 を元に不具合を直し、開発機（Office 2024）で動くことを確かめた版（Shunsuke）。
+- 完成版 `TPC-Excel2024_V10.xltm` を `source/Tpc-Excel2024_V10/` に置いた。V003 を元に不具合を直し、開発機（買い切りの Office 2024）で動くことを確かめた版（Shunsuke）。
+- 修正の作業場所は、開発機の `C:\Asiss\AITraning\task\TPCExcel`。2026-11-30 に Git の管理に移した（Shunsuke）。これが「決定」の「別のリポジトリ」にあたる。
+- V10 のボタンの扱いに問題が見つかった（灰色のボタンでもマクロが動く、など）。計算には関わらない。直し方は TPCExcel の `docs/handoff_2026-11-30_from-TPCVisualLoggingApp.md` に引き継いだ。
 - VBA ソースを `converted/Tpc-Excel2024_V10/vba/` に取り出し、V003 と比べた。解析の計算のモジュールはバイト単位で同じで、ワークシートにセルの数式はない。変わったのは、ActiveX のボタンをフォームコントロールのボタンに置き換えた部分だけ（詳細は [converted/README.md](../../03_reference/tpcexcel/converted/README.md)「V003 から V10 で変わったところ」）。
-- これで「影響」の、計算が変わっていないことの確認が済んだ。**今後の作業の基準は V10 とする**（Shunsuke）。原則 II の計算式の基準は `converted/Tpc-Excel2024_V10/vba/` とし、spec 001 の自動テストの正解値は V10 で出し、そのことを記録する。
+- これで「影響」の、計算が変わっていないことの確認が済んだ。今後の作業の基準を V10 とした（Shunsuke）。→ 同じ日に V11 に移した（下の追記）。
+
+## 追記（2026-11-30）: V11 を基準にする
+
+- TPCExcel で V10 のボタンの問題を直し、V11 を作った（Shunsuke）。`source/Tpc-Excel2024_V11/` に `.xltm` と、サンプルデータ（`sampl-data/`）を置いた。
+- VBA ソースを `converted/Tpc-Excel2024_V11/vba/` に取り出し、V10 と比べた。解析の計算のモジュールはバイト単位で同じ。変わったのは、ボタンの手続き（`SheetButtons`）、グラフのボタンの配置（`ChartButtons`）、CSV の説明行の取り除き（詳細は [converted/README.md](../../03_reference/tpcexcel/converted/README.md)「V10 から V11 で変わったところ」）。
+- **今後の作業の基準は V11 とする**（Shunsuke）。原則 II の計算式の基準は `converted/Tpc-Excel2024_V11/vba/` とし、spec 001 の自動テストの正解値は V11 で出し、そのことを記録する。
+- V11 は、新しいセッティング PC の CSV（1 行目にデータ列の説明行が付く形式）を読めるようになった。constitution 原則 II の「TPC-Excel と同じ形式の CSV（1 行 1 点、2 列）を読み込めるようにする」に関わるので、アプリでこの形式をどう扱うかは spec 001 で決める。
+- 直線精度のサンプル（`linsmpl1.csv`、`linsmpl2.csv`）が加わった。これまでのサンプル（V16A）には、サーボ応答精度と真円精度のものしかなかった。spec 001 の自動テストに使える。
