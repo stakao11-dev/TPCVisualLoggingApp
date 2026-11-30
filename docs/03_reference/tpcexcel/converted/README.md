@@ -54,7 +54,7 @@ V11 のフォルダには、サンプルデータ（`source/Tpc-Excel2024_V11/sa
 | サーボ応答精度 | `Module2` | `speedckeck`、`speedcalc` |
 | 真円精度 | `Module21` | `circleckeck`、`AnalyzeErr` |
 | 直線精度 | `Module11` | `linearity_chk` |
-| CSV の読み込み | `Module11` | `read_csv` |
+| CSV の読み込み | `Module11` | `LoadCsvFile`（V11 では `SheetButtons.LoadLoggingData_Click` から呼ぶ。同じモジュールの `read_csv` は、どの版でもどこからも呼ばれていない。2026-11-30 訂正） |
 | 定数（シート名、セル番地、最大点数など） | `Module1` | 先頭の `Public Const` |
 
 ## 取り出し方
