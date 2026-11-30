@@ -233,6 +233,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | ★ [ADR-001](../02_design/decisions/ADR-001_phase1-scope.md) | 第 1 段階の機能範囲（RTMC64-EC だけ、spec を 001〜003 に分ける、リアルタイム表示は入れない） |
 | [ADR-002](../02_design/decisions/ADR-002_tpcexcel-maintenance.md) | TPC-Excel の保守（Office 2024 で動かす修正）は別のリポジトリで行い、計算は変えない |
 | [ADR-003](../02_design/decisions/ADR-003_supported-versions.md) | 対応する製品ソフトウェアの版（開発時の最新版以降。RTMC64-EC は V310A、DLL 1.9.0.0 以降） |
+| [ADR-004](../02_design/decisions/ADR-004_hardware-test.md) | 実機をつないだテストは、人が安全を確かめて許可したときだけ行う。軸の動作は人が別のツールで行い、テストからは送らない |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応） |
 
 ### 03_reference: 製品ごとのマニュアル
