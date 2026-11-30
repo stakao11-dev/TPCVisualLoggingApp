@@ -348,13 +348,14 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 
 原本は [source/](../03_reference/tpcexcel/source/) に、取り出した VBA ソースと説明書の Markdown 版は [converted/](../03_reference/tpcexcel/converted/) にあります。解析の計算を作り直すときは、TPC-Excel と結果が一致するよう、VBA の計算式とサンプルデータで確かめてください（constitution 原則 II）。計算の根拠は、説明書ではなく VBA のソースです。
 
-TPC-Excel を新しい Excel（Office 2024）で動かすための修正は、別のリポジトリで行います（[ADR-002](../02_design/decisions/ADR-002_tpcexcel-maintenance.md)）。修正が終わった版は、あとでこのフォルダに追加します。
+TPC-Excel を新しい Excel（Office 2024）で動かすための修正は、別のリポジトリで行います（[ADR-002](../02_design/decisions/ADR-002_tpcexcel-maintenance.md)）。修正が終わった版 V10（`Tpc-Excel2024_V10/`）を、このフォルダに追加しました。**今後の作業の基準は V10 です**。解析の計算は V003 と同じことを確かめてあります（[converted/README.md](../03_reference/tpcexcel/converted/README.md)「V003 から V10 で変わったところ」）。
 
 | ファイル | 内容 |
 |---|---|
 | ★ TB04-1478-V11.pdf（[Markdown 版](../03_reference/tpcexcel/converted/TB04-1478-V11.md)） | TPC-Excel 説明書 Ver1.1（2011 年）。TPC ロギングの原理、CSV の形式、3 つの解析の内容と操作方法です。Markdown 版は本文の語順が崩れている箇所があるので、画面の吹き出しの文は図の書き起こし（「図の内容」）を読んでください |
 | Tpc-Excel_V16A/TPC-Excel.xlt | TPC-Excel 本体（Excel 2000/2003 向け） |
 | Tpc-Excel2010_V003/TPC-Excel2010_V003.xltm | TPC-Excel 本体（Excel 2010 向け）。解析の計算は V16A と同じです |
+| ★ Tpc-Excel2024_V10/TPC-Excel2024_V10.xltm | TPC-Excel 本体（Office 2024 向け）。V003 の不具合を直し、開発機で動くことを確かめた版で、今後の作業の基準です。解析の計算は V003 と同じです |
 | Tpc-Excel_V16A/sampl-data/ | サンプルデータです。サーボ応答精度用 3 つ（servosmpl1〜3.csv）、真円精度用 2 つ（cirsmpl1〜2.csv） |
 | ★ [converted/README.md](../03_reference/tpcexcel/converted/README.md) | 取り出した VBA ソースの説明です。どの解析の計算がどのモジュールにあるかの一覧があります |
 

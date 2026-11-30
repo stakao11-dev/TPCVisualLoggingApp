@@ -309,6 +309,6 @@ TPC ロギングでは、位置と同じ周期で、入出力の状態、ステ�
 ## 参考資料
 
 - [TPC-Excel 説明書 TB04-1478 Ver1.1](../03_reference/tpcexcel/source/TB04-1478-V11.pdf)
-- [TPC-Excel 本体とサンプルデータ](../03_reference/tpcexcel/source/)（V16A: Excel 2000/2003 向け、2010_V003: Excel 2010 向け）
+- [TPC-Excel 本体とサンプルデータ](../03_reference/tpcexcel/source/)（V16A: Excel 2000/2003 向け、2010_V003: Excel 2010 向け、2024_V10: Office 2024 向け。今後の基準は 2024_V10）
 - [TPC-Excel の VBA ソース](../03_reference/tpcexcel/converted/README.md)（5 章の「TPC-Excel の計算」の根拠です）
 - [RTMC64 送受信データ マニュアル TB00-1044](../03_reference/rtmc64/converted/TB00-1044.md)（4-1-15 TPC ロギングデータ読出、4-2-43 / 4-2-57 TPC データ選択）
