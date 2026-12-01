@@ -75,27 +75,27 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### テストの道具
 
-- [ ] T013 [P] `UnitTests/Support/RepoPaths.cs` を作る。テストの dll の場所から上にたどって `AGENTS.md` のあるフォルダをリポジトリの根とし、`docs/03_reference/tpcexcel/source/Tpc-Excel2024_V11/sampl-data/`、`.../expected/`、`docs/03_reference/rtmc64/source/tpc-logging/` のパスを返す（research R15）
-- [ ] T014 [P] `UnitTests/Support/ExpectedValues.cs` を作る。V11 の正解値の CSV（`expected/*_servo.csv`、`*_circle.csv`、`*_line.csv`）を読み、列の記号（A、B、…、U）と行で値を取り出す。入力値は [v11-expected-values.md](../../docs/03_reference/tpcexcel/v11-expected-values.md) の表をテストのコードに写す（サーボは制御周期 4、cirsmpl1 は半径 50000・中心 (−210000, 400000)・スケール 50、cirsmpl2 は半径 50000・中心 (750000, 800000)・スケール 50、linsmpl1 は (0, 0)→(300000, 400000)・1〜1743、linsmpl2 は (0, 0)→(−400000, −350000)・1〜1722）
-- [ ] T015 [P] `UnitTests/Support/Tolerance.cs` を作る。相対誤差 1e-9（0 に近い値は絶対誤差 1e-9）で比べる関数と、比べた中での最大の差を記録する仕組み（あとで許容する誤差を決めるため。research R1）
-- [ ] T016 [P] `UnitTests/Support/SyntheticData.cs` を作る。きれいな円（半径、中心、点の数を指定）、まっすぐな直線、一定の速度の直線の動き、真上・真下・真左・真右に点を置いた円、点の数を指定した大きなデータ（100 万点など）を作る（SC-003、SC-005）
+- [X] T013 [P] `UnitTests/Support/RepoPaths.cs` を作る。テストの dll の場所から上にたどって `AGENTS.md` のあるフォルダをリポジトリの根とし、`docs/03_reference/tpcexcel/source/Tpc-Excel2024_V11/sampl-data/`、`.../expected/`、`docs/03_reference/rtmc64/source/tpc-logging/` のパスを返す（research R15）
+- [X] T014 [P] `UnitTests/Support/ExpectedValues.cs` を作る。V11 の正解値の CSV（`expected/*_servo.csv`、`*_circle.csv`、`*_line.csv`）を読み、列の記号（A、B、…、U）と行で値を取り出す。入力値は [v11-expected-values.md](../../docs/03_reference/tpcexcel/v11-expected-values.md) の表をテストのコードに写す（サーボは制御周期 4、cirsmpl1 は半径 50000・中心 (−210000, 400000)・スケール 50、cirsmpl2 は半径 50000・中心 (750000, 800000)・スケール 50、linsmpl1 は (0, 0)→(300000, 400000)・1〜1743、linsmpl2 は (0, 0)→(−400000, −350000)・1〜1722）
+- [X] T015 [P] `UnitTests/Support/Tolerance.cs` を作る。相対誤差 1e-9（0 に近い値は絶対誤差 1e-9）で比べる関数と、比べた中での最大の差を記録する仕組み（あとで許容する誤差を決めるため。research R1）
+- [X] T016 [P] `UnitTests/Support/SyntheticData.cs` を作る。きれいな円（半径、中心、点の数を指定）、まっすぐな直線、一定の速度の直線の動き、真上・真下・真左・真右に点を置いた円、点の数を指定した大きなデータ（100 万点など）を作る（SC-003、SC-005）
 
 ### データの型（data-model §1）
 
-- [ ] T017 [P] `Data/Dataset.cs`、`Data/Column.cs`、`Data/ColumnRole.cs`、`Data/ValueKind.cs`、`Data/SourceFormat.cs` を作る。data-model §1 の項目を持つ。`Column.Values` は `ValueKind` が `Decimal` なら `double[]`、`Hex` なら `uint[]`、`Time` なら `DateTime[]`。`Dataset.PointCount` は「すべての列で同じ」。`ColumnRole.Item` は `CommandPosition`、`MachinePosition`、`VirtualCommandPosition`、`AxisStatus`、`Clock`、`Unknown`。位置の項目だけが解析に使えることを判定するメソッドを持つ
-- [ ] T018 [P] `Data/Csv/ImportError.cs` と `Data/Csv/ImportResult.cs` を作る。`ImportError` は `LineNumber`（1 始まり。説明行も数える）、`ColumnNumber`（1 始まり、null 可）、`Kind`（`MissingValue`、`EmptyLine`、`ColumnCountMismatch`、`NotNumber`、`InvalidHex`、`InvalidTime`、`EmptyFile`、`NoDataRows`、`UnreadableEncoding`）
-- [ ] T019 [P] `Data/ItemNameTable.cs` を作る。[contracts/data-csv.md](contracts/data-csv.md)「項目名の対応表」の日本語・英語の名前と Item の対応を 1 か所に持ち、大文字・小文字を区別せず、前後の空白を取って引ける。逆引き（Item と言語から名前）も持つ
+- [X] T017 [P] `Data/Dataset.cs`、`Data/Column.cs`、`Data/ColumnRole.cs`、`Data/ValueKind.cs`、`Data/SourceFormat.cs` を作る。data-model §1 の項目を持つ。`Column.Values` は `ValueKind` が `Decimal` なら `double[]`、`Hex` なら `uint[]`、`Time` なら `DateTime[]`。`Dataset.PointCount` は「すべての列で同じ」。`ColumnRole.Item` は `CommandPosition`、`MachinePosition`、`VirtualCommandPosition`、`AxisStatus`、`Clock`、`Unknown`。位置の項目だけが解析に使えることを判定するメソッドを持つ
+- [X] T018 [P] `Data/Csv/ImportError.cs` と `Data/Csv/ImportResult.cs` を作る。`ImportError` は `LineNumber`（1 始まり。説明行も数える）、`ColumnNumber`（1 始まり、null 可）、`Kind`（`MissingValue`、`EmptyLine`、`ColumnCountMismatch`、`NotNumber`、`InvalidHex`、`InvalidTime`、`EmptyFile`、`NoDataRows`、`UnreadableEncoding`）
+- [X] T019 [P] `Data/ItemNameTable.cs` を作る。[contracts/data-csv.md](contracts/data-csv.md)「項目名の対応表」の日本語・英語の名前と Item の対応を 1 か所に持ち、大文字・小文字を区別せず、前後の空白を取って引ける。逆引き（Item と言語から名前）も持つ
 
 ### 読み込みの骨組み（FR-001、FR-002、FR-008、FR-009）
 
-- [ ] T020 `UnitTests/Data/CsvImporterCoreTests.cs` を書く（先に書き、失敗することを確かめる）。対象: UTF-8 の BOM の有無による文字コードの判定（BOM なしは Shift_JIS）、CRLF と LF、` , ` の区切り、値の前後の空白、先頭 5 行までの説明行の判定（空でも数値でもない値を含む行）、最後の空の行を数えない、空のファイル・データの行がないファイル・途中の空の行・空の値・列の数の違い・数値でない値で読み込まず、すべての `ImportError` の行と列を返すこと（FR-009）、取り消し、進み具合
-- [ ] T021 `Data/IDatasetSource.cs`（データを作る入口のインターフェイス。`Task<ImportResult> LoadAsync(IProgress<double>, CancellationToken)` の形。spec 002 の取得も同じ入口から加えられるようにする。原則 III）と、その実装の `Data/Csv/CsvImporter.cs` を作り、T020 を通す。説明行のない 2 列と、TPC-Excel 形式（説明行あり・なしの 2 列）を `Decimal` で読む。多列の説明行の見分けは US2 で足すので、ここでは説明行を `HeaderLines` に残し、列の役割を `Unknown` にしておく。説明行のない列の役割も `Unknown` のままにし、解析に使う列の既定（1 列目と 2 列目）は data-model §2 の「解析に使う列」で決める（列の役割に X・Y という値はない）。1 行ずつ読み、正規表現を使わない（research R7）。`IProgress<double>` と `CancellationToken` を受け取る。起動時に `CodePagesEncodingProvider` を登録するための `Data/EncodingSetup.cs` も作る
+- [X] T020 `UnitTests/Data/CsvImporterCoreTests.cs` を書く（先に書き、失敗することを確かめる）。対象: UTF-8 の BOM の有無による文字コードの判定（BOM なしは Shift_JIS）、CRLF と LF、` , ` の区切り、値の前後の空白、先頭 5 行までの説明行の判定（空でも数値でもない値を含む行）、最後の空の行を数えない、空のファイル・データの行がないファイル・途中の空の行・空の値・列の数の違い・数値でない値で読み込まず、すべての `ImportError` の行と列を返すこと（FR-009）、取り消し、進み具合
+- [X] T021 `Data/IDatasetSource.cs`（データを作る入口のインターフェイス。`Task<ImportResult> LoadAsync(IProgress<double>, CancellationToken)` の形。spec 002 の取得も同じ入口から加えられるようにする。原則 III）と、その実装の `Data/Csv/CsvImporter.cs` を作り、T020 を通す。説明行のない 2 列と、TPC-Excel 形式（説明行あり・なしの 2 列）を `Decimal` で読む。多列の説明行の見分けは US2 で足すので、ここでは説明行を `HeaderLines` に残し、列の役割を `Unknown` にしておく。説明行のない列の役割も `Unknown` のままにし、解析に使う列の既定（1 列目と 2 列目）は data-model §2 の「解析に使う列」で決める（列の役割に X・Y という値はない）。1 行ずつ読み、正規表現を使わない（research R7）。`IProgress<double>` と `CancellationToken` を受け取る。起動時に `CodePagesEncodingProvider` を登録するための `Data/EncodingSetup.cs` も作る
 
 ### 解析の共通の部品（contracts/analysis-module.md の計算の層）
 
-- [ ] T022 [P] `Analysis/Common/IAnalysisCalculator.cs`、`Analysis/Common/AnalysisInput.cs`（選んだ列の `double[]` と点の数）、`Analysis/Common/SettingsError.cs`、`Analysis/Common/ParityNotes.cs`（32,000 点を超える、整数でない制御周期、癖 B の点がある、の 3 つ。FR-044）を作る
-- [ ] T023 [P] `UnitTests/Analysis/VbaMathTests.cs` を書く。VBA の `Mod`（割られる数と割る数を偶数丸めで整数にしてから剰余、符号は割られる数）を、0.5 ちょうど、負の数、360 を超える数で確かめる（research R1）
-- [ ] T024 `Analysis/Common/VbaMath.cs` を作り、T023 を通す
+- [X] T022 [P] `Analysis/Common/IAnalysisCalculator.cs`、`Analysis/Common/AnalysisInput.cs`（選んだ列の `double[]` と点の数）、`Analysis/Common/SettingsError.cs`、`Analysis/Common/ParityNotes.cs`（32,000 点を超える、整数でない制御周期、癖 B の点がある、の 3 つ。FR-044）を作る
+- [X] T023 [P] `UnitTests/Analysis/VbaMathTests.cs` を書く。VBA の `Mod`（割られる数と割る数を偶数丸めで整数にしてから剰余、符号は割られる数）を、0.5 ちょうど、負の数、360 を超える数で確かめる（research R1）
+- [X] T024 `Analysis/Common/VbaMath.cs` を作り、T023 を通す
 
 ### 画面の骨組み（ViewModel）
 

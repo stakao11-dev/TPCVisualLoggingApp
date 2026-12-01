@@ -24,10 +24,10 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration E2E -P
 
 ```powershell
 # 段 1・2（単体テストと ViewModel のテスト）。画面を出さない
-& "<VS2026>\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" tests\TpcVisualLogging.UnitTests\bin\x64\Debug\net48\TpcVisualLogging.UnitTests.dll /Platform:x64
+& "<VS2026>\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" tests\TpcVisualLogging.UnitTests\bin\Debug\net48\TpcVisualLogging.UnitTests.dll /Platform:x64
 
 # 段 3（E2E）。モック専用の exe を起動する。起動の前に ADR-005 の確認をテストが行う
-& "<VS2026>\...\vstest.console.exe" tests\TpcVisualLogging.E2ETests\bin\x64\E2E\net48\TpcVisualLogging.E2ETests.dll /Platform:x64
+& "<VS2026>\...\vstest.console.exe" tests\TpcVisualLogging.E2ETests\bin\E2E\net48\TpcVisualLogging.E2ETests.dll /Platform:x64
 ```
 
 期待する結果: すべて通る。主なテストと、確かめる spec の項目:
@@ -47,7 +47,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration E2E -P
 
 ## 人が画面で確かめる（exe の起動は人が行う。原則 I）
 
-通常の exe（`src\TpcVisualLogging.App\bin\x64\Debug\net48\TPCVisualLoggingApp.exe`）を、人が起動して確かめる。データは `docs/03_reference/tpcexcel/source/Tpc-Excel2024_V11/sampl-data/` と `docs/03_reference/rtmc64/source/tpc-logging/`。
+通常の exe（`src\TpcVisualLogging.App\bin\Debug\net48\TPCVisualLoggingApp.exe`）を、人が起動して確かめる。データは `docs/03_reference/tpcexcel/source/Tpc-Excel2024_V11/sampl-data/` と `docs/03_reference/rtmc64/source/tpc-logging/`。
 
 1. **TPC-Excel と同じ解析（User Story 1）**
    - `linsmpl1.csv` を開く → 1,743 点、X-Y の軌跡が出る。
