@@ -32,7 +32,7 @@ TPC ロギングの CSV（TPC-Excel 形式の 2 列と、セッティング PC �
 
 **Performance Goals**: 1 系列 100 万点で、読み込み 10 秒以内、目盛を変えたときの描き直し 1 秒以内（SC-005。目安の基準で、テストで大きく離れたら目標を見直す）
 
-**Constraints**: 点数の上限なし（ADR-006）。読み込みと計算は画面とは別のスレッドで、進み具合を出し、取り消せる。ファイルに書く数値は地域の設定によらない（FR-048）。コントローラと通信しない（FR-049）
+**Constraints**: 警告はエラーとして扱い（`TreatWarningsAsErrors`）、null 許容の参照型を有効にする（`Nullable`。.NET Standard 2.0 で足りない属性は内部に定義する）。点数の上限なし（ADR-006）。読み込みと計算は画面とは別のスレッドで、進み具合を出し、取り消せる。ファイルに書く数値は地域の設定によらない（FR-048）。コントローラと通信しない（FR-049）
 
 **Scale/Scope**: 解析 3 つ、画面は主の窓 1 つ（左にデータの一覧、中央に解析のタブ、右に設定と目盛の帯。ADR-008）と、いくつかのダイアログ。機能の要求 51 項目
 
@@ -44,7 +44,7 @@ TPC ロギングの CSV（TPC-Excel 形式の 2 列と、セッティング PC �
 |---|---|---|
 | **I. 実機の安全** | spec 001 は通信しない（FR-049）。通信ライブラリも取得の部品も参照しない。E2E で起動するのは、ADR-005 の条件を満たすモック専用の exe（`E2E` の構成、`artifacts/e2e/`、`AssemblyMetadata` の印、起動前の確認、画面の常時表示）だけ（R12）。通常の exe の起動は人が行う（[quickstart.md](quickstart.md)） | 合格 |
 | **II. TPC-Excel と計算をそろえる** | V11 の VBA と同じ式の形・丸め・範囲の決め方（R1）。7 つのサンプルを V11 の正解値と自動テストで比べる。許容する誤差は spec の SC-001（仮の値）で始め、測ってから解析ごとに確定する（spec の変更なので ADR が先）。2 列の CSV を読める（FR-001）。直した癖 A・B と点数の上限は、spec と画面の両方に示す（FR-044、R19） | 合格 |
-| **III. 取得・表示・解析を分ける** | データ（`Data`）、保存（`Persistence`）、解析（`Analysis`）、ViewModel、描画（`Plotting`）、画面（`App`）を別の部品にする。解析は画面に依存しない純粋な計算で、単体テストで確かめる。新しい解析は `IAnalysisModule` と `[AnalysisView]` で、既存のクラスを書き換えずに足せる（[contracts/analysis-module.md](contracts/analysis-module.md)）。取得の部品は spec 002 で、解析は `AnalysisInput`（列の値）だけを受け取るので製品を意識しない | 合格 |
+| **III. 取得・表示・解析を分ける** | データ（`Data`）、保存（`Persistence`）、解析（`Analysis`）、ViewModel、描画（`Plotting`）、画面（`App`）を別の部品にする。データを作る入口は `IDatasetSource` で、ViewModel は CSV の読み込みの型を直接使わない（spec 002 の取得も同じ入口から加える）。解析は画面に依存しない純粋な計算で、単体テストで確かめる。新しい解析は `IAnalysisModule` と `[AnalysisView]` で、既存のクラスを書き換えずに足せる（[contracts/analysis-module.md](contracts/analysis-module.md)）。取得の部品は spec 002 で、解析は `AnalysisInput`（列の値）だけを受け取るので製品を意識しない | 合格 |
 | **IV. 欠けを隠さない** | 値が欠けた CSV は読み込まず、行と列を知らせる（FR-009）。補ったり捨てたりしない。ロギングのバッファの監視は spec 002 | 合格 |
 | **V. 確定した仕様だけを作る** | spec 001（Approved）と constitution だけを根拠にする。spec になかったもの（アプリを閉じるときの保存の確認）は、ADR-014 を書いて spec を直した（FR-039a）うえで入れる（R18） | 合格 |
 | 技術的な制約 | VS2026 と `scripts/build.ps1`、.NET Framework 4.8 x64、WPF + MVVM、画面以外は .NET Standard 2.0、部品は .NET Framework 4.8 か .NET Standard 2.0 に対応、Excel 不要。原本の資料は書き換えない（テストはその場所から読む。R15） | 合格 |
@@ -80,6 +80,7 @@ specs/001-csv-analysis/
 src/
 ├── TPCVisualLoggingApp.slnx                 # ソリューション（scripts/build.ps1 が探す。1 つだけ置く）
 ├── TpcVisualLogging.Data/                   # .NET Standard 2.0。データの保持と CSV の読み込み
+│   ├── IDatasetSource.cs                    # データを作る入口（spec 002 の取得も同じ入口から加える。原則 III）
 │   ├── Dataset.cs, Column.cs, ColumnRole.cs
 │   ├── ItemNameTable.cs                     # 項目名の日本語・英語の対応表（contracts/data-csv.md）
 │   └── Csv/                                 # CsvImporter（説明行の判定、形式の見分け、検査）、DataCsvWriter
