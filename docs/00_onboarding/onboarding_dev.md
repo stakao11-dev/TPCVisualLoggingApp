@@ -246,6 +246,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-011](../02_design/decisions/ADR-011_spec001-tpcexcel-parity.md) | spec 001 で TPC-Excel から引き継ぐ範囲。印刷・画像保存・グラフのコメントは入れない。計算の癖のうち、整数の ms の制御周期と軸の上の点の角度は直す。解析の状態を 1 つのファイル（ZIP の中に JSON と CSV）に保存し、解析の結果を CSV に書き出せる |
 | [ADR-012](../02_design/decisions/ADR-012_ui-language.md) | 画面の言語を日本語と英語の 2 つにし、spec 001 から入れる。言語の選び方、書き出すファイルの言語などは spec 001 の `/speckit-clarify` で決める |
 | [ADR-013](../02_design/decisions/ADR-013_test-tools.md) | 自動テストを 3 段（単体、ViewModel、E2E）に分ける。フレームワークは NUnit（実機テストは `[Explicit]`）、E2E は FlaUI（UIA3、AutomationId で探す）、画像の比較は少数に絞って当面は自前で比べる |
+| [ADR-014](../02_design/decisions/ADR-014_confirm-unsaved-on-exit.md) | 保存していない変更があるときは、アプリを閉じる前に確かめる（保存して閉じる／保存しないで閉じる／キャンセル）。変更は、解析ごとの変更と作業全体の変更に分けて数える |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル

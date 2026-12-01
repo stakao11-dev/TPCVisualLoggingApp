@@ -1,0 +1,204 @@
+# Data Model: spec 001
+
+spec の Key Entities を、実装で持つ形にしたもの。型の名前は案（`/speckit-tasks` 以降で変えてよい）。置き場所の部品は [plan.md](plan.md)「Project Structure」。
+
+## 1. データ（`Data` の部品）
+
+### Dataset（データ）
+
+1 つの CSV（または状態のファイルの中の 1 つのデータ）。読み込んだあとは中身を変えない（列の役割だけは利用者が直せる）。
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Id | Guid | データを見分ける番号。状態のファイルの中でも使う |
+| DisplayName | string | 一覧に出す名前。ファイル名。同じ名前がすでにあれば ` (2)` などを添える（spec の Edge Cases） |
+| SourceFileName | string | 元のファイル名（パスを除く）。グラフのタイトルと比べるときの見出しに使う（FR-016、FR-034） |
+| SourceFormat | enum | `TwoColumn`（TPC-Excel 形式）、`Ch64`（64ch 形式）、`Ch2`（2ch 形式）、`NoHeaderMultiColumn`（説明行のない 3 列以上） |
+| HeaderLines | string[] | 取り除いた説明行（そのまま。訳さない。FR-046） |
+| Columns | Column[] | 列。並びは CSV の並びのまま |
+| PointCount | int | 点の数（すべての列で同じ） |
+
+**検査（読み込みのとき。FR-009）**: 説明行より後のすべての行で、列の数が同じで、どの値も空でなく、型どおりに読めること。1 つでも違えば Dataset を作らず、`ImportError` の一覧（行の番号、列の番号、理由）を返す。ファイルの最後の空の行は数えない。
+
+### Column（列）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Index | int | 0 始まりの列の番号 |
+| HeaderText | string? | この列の説明行の文字（なければ null） |
+| ValueKind | enum | `Decimal`（DEC）、`Hex`（HEX）、`Time`（TIM） |
+| Role | ColumnRole | 列の役割。利用者が直せる（FR-006） |
+| RoleEditedByUser | bool | 利用者が役割を直したか |
+| Values | 下記 | `Decimal` は `double[]`、`Hex` は `uint[]`、`Time` は `DateTime[]` |
+
+### ColumnRole（列の役割）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Item | enum | `CommandPosition`（指令位置）、`MachinePosition`（機械位置）、`VirtualCommandPosition`（仮想指令位置）、`AxisStatus`（軸ステータス）、`Clock`（時計）、`Unknown`（不明な項目） |
+| Task | int? | タスクの番号（`TASKn` の n） |
+| Axis | int? | 論理軸の番号（`AXm` の m） |
+| UnknownItemName | string? | `Unknown` のときの元の項目名 |
+
+- 位置の項目（指令位置、機械位置、仮想指令位置）だけが、解析に使える。
+- 項目名と Item の対応表は [contracts/data-csv.md](contracts/data-csv.md)。
+
+### ImportError（読み込めなかった理由）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| LineNumber | int | ファイルの中の行の番号（1 始まり。説明行も数える） |
+| ColumnNumber | int? | 列の番号（1 始まり） |
+| Kind | enum | `MissingValue`、`EmptyLine`、`ColumnCountMismatch`、`NotNumber`、`InvalidHex`、`InvalidTime`、`EmptyFile`、`NoDataRows`、`UnreadableEncoding` |
+
+## 2. 解析（`Analysis` の部品。画面に依存しない純粋な計算。原則 III）
+
+### AnalysisKind
+
+`ServoResponse`（サーボ応答精度）、`Circularity`（真円精度）、`Linearity`（直線精度）。足すときは [contracts/analysis-module.md](contracts/analysis-module.md) の手順で、新しい値を持つモジュールを加える（enum ではなく文字列の Id で見分ける。既存の部品を書き換えないため）。
+
+### 解析の設定（計算に使う値）
+
+| 解析 | 項目 | 型 | 検査 |
+|---|---|---|---|
+| サーボ応答精度 | ControlCycleMs | double | > 0（FR-017。小数を許す） |
+| 真円精度 | Radius | double | > 0 |
+| 真円精度 | CenterX, CenterY | double | 数値 |
+| 直線精度 | StartX, StartY, EndX, EndY | double | 始点と終点が同じでない |
+| 直線精度 | RangeStart, RangeEnd | int | 1 ≤ RangeStart ≤ RangeEnd ≤ 点の数 |
+
+- 真円精度の偏差スケールは、解析の設定ではなく目盛（下の ScaleState）。
+
+### 解析に使う列（ColumnSelection）
+
+| 解析 | 列 | 自動で選ぶ規則（FR-015） |
+|---|---|---|
+| サーボ応答精度 | Series1, Series2 | 同じ軸の指令位置と機械位置（軸の番号が小さいほうの軸）。説明行がなければ 1 列目と 2 列目 |
+| 真円精度・直線精度 | X, Y | X 軸と Y 軸の機械位置（軸の番号が小さい 2 つの軸）。説明行がなければ 1 列目と 2 列目 |
+
+選べる列がなければ、利用者に選ばせる（解析は「列を選んでください」の状態で始まる）。
+
+### 解析の結果（AnalysisResult）
+
+計算は、解析の設定と列の値だけから決まる（同じ入力なら同じ結果）。
+
+| 解析 | 結果 | 結果の CSV（FR-042）に書くもの |
+|---|---|---|
+| サーボ応答精度 | 各点（2 点目から）の時間 [ms]、2 つの列の速度 [pps]、量子化誤差 [pps] | 時間、速度 1、速度 2 |
+| 真円精度 | 各点の中心からの位置 (x', y')、θ、r、拡大した位置、開始 30° の範囲に入るか、TPC-Excel の角度と違う点（癖 B）の番号 | x'、y'、拡大した X・Y、開始 30° の範囲 |
+| 直線精度 | 全点の Ex、Ey、L、範囲の点の番号と位置 | 全点の Ex・Ey・L、範囲の点の番号・X・Y・Ex・Ey・L |
+
+- 拡大した位置は偏差スケールで変わるので、真円精度では r と θ を持っておき、スケールを変えたときは拡大した位置だけを求め直す（R11）。
+- TPC-Excel との違い（`ParityNotes`）: 32,000 点を超える、整数でない制御周期、癖 B の点がある、の 3 つを結果に添える（FR-044）。
+
+## 3. 作業（`ViewModels` の部品）
+
+### Workspace（作業全体）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Datasets | Dataset[] | データの一覧（FR-011） |
+| Analyses | AnalysisInstance[] | 開いている解析のタブ（並び順を持つ） |
+| SelectedAnalysisId | Guid? | 選んでいるタブ |
+| IsWorkspaceDirty | bool | 作業全体の変更があるか（データを開く・閉じる、列の役割の手直し、解析のタブを開く・閉じる）。作業全体を保存したときだけ false に戻る（FR-039a、ADR-014） |
+| HasUnsavedChanges | bool（求める値） | `IsWorkspaceDirty` か、どれかの `AnalysisInstance.IsDirty` が true。閉じるとき・作業全体のファイルを開くときの確認に使う |
+| FilePath | string? | 最後に保存・読み込みした作業全体のファイル |
+
+### AnalysisInstance（開いている解析）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Id | Guid | |
+| Kind | string | 解析の Id（`ServoResponse` など） |
+| Primary | AnalysisTarget | 主のデータ |
+| Comparison | ComparisonState? | 比べているとき |
+| Scale | ScaleState | 目盛（比べるときも 1 つだけ。FR-033） |
+| IsDirty | bool | 解析の中の変更があるか（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）。この解析を解析ごとのファイルに保存するか、作業全体を保存すると false に戻る（FR-039a） |
+| LastSavedSnapshot | 内部の値 | 最後に保存した（または開いた）ときの状態。今の状態と同じなら `IsDirty` を false にしてよい。比べにくいときは true のまま（安全側） |
+
+**閉じるときの確認（FR-039a）**:
+
+```
+閉じる操作 → HasUnsavedChanges が false → 閉じる
+          → true → 確認の画面（保存していない解析の名前とデータのファイル名を並べる）
+               「保存して閉じる」→ 作業全体を保存（名前がなければ保存先を選ぶ）→ 成功なら閉じる／取り消し・失敗なら閉じない
+               「保存しないで閉じる」→ 閉じる
+               「キャンセル」→ 閉じない
+作業全体のファイルを開く操作も同じ流れ（「閉じる」を「開く」に読み替える）
+```
+
+### AnalysisTarget（1 つのデータに対する解析）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| DatasetId | Guid | |
+| Columns | ColumnSelection | |
+| InputSettings | 解析の設定 | 入力欄の値 |
+| AppliedSettings | 解析の設定? | 今のグラフの計算に使った値（まだ計算していなければ null） |
+| LastAnalyzedAt | DateTime? | 最後に計算した日時（タイトルに出す。FR-016） |
+| Result | AnalysisResult? | 保存しない（開くときに計算し直す） |
+
+**状態の移り変わり（FR-013）**:
+
+```
+[未計算] --「解析」--> [計算済み・入力欄と同じ]
+[計算済み・入力欄と同じ] --入力欄を変える--> [計算済み・入力欄が違う]（入力欄に印、「解析」ボタンを目立たせる。グラフは前のまま）
+[計算済み・入力欄が違う] --「解析」--> [計算済み・入力欄と同じ]
+[計算済み・入力欄が違う] --入力欄を元の値に戻す--> [計算済み・入力欄と同じ]
+入力欄の値が検査を通らないとき: 「解析」を押すと、計算せずに誤りを知らせる
+```
+
+### ComparisonState（比べる組み合わせ）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Secondary | AnalysisTarget | 比べる相手のデータ（設定は主とは別に持つ。FR-034） |
+| Mode | enum | `SideBySide`（並べる）、`Overlay`（重ねる） |
+
+**規則**:
+- 真円精度で、主と相手の `AppliedSettings.Radius` が違うときは `Overlay` を選べない。重ねている途中で半径が違うようになったら（「解析」を押したとき）、`SideBySide` に切り替えて知らせる（spec の User Story 3）。
+- 比べるのをやめると `Comparison` を null にする（主の解析の画面に戻る）。
+
+### ScaleState（目盛）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Axes | 軸の名前 → (Min, Max) または「自動」 | 解析ごとの軸（下の表） |
+| DeviationScale | double? | 真円精度だけ。1・2・5 の刻み（FR-035） |
+
+| 解析 | 軸 |
+|---|---|
+| サーボ応答精度 | `Time`（横）、`Speed`（縦） |
+| 真円精度 | `X`、`Y`（縦横同じ縮尺。初めは中心から ±7R/6。FR-026） |
+| 直線精度 | 軌跡の `LocusX`、`LocusY`、軸別の `Index`（横。3 段で共通）、`L`、`Ex`、`Ey`（縦。グラフごと。FR-036） |
+
+### SavedScale（保存した目盛。PC に持つ。FR-037）
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| Name | string | 利用者が付ける名前（解析の種類の中で重ならない） |
+| AnalysisKind | string | |
+| Scale | ScaleState | |
+
+## 4. グラフのモデル（`ViewModels` の部品。R14）
+
+グラフの部品に依存しない描画の指示。段 2 のテストで比べる対象。
+
+| 項目 | 説明 |
+|---|---|
+| Title | 解析の名前、最後に計算した日時、ファイル名（FR-016） |
+| AppliedSettingsText | グラフに出す解析の設定（FR-016a） |
+| ScaleText | 今の目盛の値（FR-038） |
+| Series[] | 名前（凡例）、点（X、Y の配列）、描き方（線、点、破線、点の大きさ、色の番号）、等間隔か |
+| Axes | 軸の名前、範囲、縦横同じ縮尺か、目盛の数値を出すか（真円精度は出さない） |
+| Notes[] | 注記（量子化誤差、TPC-Excel との違い） |
+
+## 5. 状態のファイル（`Persistence` の部品）
+
+ファイルの作りは [contracts/state-file.md](contracts/state-file.md)。Workspace と AnalysisInstance を、次の規則で書く・読む。
+
+- 作業全体のファイル: すべての Dataset（1 回ずつ）と、すべての AnalysisInstance。
+- 解析ごとのファイル: 1 つの AnalysisInstance と、それが使う Dataset（1 つか 2 つ）。
+- 書かないもの: `Result`（開いたときに `AppliedSettings` で計算し直す）、`IsWorkspaceDirty`、`IsDirty`、`LastSavedSnapshot`、`FilePath`、保存した目盛（PC に持つ）。
+- 保存したあと: 作業全体のファイルなら `IsWorkspaceDirty` とすべての `IsDirty` を false に、解析ごとのファイルならその解析の `IsDirty` だけを false にする。
+- 開いたとき: 作業全体のファイルは Workspace を置き換える。解析ごとのファイルは、Dataset と AnalysisInstance を今の Workspace に加える（Id が重なれば新しい Id を振り直す）。
