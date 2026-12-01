@@ -90,6 +90,23 @@ namespace TpcVisualLogging.E2ETests.Support
             return box.AsTextBox().Text;
         }
 
+        /// <summary>
+        /// 選択の部品（ComboBox）で選んでいる項目の文字。WPF の ComboBox は、開くまで項目が UI Automation に出ないので、一度開いて閉じる。
+        /// </summary>
+        public static string? SelectedText(this AppSession session, string automationId)
+        {
+            var combo = (session.Find(automationId) ?? throw new InvalidOperationException("選択の部品がない: " + automationId)).AsComboBox();
+            combo.Expand();
+            try
+            {
+                return WaitFor(() => combo.SelectedItem, 3)?.Text;
+            }
+            finally
+            {
+                combo.Collapse();
+            }
+        }
+
         /// <summary>ボタンを押す。</summary>
         public static void Click(this AppSession session, string automationId)
         {

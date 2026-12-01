@@ -87,7 +87,9 @@ namespace TpcVisualLogging.Data.Csv
         {
             var headerLines = new List<string>();
             string[]? headerFields = null;
-            List<double>[]? columns = null;
+            ParsedHeader? headerKinds = null;
+            ParsedHeader? parsed = null;
+            ColumnBuffer[]? columns = null;
             int columnCount = -1;
             int lineNumber = 0;
             int pendingEmptyLines = 0;
@@ -122,10 +124,16 @@ namespace TpcVisualLogging.Data.Csv
                 anyContent = true;
                 string[] fields = line.Split(',');
 
-                if (inHeader && headerLines.Count < MaxHeaderLines && IsHeaderLine(fields))
+                // 説明行の判定は、最初の説明行で分かった列の型に従う（9ch 形式の 16 進や日時の値を説明行と取り違えないため）
+                if (inHeader && headerLines.Count < MaxHeaderLines && IsHeaderLine(fields, headerKinds))
                 {
                     headerLines.Add(line);
-                    headerFields ??= fields;
+                    if (headerFields == null)
+                    {
+                        headerFields = fields;
+                        headerKinds = HeaderParser.Parse(fields, fields.Length);
+                    }
+
                     continue;
                 }
 
@@ -143,11 +151,13 @@ namespace TpcVisualLogging.Data.Csv
 
                 if (columns == null)
                 {
-                    columnCount = fields.Length;
-                    columns = new List<double>[columnCount];
+                    // 列の数は説明行に合わせる。説明行がなければ 1 行目に合わせる（contracts/data-csv.md「読み込めないとき」）
+                    columnCount = headerFields?.Length ?? fields.Length;
+                    parsed = HeaderParser.Parse(headerFields, columnCount);
+                    columns = new ColumnBuffer[columnCount];
                     for (int c = 0; c < columnCount; c++)
                     {
-                        columns[c] = new List<double>();
+                        columns[c] = new ColumnBuffer(parsed.Columns[c].ValueKind);
                     }
                 }
 
@@ -167,15 +177,10 @@ namespace TpcVisualLogging.Data.Csv
                         continue;
                     }
 
-                    if (!TryParseDecimal(field, out double value))
+                    var error = columns[c].TryAdd(field, store: errors.Count == 0);
+                    if (error.HasValue)
                     {
-                        errors.Add(new ImportError(ImportErrorKind.NotNumber, lineNumber, c + 1));
-                        continue;
-                    }
-
-                    if (errors.Count == 0)
-                    {
-                        columns[c].Add(value);
+                        errors.Add(new ImportError(error.Value, lineNumber, c + 1));
                     }
                 }
             }
@@ -198,30 +203,37 @@ namespace TpcVisualLogging.Data.Csv
             }
 
             progress?.Report(1.0);
-            return ImportResult.Success(BuildDataset(fileName, headerLines, headerFields, columns!));
+            return ImportResult.Success(BuildDataset(fileName, headerLines, parsed!, columns!));
         }
 
-        private static Dataset BuildDataset(string fileName, List<string> headerLines, string[]? headerFields, List<double>[] columns)
+        private static Dataset BuildDataset(string fileName, List<string> headerLines, ParsedHeader parsed, ColumnBuffer[] columns)
         {
             var result = new List<Column>(columns.Length);
             for (int c = 0; c < columns.Length; c++)
             {
-                string? headerText = headerFields != null && c < headerFields.Length ? headerFields[c].Trim() : null;
-                // 説明行からの見分けは US2（HeaderParser）で足す。ここでは役割を Unknown にしておく
-                result.Add(Column.FromDecimals(c, headerText, ColumnRole.Unknown(), columns[c].ToArray()));
+                var header = parsed.Columns[c];
+                result.Add(columns[c].ToColumn(c, header.Text, header.Role));
             }
 
-            var format = columns.Length == 2 ? SourceFormat.TwoColumn : SourceFormat.NoHeaderMultiColumn;
-            return new Dataset(Guid.NewGuid(), fileName, format, headerLines, result);
+            return new Dataset(Guid.NewGuid(), fileName, parsed.Format, headerLines, result);
         }
 
-        /// <summary>空でも数値でもない値を 1 つでも含む行（TPC-Excel の IsHeaderRow と同じ判定）。</summary>
-        private static bool IsHeaderLine(string[] fields)
+        /// <summary>
+        /// 空でも値でもない値を 1 つでも含む行（TPC-Excel の IsHeaderRow と同じ判定）。
+        /// 「値」かどうかは列の型で決める。最初の説明行の前（<paramref name="kinds"/> が null）は 10 進の数だけを値とみなす。
+        /// </summary>
+        private static bool IsHeaderLine(string[] fields, ParsedHeader? kinds)
         {
-            foreach (var f in fields)
+            for (int c = 0; c < fields.Length; c++)
             {
-                string t = f.Trim();
-                if (t.Length > 0 && !TryParseDecimal(t, out _))
+                string t = fields[c].Trim();
+                if (t.Length == 0)
+                {
+                    continue;
+                }
+
+                var kind = kinds != null && c < kinds.Columns.Count ? kinds.Columns[c].ValueKind : ValueKind.Decimal;
+                if (!IsValue(t, kind))
                 {
                     return true;
                 }
@@ -230,8 +242,107 @@ namespace TpcVisualLogging.Data.Csv
             return false;
         }
 
+        private static bool IsValue(string text, ValueKind kind) => kind switch
+        {
+            ValueKind.Hex => TryParseHex(text, out _),
+            ValueKind.Time => TryParseTime(text, out _),
+            _ => TryParseDecimal(text, out _),
+        };
+
         private static bool TryParseDecimal(string text, out double value) =>
             double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+        /// <summary>時計（TIM）の列の書き方（contracts/data-csv.md「値の型」）。</summary>
+        public const string TimeFormat = "yyyy/MM/dd HH:mm:ss";
+
+        /// <summary>16 進（<c>0x</c> なし。8 桁まで。contracts/data-csv.md「値の型」）。</summary>
+        internal static bool TryParseHex(string text, out uint value)
+        {
+            value = 0;
+            return text.Length > 0 && text.Length <= 8 &&
+                uint.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value);
+        }
+
+        /// <summary>日時（<c>yyyy/MM/dd HH:mm:ss</c>）。</summary>
+        internal static bool TryParseTime(string text, out DateTime value) =>
+            DateTime.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
+
+        /// <summary>1 列の値を型に従ってためる。</summary>
+        private sealed class ColumnBuffer
+        {
+            private readonly ValueKind _kind;
+            private readonly List<double>? _decimals;
+            private readonly List<uint>? _hex;
+            private readonly List<DateTime>? _times;
+
+            public ColumnBuffer(ValueKind kind)
+            {
+                _kind = kind;
+                switch (kind)
+                {
+                    case ValueKind.Hex:
+                        _hex = new List<uint>();
+                        break;
+                    case ValueKind.Time:
+                        _times = new List<DateTime>();
+                        break;
+                    default:
+                        _decimals = new List<double>();
+                        break;
+                }
+            }
+
+            /// <summary>値を読んで足す。読めなければ理由を返す。<paramref name="store"/> が false なら読むだけ（誤りが出たあとは値を持たない）。</summary>
+            public ImportErrorKind? TryAdd(string field, bool store)
+            {
+                switch (_kind)
+                {
+                    case ValueKind.Hex:
+                        if (!TryParseHex(field, out uint h))
+                        {
+                            return ImportErrorKind.InvalidHex;
+                        }
+
+                        if (store)
+                        {
+                            _hex!.Add(h);
+                        }
+
+                        return null;
+                    case ValueKind.Time:
+                        if (!TryParseTime(field, out DateTime t))
+                        {
+                            return ImportErrorKind.InvalidTime;
+                        }
+
+                        if (store)
+                        {
+                            _times!.Add(t);
+                        }
+
+                        return null;
+                    default:
+                        if (!TryParseDecimal(field, out double d))
+                        {
+                            return ImportErrorKind.NotNumber;
+                        }
+
+                        if (store)
+                        {
+                            _decimals!.Add(d);
+                        }
+
+                        return null;
+                }
+            }
+
+            public Column ToColumn(int index, string? headerText, ColumnRole role) => _kind switch
+            {
+                ValueKind.Hex => Column.FromHex(index, headerText, role, _hex!.ToArray()),
+                ValueKind.Time => Column.FromTimes(index, headerText, role, _times!.ToArray()),
+                _ => Column.FromDecimals(index, headerText, role, _decimals!.ToArray()),
+            };
+        }
 
         /// <summary>理由は MaxStoredErrors 件まで持ち、件数はすべて数える。</summary>
         private sealed class ErrorCollector

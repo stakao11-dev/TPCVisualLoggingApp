@@ -210,19 +210,19 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T068 [P] [US2] `UnitTests/Data/MultiColumnSampleImportTests.cs` を書く。`tpc_6ch_sample.csv`、`tpc_6ch_sample(en).csv`、`tpc_9ch_sample.csv`、`tpc_9ch_sample(en).csv`、`tpc_2ch_sample(en).csv` で、列ごとのタスク・軸・項目・型が説明行どおりであること（6ch は CH01・02 が仮想指令位置、CH03・04 が指令位置、CH05・06 が機械位置。9ch は並びが違い、軸ステータスが `0000020D` などの `uint`、時計が `DateTime`。2ch(en) は AX1 の指令位置と AX2 の機械位置）、点の数（1,543、1,614、1,702、1,599、1,471）（SC-002。受け入れ条件 1〜3）
-- [ ] T069 [P] [US2] `UnitTests/Data/HeaderParsingTests.cs` を書く。64ch 形式・2ch 形式の説明行の分解、項目名の大文字・小文字の違い、対応表にない項目名（`Unknown` と元の名前）、時計の `[...]` がない形、どれにも当たらない説明行（`X , Y`）、説明行のない 3 列以上（役割は `Unknown`、初めは 1 列目と 2 列目が選ばれる）、HEX の列の 16 進でない値・TIM の列の日時でない値で読み込まないこと（受け入れ条件 6、7。FR-005、FR-009）
-- [ ] T070 [P] [US2] `UnitTests/ViewModels/ColumnSelectionTests.cs` を書く。多列のデータで真円精度・直線精度を開くと X 軸と Y 軸の機械位置（軸の番号が小さい 2 つ）、サーボ応答精度は同じ軸の指令位置と機械位置（軸の番号が小さいほう）が選ばれ、変えられること。選べる列がなければ「列を選んでください」の状態になること。列の役割を直すと `RoleEditedByUser` が true になること（受け入れ条件 4〜6。FR-006、FR-015）
-- [ ] T071 [P] [US2] `UnitTests/Parity/MultiColumnEquivalenceTests.cs` を書く。多列の CSV から選んだ 2 列で解析した結果と、同じ値を 2 列の CSV にして解析した結果が同じになること（受け入れ条件 8）
+- [X] T068 [P] [US2] `UnitTests/Data/MultiColumnSampleImportTests.cs` を書く。`tpc_6ch_sample.csv`、`tpc_6ch_sample(en).csv`、`tpc_9ch_sample.csv`、`tpc_9ch_sample(en).csv`、`tpc_2ch_sample(en).csv` で、列ごとのタスク・軸・項目・型が説明行どおりであること（6ch は CH01・02 が仮想指令位置、CH03・04 が指令位置、CH05・06 が機械位置。9ch は並びが違い、軸ステータスが `0000020D` などの `uint`、時計が `DateTime`。2ch(en) は AX1 の指令位置と AX2 の機械位置）、点の数（1,543、1,614、1,702、1,599、1,471）（SC-002。受け入れ条件 1〜3）
+- [X] T069 [P] [US2] `UnitTests/Data/HeaderParsingTests.cs` を書く。64ch 形式・2ch 形式の説明行の分解、項目名の大文字・小文字の違い、対応表にない項目名（`Unknown` と元の名前）、時計の `[...]` がない形、どれにも当たらない説明行（`X , Y`）、説明行のない 3 列以上（役割は `Unknown`、初めは 1 列目と 2 列目が選ばれる）、HEX の列の 16 進でない値・TIM の列の日時でない値で読み込まないこと（受け入れ条件 6、7。FR-005、FR-009）
+- [X] T070 [P] [US2] `UnitTests/ViewModels/ColumnSelectionTests.cs` を書く。多列のデータで真円精度・直線精度を開くと X 軸と Y 軸の機械位置（軸の番号が小さい 2 つ）、サーボ応答精度は同じ軸の指令位置と機械位置（軸の番号が小さいほう）が選ばれ、変えられること。選べる列がなければ「列を選んでください」の状態になること。列の役割を直すと `RoleEditedByUser` が true になること（受け入れ条件 4〜6。FR-006、FR-015）
+- [X] T071 [P] [US2] `UnitTests/Parity/MultiColumnEquivalenceTests.cs` を書く。多列の CSV から選んだ 2 列で解析した結果と、同じ値を 2 列の CSV にして解析した結果が同じになること（受け入れ条件 8）
 
 ### Implementation for User Story 2
 
-- [ ] T072 [US2] `Data/Csv/HeaderParser.cs` を作る。[contracts/data-csv.md](contracts/data-csv.md)「説明行の形と、列の見分け方」のとおり、64ch 形式（`CHnn:` 項目 `(` 型 `)` 空白 `[TASKn;AXm]`）と 2ch 形式（項目 `[TASKn_AXm]`）を分解し、`ItemNameTable` で項目を当てる。T069 を通す
-- [ ] T073 [US2] `Data/Csv/CsvImporter.cs` に、説明行から `SourceFormat`（`Ch64`、`Ch2`、`TwoColumn`、`NoHeaderMultiColumn`）を決め、列ごとに `ValueKind` に従って読む処理を足す（HEX は 8 桁までの 16 進、TIM は `yyyy/MM/dd HH:mm:ss`）。T068、T069 を通す
-- [ ] T074 [US2] `ViewModels/Hosting/ColumnRequirement.cs` と各モジュール（`ServoResponseModule.cs`、`CircularityModule.cs`、`LinearityModule.cs`）に、data-model §2「解析に使う列」の自動で選ぶ規則を書く。T070、T071 を通す
-- [ ] T075 [US2] `ViewModels/Shell/ColumnRolesViewModel.cs` を作る。データの列の一覧（説明行の文字はそのまま。FR-046）、役割の表示と直す操作（項目、タスク、軸）、`Unknown` の列の役割を選ぶ操作（FR-006）
-- [ ] T076 [P] [US2] `App/Views/ColumnRolesView.xaml` を作る（解析のタブのデータの列の一覧と役割の編集。ADR-016）。解析の画面の帯に、解析に使う列を選ぶ部品（`Analysis.Columns.<名前>`）を足す
-- [ ] T077 [US2] User Story 2 で使う文字列（列の役割の名前、項目の名前、型の名前、「不明な項目」、「列を選んでください」）を 2 つの resx に足す
+- [X] T072 [US2] `Data/Csv/HeaderParser.cs` を作る。[contracts/data-csv.md](contracts/data-csv.md)「説明行の形と、列の見分け方」のとおり、64ch 形式（`CHnn:` 項目 `(` 型 `)` 空白 `[TASKn;AXm]`）と 2ch 形式（項目 `[TASKn_AXm]`）を分解し、`ItemNameTable` で項目を当てる。T069 を通す
+- [X] T073 [US2] `Data/Csv/CsvImporter.cs` に、説明行から `SourceFormat`（`Ch64`、`Ch2`、`TwoColumn`、`NoHeaderMultiColumn`）を決め、列ごとに `ValueKind` に従って読む処理を足す（HEX は 8 桁までの 16 進、TIM は `yyyy/MM/dd HH:mm:ss`）。T068、T069 を通す
+- [X] T074 [US2] `ViewModels/Hosting/ColumnRequirement.cs` と各モジュール（`ServoResponseModule.cs`、`CircularityModule.cs`、`LinearityModule.cs`）に、data-model §2「解析に使う列」の自動で選ぶ規則を書く。T070、T071 を通す
+- [X] T075 [US2] `ViewModels/Shell/ColumnRolesViewModel.cs` を作る。データの列の一覧（説明行の文字はそのまま。FR-046）、役割の表示と直す操作（項目、タスク、軸）、`Unknown` の列の役割を選ぶ操作（FR-006）
+- [X] T076 [P] [US2] `App/Views/ColumnRolesView.xaml` を作る（解析のタブのデータの列の一覧と役割の編集。ADR-016）。解析の画面の帯に、解析に使う列を選ぶ部品（`Analysis.Columns.<名前>`）を足す
+- [X] T077 [US2] User Story 2 で使う文字列（列の役割の名前、項目の名前、型の名前、「不明な項目」、「列を選んでください」）を 2 つの resx に足す
 - [ ] T078 [US2] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 2 を確かめる
 
 **Checkpoint**: 2 列と多列のどちらの CSV でも解析できる

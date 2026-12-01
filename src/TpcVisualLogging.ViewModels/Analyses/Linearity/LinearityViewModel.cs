@@ -204,7 +204,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
         public int Order => 30;
 
         /// <summary>X と Y。説明行のないデータでは 1 列目と 2 列目（data-model §2）。役割からの選び方は US2 で足す。</summary>
-        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" });
+        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" }, ColumnRequirement.MachinePositionPair);
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new LinearityViewModel(context, Columns);
     }

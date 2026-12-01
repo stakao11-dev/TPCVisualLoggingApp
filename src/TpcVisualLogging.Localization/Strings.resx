@@ -330,4 +330,37 @@
   <data name="Unit_Us" xml:space="preserve">
     <value>μs</value>
   </data>
+  <data name="ValueKind_Decimal" xml:space="preserve">
+    <value>Decimal</value>
+  </data>
+  <data name="ValueKind_Hex" xml:space="preserve">
+    <value>Hex</value>
+  </data>
+  <data name="ValueKind_Time" xml:space="preserve">
+    <value>Date/time</value>
+  </data>
+  <data name="Item_Unknown" xml:space="preserve">
+    <value>Unknown item</value>
+  </data>
+  <data name="Item_UnknownNamed" xml:space="preserve">
+    <value>Unknown item ({0})</value>
+  </data>
+  <data name="Analysis_SelectColumns" xml:space="preserve">
+    <value>Select the columns to use for the analysis.</value>
+  </data>
+  <data name="ColumnRoles_Header" xml:space="preserve">
+    <value>Column roles</value>
+  </data>
+  <data name="ColumnRoles_Task" xml:space="preserve">
+    <value>Task</value>
+  </data>
+  <data name="ColumnRoles_Axis" xml:space="preserve">
+    <value>Axis</value>
+  </data>
+  <data name="ColumnRoles_Edited" xml:space="preserve">
+    <value>Edited</value>
+  </data>
+  <data name="ColumnRoles_InputError" xml:space="preserve">
+    <value>Enter a whole number (0 or more), or leave it empty.</value>
+  </data>
 </root>

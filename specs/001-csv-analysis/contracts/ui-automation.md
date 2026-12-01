@@ -38,6 +38,9 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Analysis.SettingsChangedIndicator` | 入力欄がグラフの設定と違うことの印 |
 | `Analysis.Settings.<設定の名前>` | 入力欄（例: `Analysis.Settings.Radius`） |
 | `Analysis.Columns.<列の名前>` | 解析に使う列の選択（例: `Analysis.Columns.X`） |
+| `Analysis.Columns.NeedsSelection` | 「解析に使う列を選んでください」の表示（選んでいない枠があるとき。FR-015） |
+| `Data.ColumnRoles` | データの列の一覧と役割（開閉できる。帯の最後に置く。FR-006） |
+| `Data.Columns.<列の番号>.Item` / `.Task` / `.Axis` | 列の役割の項目・タスク・軸（列の番号は 0 始まり。例: `Data.Columns.2.Item`） |
 | `Analysis.Chart.<グラフの名前>` | グラフ（例: `Analysis.Chart.Main`、`Analysis.Chart.Locus`、`Analysis.Chart.L`） |
 | `Analysis.AppliedSettings` | グラフに出す、計算に使った設定（FR-016a） |
 | `Analysis.ParityNote` | TPC-Excel との違いの注記 |

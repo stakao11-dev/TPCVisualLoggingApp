@@ -330,4 +330,37 @@
   <data name="Unit_Us" xml:space="preserve">
     <value>μs</value>
   </data>
+  <data name="ValueKind_Decimal" xml:space="preserve">
+    <value>10 進</value>
+  </data>
+  <data name="ValueKind_Hex" xml:space="preserve">
+    <value>16 進</value>
+  </data>
+  <data name="ValueKind_Time" xml:space="preserve">
+    <value>日時</value>
+  </data>
+  <data name="Item_Unknown" xml:space="preserve">
+    <value>不明な項目</value>
+  </data>
+  <data name="Item_UnknownNamed" xml:space="preserve">
+    <value>不明な項目（{0}）</value>
+  </data>
+  <data name="Analysis_SelectColumns" xml:space="preserve">
+    <value>解析に使う列を選んでください。</value>
+  </data>
+  <data name="ColumnRoles_Header" xml:space="preserve">
+    <value>列の役割</value>
+  </data>
+  <data name="ColumnRoles_Task" xml:space="preserve">
+    <value>タスク</value>
+  </data>
+  <data name="ColumnRoles_Axis" xml:space="preserve">
+    <value>軸</value>
+  </data>
+  <data name="ColumnRoles_Edited" xml:space="preserve">
+    <value>手直しした</value>
+  </data>
+  <data name="ColumnRoles_InputError" xml:space="preserve">
+    <value>0 以上の整数を入れるか、空にしてください。</value>
+  </data>
 </root>
