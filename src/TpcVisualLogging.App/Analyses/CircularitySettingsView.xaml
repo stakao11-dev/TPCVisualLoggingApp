@@ -1,0 +1,17 @@
+<UserControl x:Class="TpcVisualLogging.App.Analyses.CircularitySettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+             xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting">
+  <!--
+    真円精度の解析の設定（半径、中心。FR-022）。比べるときは左右の分を並べる（FR-034）
+  -->
+  <StackPanel>
+    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_Radius}" />
+    <TextBox AutomationProperties.AutomationId="Analysis.Settings.Radius" Text="{Binding RadiusText, UpdateSourceTrigger=PropertyChanged}" />
+    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_CenterX}" />
+    <TextBox AutomationProperties.AutomationId="Analysis.Settings.CenterX" Text="{Binding CenterXText, UpdateSourceTrigger=PropertyChanged}" />
+    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_CenterY}" />
+    <TextBox AutomationProperties.AutomationId="Analysis.Settings.CenterY" Text="{Binding CenterYText, UpdateSourceTrigger=PropertyChanged}" />
+  </StackPanel>
+</UserControl>

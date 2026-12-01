@@ -3,15 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
   <!--
-    解析のタブのデータ（ADR-016）。「CSV を開く」、読み込んだファイル名、解析に使う列の選択（FR-015）、
+    1 つのデータ（ADR-016）。読み込んだファイル名、解析に使う列の選択（FR-015）、
     列の役割は別の画面（ColumnRolesDialog）で確かめ・直す。帯には短いまとめとボタンだけを置く。
-    DataContext は AnalysisViewModelBase。「CSV を開く」は主の窓の OpenCsvCommand（選んでいるタブ＝このタブに読み込む）
+    DataContext は AnalysisViewModelBase（比べるときは主と相手のそれぞれ）。「CSV を開く」「比べるデータを開く」は AnalysisHostView に置く
   -->
   <StackPanel>
-    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.DatasetList_Header}" />
-    <Button AutomationProperties.AutomationId="Analysis.OpenCsv" Content="{x:Static loc:Strings.Analysis_OpenCsv}"
-            Command="{Binding DataContext.OpenCsvCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-            HorizontalAlignment="Stretch" Padding="8,4" />
     <TextBlock AutomationProperties.AutomationId="Analysis.DataFileName" Text="{Binding Dataset.SourceFileName}"
                FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"
                Visibility="{Binding HasData, Converter={StaticResource BoolToVisibility}}" />

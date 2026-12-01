@@ -144,6 +144,59 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                     notes: notes),
             };
         }
+
+        /// <summary>列の表示・非表示は、比べるときは主に合わせる（表示だけの設定。FR-019）。</summary>
+        public override void CopyDisplayOptionsFrom(AnalysisViewModelBase other)
+        {
+            if (other is ServoResponseViewModel o)
+            {
+                Series1Visible = o.Series1Visible;
+                Series2Visible = o.Series2Visible;
+            }
+        }
+
+        /// <summary>
+        /// 重ねたグラフ（User Story 3 の受け入れ条件 5）。1 つ目は実線、2 つ目は色を変えた破線で、凡例にファイル名を出す。
+        /// 制御周期はデータごとに違ってよい（時間はそれぞれの制御周期で決まる）。
+        /// </summary>
+        protected override IReadOnlyList<ChartModel> BuildOverlay(ServoInputSettings applied, ServoResponseResult result,
+            AnalysisViewModel<ServoInputSettings, ServoResponseResult> other, ServoInputSettings otherApplied, ServoResponseResult otherResult)
+        {
+            var series = new[]
+            {
+                new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series1")), result.TimeMs, result.Speed1, SeriesStyle.Line, 0,
+                    visible: Series1Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series2")), result.TimeMs, result.Speed2, SeriesStyle.Line, 1,
+                    visible: Series2Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series1")), otherResult.TimeMs, otherResult.Speed1, SeriesStyle.DashedLine, 2,
+                    visible: Series1Visible, evenStartX: 0, evenStepX: otherApplied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series2")), otherResult.TimeMs, otherResult.Speed2, SeriesStyle.DashedLine, 4,
+                    visible: Series2Visible, evenStartX: 0, evenStepX: otherApplied.ControlCycleMs),
+            };
+
+            string Applied(ServoInputSettings s) => s.Unit == ControlCycleUnit.Us
+                ? Text.Format("Servo_AppliedSettingsUs", s.ControlCycleMs * 1000)
+                : Text.Format("Servo_AppliedSettings", s.ControlCycleMs);
+
+            var notes = new List<string>
+            {
+                OverlaySeriesName(this, Text.Format("Servo_QuantizationNote", result.QuantizationErrorPps)),
+                OverlaySeriesName(other, Text.Format("Servo_QuantizationNote", otherResult.QuantizationErrorPps)),
+            };
+
+            return new[]
+            {
+                new ChartModel(
+                    "Main",
+                    BuildOverlayTitle("Analysis_ServoResponse", other),
+                    new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime)),
+                    new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed)),
+                    series,
+                    appliedSettingsText: OverlaySeriesName(this, Applied(applied)) + "\n" + OverlaySeriesName(other, Applied(otherApplied)),
+                    scaleText: BuildScaleText((AxisTime, Text.Get("Servo_AxisTime")), (AxisSpeed, Text.Get("Servo_AxisSpeed"))),
+                    notes: notes),
+            };
+        }
     }
 
     /// <summary>サーボ応答精度のモジュール（contracts/analysis-module.md）。</summary>

@@ -411,4 +411,46 @@
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>キャンセル</value>
   </data>
+  <data name="Compare_Header" xml:space="preserve">
+    <value>比べる</value>
+  </data>
+  <data name="Compare_OpenCsv" xml:space="preserve">
+    <value>比べるデータを開く…</value>
+  </data>
+  <data name="Compare_Stop" xml:space="preserve">
+    <value>比べるのをやめる</value>
+  </data>
+  <data name="Compare_SideBySide" xml:space="preserve">
+    <value>並べる</value>
+  </data>
+  <data name="Compare_Overlay" xml:space="preserve">
+    <value>重ねる</value>
+  </data>
+  <data name="Compare_RadiusDiffers" xml:space="preserve">
+    <value>計算に使った半径が違う（{0} と {1}）ため、重ねられません。</value>
+  </data>
+  <data name="Compare_SwitchedToSideBySide" xml:space="preserve">
+    <value>「並べる」に切り替えました。{0}</value>
+  </data>
+  <data name="Compare_ReplaceMessage" xml:space="preserve">
+    <value>比べているデータを {0} に置き換えますか？</value>
+  </data>
+  <data name="Compare_SeriesName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Compare_OverlayFiles" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="Compare_Primary" xml:space="preserve">
+    <value>左: {0}</value>
+  </data>
+  <data name="Compare_Secondary" xml:space="preserve">
+    <value>右: {0}</value>
+  </data>
+  <data name="Compare_OverlayNeedsRun" xml:space="preserve">
+    <value>両方のデータで「解析」を押すと、重ねて描きます。</value>
+  </data>
+  <data name="Compare_ScaleShared" xml:space="preserve">
+    <value>目盛は 2 つのデータで共通です。</value>
+  </data>
 </root>

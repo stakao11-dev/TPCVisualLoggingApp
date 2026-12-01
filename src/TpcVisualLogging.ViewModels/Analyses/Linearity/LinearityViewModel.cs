@@ -164,6 +164,75 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             };
         }
 
+        /// <summary>
+        /// 重ねたグラフ（User Story 3 の受け入れ条件 4）。軌跡と L・Ex・Ey の 4 つのグラフに、2 つのデータを重ねる。
+        /// 1 つ目は実線、2 つ目は色を変えた破線で、凡例にファイル名を出す。基準直線はデータごとに描く（設定は別に持つ。FR-034）。
+        /// </summary>
+        protected override IReadOnlyList<ChartModel> BuildOverlay(LinearitySettings applied, LinearityResult result,
+            AnalysisViewModel<LinearitySettings, LinearityResult> other, LinearitySettings otherApplied, LinearityResult otherResult)
+        {
+            var o = (LinearityViewModel)other;
+            string title = BuildOverlayTitle("Analysis_Linearity", other);
+            string appliedText =
+                OverlaySeriesName(this, Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd)) + "\n" +
+                OverlaySeriesName(other, Text.Format("Line_AppliedSettings", otherApplied.StartX, otherApplied.StartY, otherApplied.EndX, otherApplied.EndY, otherApplied.RangeStart, otherApplied.RangeEnd));
+            var notes = new List<string>();
+
+            (double[] Numbers, int From, int Count) Range(LinearityResult r)
+            {
+                int count = r.RangeEnd - r.RangeStart + 1;
+                return (Enumerable.Range(r.RangeStart, count).Select(i => (double)i).ToArray(), r.RangeStart - 1, count);
+            }
+
+            var (numA, fromA, countA) = Range(result);
+            var (numB, fromB, countB) = Range(otherResult);
+            var xa = Dataset!.Columns[AppliedColumns![0]!.Value].Decimals!;
+            var ya = Dataset!.Columns[AppliedColumns![1]!.Value].Decimals!;
+            var xb = o.Dataset!.Columns[o.AppliedColumns![0]!.Value].Decimals!;
+            var yb = o.Dataset!.Columns[o.AppliedColumns![1]!.Value].Decimals!;
+
+            var locus = new ChartModel(
+                "Locus",
+                title,
+                new ChartAxis("X", Scale.Get(AxisLocusX)),
+                new ChartAxis("Y", Scale.Get(AxisLocusY)),
+                new[]
+                {
+                    new ChartSeries(OverlaySeriesName(this, Text.Get("Line_SamplingData")), Slice(xa, fromA, countA), Slice(ya, fromA, countA), SeriesStyle.Points, 0, markerSize: 2),
+                    new ChartSeries(OverlaySeriesName(this, Text.Get("Line_IdealLine")), new[] { applied.StartX, applied.EndX }, new[] { applied.StartY, applied.EndY }, SeriesStyle.Line, 3),
+                    new ChartSeries(OverlaySeriesName(other, Text.Get("Line_SamplingData")), Slice(xb, fromB, countB), Slice(yb, fromB, countB), SeriesStyle.Points, 2, markerSize: 2),
+                    new ChartSeries(OverlaySeriesName(other, Text.Get("Line_IdealLine")), new[] { otherApplied.StartX, otherApplied.EndX }, new[] { otherApplied.StartY, otherApplied.EndY }, SeriesStyle.DashedLine, 5),
+                },
+                appliedSettingsText: appliedText,
+                scaleText: BuildScaleText((AxisLocusX, "X"), (AxisLocusY, "Y")),
+                notes: notes);
+
+            var index = new ChartAxis(Text.Get("Line_AxisIndex"), Scale.Get(AxisIndex));
+            string indexScale = BuildScaleText((AxisIndex, Text.Get("Line_AxisIndex")));
+
+            ChartModel AxisChart(string name, string axisKey, string labelKey, double[] a, double[] b) => new ChartModel(
+                name,
+                title,
+                index,
+                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
+                new[]
+                {
+                    new ChartSeries(OverlaySeriesName(this, name), numA, Slice(a, fromA, countA), SeriesStyle.Line, 0, evenStartX: result.RangeStart, evenStepX: 1),
+                    new ChartSeries(OverlaySeriesName(other, name), numB, Slice(b, fromB, countB), SeriesStyle.DashedLine, 2, evenStartX: otherResult.RangeStart, evenStepX: 1),
+                },
+                appliedSettingsText: appliedText,
+                scaleText: JoinLines(indexScale, BuildScaleText((axisKey, Text.Get(labelKey)))),
+                notes: notes);
+
+            return new[]
+            {
+                locus,
+                AxisChart("L", AxisL, "Line_AxisL", result.L, otherResult.L),
+                AxisChart("Ex", AxisEx, "Line_AxisEx", result.Ex, otherResult.Ex),
+                AxisChart("Ey", AxisEy, "Line_AxisEy", result.Ey, otherResult.Ey),
+            };
+        }
+
         private static double[] Slice(double[] values, int from, int count)
         {
             var result = new double[count];

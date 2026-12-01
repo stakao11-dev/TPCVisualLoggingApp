@@ -1,0 +1,17 @@
+<UserControl x:Class="TpcVisualLogging.App.Analyses.CircularityChartsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+             xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting">
+  <!--
+    真円精度のグラフ（T062、T142。FR-022〜FR-027）。最初に「解析」を押すまで X-Y の軌跡を出す（FR-010）。DataContext は CircularityViewModel か、重ねるときの OverlayChartsViewModel
+  -->
+  <Grid>
+    <TextBlock Text="{x:Static loc:Strings.Analysis_NoData}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+               Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
+    <plot:ChartView Model="{Binding Preview}" AutomationProperties.AutomationId="Analysis.Preview"
+                    Visibility="{Binding Preview, Converter={StaticResource NotNullToVisibility}}" />
+    <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main"
+                    Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" />
+  </Grid>
+</UserControl>

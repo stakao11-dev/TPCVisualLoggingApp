@@ -1,0 +1,26 @@
+<UserControl x:Class="TpcVisualLogging.App.Analyses.ServoResponseSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+             xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting">
+  <!--
+    サーボ応答精度の解析の設定（制御周期と単位。FR-017、ADR-017）。比べるときは左右の分を並べる（FR-034）
+  -->
+  <StackPanel>
+    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_ControlCycleMs}" />
+    <DockPanel>
+      <!-- 単位（ms、μs。ADR-017）。中の値とグラフ・CSV は ms -->
+      <ComboBox DockPanel.Dock="Right" Width="70" Margin="4,0,0,0"
+                AutomationProperties.AutomationId="Analysis.Settings.ControlCycleUnit"
+                ItemsSource="{Binding ControlCycleUnits}" SelectedItem="{Binding ControlCycleUnit}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Converter={StaticResource UnitName}}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBox AutomationProperties.AutomationId="Analysis.Settings.ControlCycleMs"
+               Text="{Binding ControlCycleText, UpdateSourceTrigger=PropertyChanged}" />
+    </DockPanel>
+  </StackPanel>
+</UserControl>

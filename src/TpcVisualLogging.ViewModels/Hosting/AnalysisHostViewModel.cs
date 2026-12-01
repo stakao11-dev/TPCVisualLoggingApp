@@ -3,6 +3,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TpcVisualLogging.Data;
 using TpcVisualLogging.Localization;
 
 namespace TpcVisualLogging.ViewModels.Hosting
@@ -10,12 +12,62 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// <summary>開いている解析のタブ 1 つ。データはタブのもの（ADR-016）。</summary>
     public sealed class AnalysisTabViewModel : ObservableObject
     {
+        private ComparisonState? _comparison;
+
         public AnalysisTabViewModel(IAnalysisModule module, AnalysisViewModelBase viewModel)
         {
             Module = module ?? throw new ArgumentNullException(nameof(module));
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+            StopComparingCommand = new RelayCommand(StopComparing, () => IsComparing);
         }
+
+        /// <summary>比べているときの組み合わせ（FR-032。比べていなければ null）。</summary>
+        public ComparisonState? Comparison
+        {
+            get => _comparison;
+            private set
+            {
+                var old = _comparison;
+                if (SetProperty(ref _comparison, value))
+                {
+                    old?.Dispose();
+                    OnPropertyChanged(nameof(IsComparing));
+                    StopComparingCommand.NotifyCanExecuteChanged();
+                }
+            }
+        }
+
+        /// <summary>比べているか。</summary>
+        public bool IsComparing => _comparison != null;
+
+        /// <summary>「比べるのをやめる」（主の解析の画面に戻る。User Story 3 の受け入れ条件 7）。</summary>
+        public IRelayCommand StopComparingCommand { get; }
+
+        /// <summary>
+        /// 比べる相手のデータを入れる（FR-032。ADR-016 の「比べるデータを開く」）。
+        /// 比べていなければ、同じモジュールで相手の解析を作って「並べる」で始める（ADR-008）。比べていれば、相手のデータを置き換える。
+        /// </summary>
+        public ComparisonState StartComparison(Dataset dataset)
+        {
+            if (dataset == null)
+            {
+                throw new ArgumentNullException(nameof(dataset));
+            }
+
+            if (_comparison != null)
+            {
+                _comparison.Secondary.LoadDataset(dataset);
+                return _comparison;
+            }
+
+            var secondary = Module.CreateViewModel(new AnalysisContext(dataset, ViewModel.Context.Clock));
+            Comparison = new ComparisonState(ViewModel, secondary);
+            return Comparison;
+        }
+
+        /// <summary>比べるのをやめる。主の解析と目盛はそのまま残る。</summary>
+        public void StopComparing() => Comparison = null;
 
         public Guid Id { get; } = Guid.NewGuid();
 

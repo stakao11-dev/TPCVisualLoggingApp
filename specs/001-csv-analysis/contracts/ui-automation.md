@@ -52,6 +52,12 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Compare.OpenCsv` / `Compare.Stop` | 比べるデータを開く（もう 1 つの CSV を開く）／比べるのをやめる |
 | `Compare.Mode.SideBySide` / `Compare.Mode.Overlay` | 並べる／重ねる |
 | `Compare.OverlayUnavailableReason` | 重ねられない理由 |
+| `Compare.Notice` | 重ねている途中で重ねられなくなり、「並べる」に切り替えた知らせ |
+| `Compare.Left` / `Compare.Right` | 並べるときの左右のグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
+| `Compare.Header.Left` / `Compare.Header.Right` | 並べるときの左右の見出し（ファイル名。FR-034） |
+| `Compare.Overlay` | 重ねるときのグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
+| `Compare.Primary` / `Compare.Secondary` | 帯の、左・右の解析の設定と「解析」ボタン（中の部品は `Analysis.Settings.<設定の名前>`、`Analysis.Run`。比べていないときは `Compare.Primary` だけ） |
+| `Compare.Primary.Data` / `Compare.Secondary.Data` | 帯の、左・右のデータ（ファイル名、解析に使う列、列の役割） |
 | `Scale.<軸の名前>.Min` / `Scale.<軸の名前>.Max` | 目盛の数値の入力 |
 | `Scale.DeviationScale` | 偏差スケール |
 | `Scale.Save` / `Scale.Load` | 目盛の保存／呼び出し |

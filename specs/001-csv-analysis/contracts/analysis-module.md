@@ -50,18 +50,29 @@ public interface IAnalysisModule
 ## 画面の層
 
 ```csharp
-[AnalysisView(typeof(CircularityViewModel))]
-public partial class CircularityView : UserControl { }
+[AnalysisView(typeof(CircularityViewModel), AnalysisViewPart.Charts)]
+public partial class CircularityChartsView : UserControl { }
+
+[AnalysisView(typeof(CircularityViewModel), AnalysisViewPart.Settings)]
+public partial class CircularitySettingsView : UserControl { }
+
+[AnalysisView(typeof(CircularityViewModel), AnalysisViewPart.Scale)]
+public partial class CircularityScaleView : UserControl { }
 ```
 
-- 起動時に、`IAnalysisModule` の実装と `[AnalysisView]` の付いた画面を、アセンブリの中から探して登録する（ViewModel の型から画面を選ぶ `DataTemplate` を、コードで作る）。
+- 解析の画面は、3 つの部品に分ける（US3 で決めた。比べるときに組み立て直すため）。
+  - **グラフ**（`Charts`）: 「並べる」ときは左右に 2 つ置く。「重ねる」ときは、重ねたグラフのモデル（`OverlayChartsViewModel`）で 1 つ置く。そのため、グラフの部品は `Charts`、`HasData`、`HasApplied`、`Preview` だけに結び付ける。
+  - **解析の設定**（`Settings`）: 入力欄だけ。比べるときは左右の分を並べる。
+  - **目盛**（`Scale`）: 目盛の帯。比べるときも 1 つだけ置く。目盛の帯のない解析は作らなくてよい。
+- 「CSV を開く」、データ（ファイル名、解析に使う列、列の役割）、「解析」ボタン、TPC-Excel との違いの注記、比べる操作は、どの解析にも共通の部品で、タブの中身（`AnalysisHostView`）が置く。
+- 起動時に、`IAnalysisModule` の実装と `[AnalysisView]` の付いた部品を、アセンブリの中から探して登録する（ViewModel の型と部品の種類から部品を選ぶ `DataTemplate` を、コードで作る。`AnalysisPartSelector`）。
 
 ## 解析を足す手順（既存のクラスは書き換えない）
 
 1. `Analysis` に、設定、結果、`IAnalysisCalculator` の実装を足す。
 2. `ViewModels` に、`AnalysisViewModelBase` を継いだ ViewModel と `IAnalysisModule` の実装を足す。
 3. `Localization` の 2 つの resx に、文字列を足す（resx はファイルへの追記）。
-4. `App` に、`[AnalysisView]` を付けた画面を足す。
+4. `App` に、`[AnalysisView]` を付けた画面の部品（グラフ、解析の設定、必要なら目盛）を足す。
 5. テストを足す。
 
 ## 確かめること

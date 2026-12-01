@@ -411,4 +411,46 @@
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Compare_Header" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+  <data name="Compare_OpenCsv" xml:space="preserve">
+    <value>Open data to compare...</value>
+  </data>
+  <data name="Compare_Stop" xml:space="preserve">
+    <value>Stop comparing</value>
+  </data>
+  <data name="Compare_SideBySide" xml:space="preserve">
+    <value>Side by side</value>
+  </data>
+  <data name="Compare_Overlay" xml:space="preserve">
+    <value>Overlay</value>
+  </data>
+  <data name="Compare_RadiusDiffers" xml:space="preserve">
+    <value>Cannot overlay because the radii used in the analyses differ ({0} and {1}).</value>
+  </data>
+  <data name="Compare_SwitchedToSideBySide" xml:space="preserve">
+    <value>Switched to side by side. {0}</value>
+  </data>
+  <data name="Compare_ReplaceMessage" xml:space="preserve">
+    <value>Replace the data being compared with {0}?</value>
+  </data>
+  <data name="Compare_SeriesName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Compare_OverlayFiles" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="Compare_Primary" xml:space="preserve">
+    <value>Left: {0}</value>
+  </data>
+  <data name="Compare_Secondary" xml:space="preserve">
+    <value>Right: {0}</value>
+  </data>
+  <data name="Compare_OverlayNeedsRun" xml:space="preserve">
+    <value>Press "Analyze" for both data sets to overlay them.</value>
+  </data>
+  <data name="Compare_ScaleShared" xml:space="preserve">
+    <value>The scale is shared by both data sets.</value>
+  </data>
 </root>

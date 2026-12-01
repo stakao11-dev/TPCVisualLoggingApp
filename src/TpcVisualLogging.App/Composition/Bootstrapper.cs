@@ -50,7 +50,9 @@ namespace TpcVisualLogging.App.Composition
             return new MainViewModel(registry, dialogs, dialogs, confirm: dialogs);
         }
 
-        /// <summary>[AnalysisView] の付いた画面を探し、ViewModel の型から画面を選ぶ DataTemplate を登録する。</summary>
+        /// <summary>
+        /// [AnalysisView] の付いた画面の部品を探し、ViewModel の型と部品の種類の名前で DataTemplate を登録する（AnalysisPartSelector が使う）。
+        /// </summary>
         public static void RegisterAnalysisViews(Application app)
         {
             foreach (var type in typeof(Bootstrapper).Assembly.GetTypes())
@@ -65,7 +67,7 @@ namespace TpcVisualLogging.App.Composition
                 {
                     VisualTree = new FrameworkElementFactory(type),
                 };
-                app.Resources[new DataTemplateKey(attr.ViewModelType)] = template;
+                app.Resources[AnalysisViewAttribute.TemplateKey(attr.ViewModelType, attr.Part)] = template;
             }
         }
 
