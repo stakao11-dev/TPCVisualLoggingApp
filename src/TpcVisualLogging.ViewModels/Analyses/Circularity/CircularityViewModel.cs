@@ -143,8 +143,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
                     series,
                     equalAspect: true,
                     appliedSettingsText: Text.Format("Circle_AppliedSettings", r, applied.CenterX, applied.CenterY, scale),
-                    scaleText: BuildScaleText((AxisX, "X"), (AxisY, "Y")),
-                    notes: result.Notes.Notes.Select(Text.ParityText).ToList()),
+                    scaleText: BuildScaleText((AxisX, "X"), (AxisY, "Y"))),
             };
         }
     }

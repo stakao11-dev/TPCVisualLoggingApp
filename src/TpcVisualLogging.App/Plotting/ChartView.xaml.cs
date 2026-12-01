@@ -30,7 +30,8 @@ namespace TpcVisualLogging.App.Plotting
             var view = (ChartView)d;
             if (e.NewValue is ChartModel model)
             {
-                ChartRenderer.Apply(view.Plot.Plot, model);
+                // 注記はグラフの下（XAML）に出すので、グラフの中には描かない
+                ChartRenderer.Apply(view.Plot.Plot, model, includeNotes: false);
             }
             else
             {

@@ -119,7 +119,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
 
             string title = BuildTitle("Analysis_Linearity");
             string appliedText = Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd);
-            var notes = result.Notes.Notes.Select(Text.ParityText).ToList();
+            // TPC-Excel との違いは、解析の画面の下に一度だけ出す（ParityNoteTexts）。4 つのグラフに繰り返さない
+            var notes = new List<string>();
             var index = new ChartAxis(Text.Get("Line_AxisIndex"), Scale.Get(AxisIndex));
             string indexScale = BuildScaleText((AxisIndex, Text.Get("Line_AxisIndex")));
 

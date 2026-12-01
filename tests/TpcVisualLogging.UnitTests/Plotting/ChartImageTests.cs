@@ -45,6 +45,34 @@ namespace TpcVisualLogging.UnitTests.Plotting
             Check("servo_servosmpl1", vm.Charts[0]);
         }
 
+        /// <summary>日本語の画面（注記や凡例の日本語が □ にならないこと。MVP の確認 #1）。</summary>
+        [Test]
+        [SetCulture("ja-JP")]
+        [SetUICulture("ja-JP")]
+        public async Task ServoResponse_Servosmpl1_Japanese()
+        {
+            var vm = Create<ServoResponseViewModel>(ServoResponseModule.ModuleId, LoadSample("servosmpl1.csv"));
+            vm.ControlCycleText = "4";
+            await vm.RunAsync();
+
+            Check("servo_servosmpl1_ja", vm.Charts[0]);
+        }
+
+        [Test]
+        [SetCulture("ja-JP")]
+        [SetUICulture("ja-JP")]
+        public async Task Circularity_Cirsmpl2_Japanese()
+        {
+            var vm = Create<CircularityViewModel>(CircularityModule.ModuleId, LoadSample("cirsmpl2.csv"));
+            vm.RadiusText = "50000";
+            vm.CenterXText = "750000";
+            vm.CenterYText = "800000";
+            vm.DeviationScaleText = "50";
+            await vm.RunAsync();
+
+            Check("circle_cirsmpl2_ja", vm.Charts[0]);
+        }
+
         [Test]
         public async Task Circularity_Cirsmpl2()
         {

@@ -15,6 +15,12 @@
     部品の AutomationId は specs/001-csv-analysis/contracts/ui-automation.md。
   -->
   <DockPanel>
+    <!--
+      タイトルバー（最小化・最大化・閉じる）。FluentWindow はタイトルバーの部分も自分で描くので、WPF UI の TitleBar を置く。
+      置かないと標準のボタンが出ない（docs/02_design/discussions/2026-12-01_spec001-mvp-review.md の #5）
+    -->
+    <ui:TitleBar DockPanel.Dock="Top" Title="{x:Static loc:Strings.AppTitle}" AutomationProperties.AutomationId="TitleBar" />
+
     <!-- モック専用の exe のときだけ、いつも出す（constitution 原則 I、ADR-005） -->
     <Border DockPanel.Dock="Top" Background="#FFF4CE" Padding="8,4"
             Visibility="{Binding Source={x:Static comp:Bootstrapper.IsMockOnly}, Converter={StaticResource BoolToVisibility}}">
@@ -25,6 +31,10 @@
       <MenuItem Header="{x:Static loc:Strings.Menu_File}" AutomationProperties.AutomationId="Menu.File">
         <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenCsv}" AutomationProperties.AutomationId="Menu.File.OpenCsv"
                   Command="{Binding OpenCsvCommand}" />
+        <Separator />
+        <!-- 閉じる操作（保存していない変更の確認 FR-039a は US5 で、窓を閉じる処理に入れる） -->
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_Exit}" AutomationProperties.AutomationId="Menu.File.Exit"
+                  Click="OnExit" />
       </MenuItem>
       <MenuItem Header="{x:Static loc:Strings.Menu_Analysis}" AutomationProperties.AutomationId="Menu.Analysis"
                 ItemsSource="{Binding AnalysisMenu}">

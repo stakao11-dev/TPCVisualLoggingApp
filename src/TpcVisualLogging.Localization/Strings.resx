@@ -303,4 +303,7 @@
   <data name="ParityDiff_NotIncluded" xml:space="preserve">
     <value>Not included: printing graphs, saving graph images, and graph comments.</value>
   </data>
+  <data name="Menu_File_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
 </root>

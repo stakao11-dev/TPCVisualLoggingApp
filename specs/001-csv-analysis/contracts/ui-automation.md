@@ -14,6 +14,8 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Menu.File.OpenWorkspace` / `Menu.File.OpenAnalysis` | 作業全体のファイル／解析ごとのファイルを開く |
 | `Menu.File.SaveWorkspace` / `Menu.File.SaveAnalysis` | 作業全体を保存／今の解析を解析ごとのファイルに保存 |
 | `Menu.File.ExportResultCsv` | 解析の結果を CSV に書き出す |
+| `Menu.File.Exit` | アプリを閉じる（右上の × と同じ。閉じる前の確認 FR-039a を通る） |
+| `TitleBarMinimizeButton` / `TitleBarMaximizeButton` / `TitleBarCloseButton` | タイトルバーの最小化・最大化・閉じるのボタン（WPF UI の TitleBar が付ける名前。タイトルバーそのものは UI Automation に出ない） |
 | `Menu.Settings.Language` | 言語の設定 |
 | `Menu.Help.TpcExcelDifferences` | TPC-Excel との違いの一覧 |
 | `DatasetList` | データの一覧。各行は `Dataset.<表示の順の番号>` |

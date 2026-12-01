@@ -21,8 +21,12 @@ namespace TpcVisualLogging.Plotting
             return plot;
         }
 
-        /// <summary>既存の Plot（WpfPlot の Plot など）を消して描き直す。</summary>
-        public static void Apply(Plot plot, ChartModel model)
+        /// <summary>
+        /// 既存の Plot（WpfPlot の Plot など）を消して描き直す。
+        /// <paramref name="includeNotes"/> が false なら、注記（量子化誤差など）をグラフの中に描かない
+        /// （画面では、グラフの下に WPF で出す。research R19）。
+        /// </summary>
+        public static void Apply(Plot plot, ChartModel model, bool includeNotes = true)
         {
             if (plot == null)
             {
@@ -34,7 +38,9 @@ namespace TpcVisualLogging.Plotting
                 throw new ArgumentNullException(nameof(model));
             }
 
+            // 系列と注記に加えて、縦横の決まり（AxisRule）も消す。消さないと、描き直すたびに重なる
             plot.Clear();
+            plot.Axes.Rules.Clear();
 
             foreach (var s in model.Series.Where(s => s.Visible))
             {
@@ -60,26 +66,29 @@ namespace TpcVisualLogging.Plotting
 
             if (model.EqualAspect)
             {
-                plot.Axes.SquareUnits();
+                // 縦横を同じ縮尺にする。どちらの向きも縮めずに、足りない向きを広げる（決めた範囲が必ず全部見える。FR-026）。
+                // SquareUnits は横の範囲を保って縦を縮めるので、横長の場所では円の上下が切れた
+                plot.Axes.Rules.Add(new ScottPlot.AxisRules.SquareZoomOut(plot.Axes.Bottom, plot.Axes.Left));
             }
 
             // 計算に使った設定（FR-016a）と今の目盛（FR-038）は、プリントスクリーンで写る位置（グラフの隅）に書く
             if (!string.IsNullOrEmpty(model.AppliedSettingsText))
             {
-                plot.Add.Annotation(model.AppliedSettingsText, Alignment.UpperLeft);
+                AddAnnotation(plot, model.AppliedSettingsText, Alignment.UpperLeft);
             }
 
             if (!string.IsNullOrEmpty(model.ScaleText))
             {
-                plot.Add.Annotation(model.ScaleText, Alignment.UpperRight);
+                AddAnnotation(plot, model.ScaleText, Alignment.UpperRight);
             }
 
-            if (model.Notes.Count > 0)
+            if (includeNotes && model.Notes.Count > 0)
             {
-                plot.Add.Annotation(string.Join("\n", model.Notes), Alignment.LowerLeft);
+                AddAnnotation(plot, string.Join("\n", model.Notes), Alignment.LowerLeft);
             }
 
-            if (model.Series.Any(s => s.Visible && !string.IsNullOrEmpty(s.Name)))
+            var legendNames = model.Series.Where(s => s.Visible && !string.IsNullOrEmpty(s.Name)).Select(s => s.Name).ToList();
+            if (legendNames.Count > 0)
             {
                 plot.ShowLegend(Alignment.LowerRight);
             }
@@ -88,8 +97,19 @@ namespace TpcVisualLogging.Plotting
                 plot.HideLegend();
             }
 
-            // 日本語の文字を描けるフォントを選ぶ
+            // タイトル、軸の名前、凡例に、日本語の文字を描けるフォントを選ぶ
             plot.Font.Automatic();
+            if (legendNames.Count > 0)
+            {
+                plot.Legend.FontName = Fonts.Detect(string.Join(" ", legendNames));
+            }
+        }
+
+        /// <summary>注記を足す。注記には Font.Automatic が効かないので、文字を描けるフォントを個別に選ぶ（日本語が □ にならないように）。</summary>
+        private static void AddAnnotation(Plot plot, string text, Alignment alignment)
+        {
+            var annotation = plot.Add.Annotation(text, alignment);
+            annotation.LabelFontName = Fonts.Detect(text);
         }
 
         /// <summary>画面を出さずに PNG にする（画像の比較のテスト、速さのテスト）。</summary>

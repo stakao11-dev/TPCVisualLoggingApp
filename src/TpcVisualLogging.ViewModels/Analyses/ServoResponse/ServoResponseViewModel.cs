@@ -86,8 +86,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                     visible: Series2Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
             };
 
+            // TPC-Excel との違いは、解析の画面の下に一度だけ出す（ParityNoteTexts）。グラフの注記には入れない
             var notes = new List<string> { Text.Format("Servo_QuantizationNote", result.QuantizationErrorPps) };
-            notes.AddRange(result.Notes.Notes.Select(Text.ParityText));
 
             return new[]
             {

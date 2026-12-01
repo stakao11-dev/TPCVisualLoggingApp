@@ -303,4 +303,7 @@
   <data name="ParityDiff_NotIncluded" xml:space="preserve">
     <value>入れていない機能: グラフの印刷、グラフの画像の保存、グラフのコメント。</value>
   </data>
+  <data name="Menu_File_Exit" xml:space="preserve">
+    <value>終了</value>
+  </data>
 </root>

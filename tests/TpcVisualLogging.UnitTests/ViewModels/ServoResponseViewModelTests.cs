@@ -63,8 +63,8 @@ namespace TpcVisualLogging.UnitTests.ViewModels
 
             await vm.RunAsync();
 
-            Assert.That(vm.Charts.Single().Notes, Does.Contain(Strings.Parity_NonIntegerCycle));
             Assert.That(vm.ParityNoteTexts, Does.Contain(Strings.Parity_NonIntegerCycle));
+            Assert.That(vm.Charts.Single().Notes, Has.None.EqualTo(Strings.Parity_NonIntegerCycle), "TPC-Excel との違いは解析の画面の下に一度だけ出す");
         }
 
         [Test]

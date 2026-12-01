@@ -31,6 +31,18 @@ namespace TpcVisualLogging.E2ETests.Support
         /// <summary>起動した exe のプロセスの番号。</summary>
         public int ProcessId => _app.ProcessId;
 
+        /// <summary>exe が終わるまで待つ。終わったら true。</summary>
+        public bool WaitForExit(double timeoutSeconds = 10)
+        {
+            var until = DateTime.UtcNow.AddSeconds(timeoutSeconds);
+            while (!_app.HasExited && DateTime.UtcNow < until)
+            {
+                System.Threading.Thread.Sleep(200);
+            }
+
+            return _app.HasExited;
+        }
+
         public static AppSession Launch()
         {
             var problems = MockOnlyGuard.Check(ExePath);

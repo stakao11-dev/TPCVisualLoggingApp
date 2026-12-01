@@ -12,6 +12,9 @@ namespace TpcVisualLogging.App
             InitializeComponent();
         }
 
+        /// <summary>「ファイル」→「終了」。右上の × と同じく、窓を閉じる（閉じる前の確認は US5 で Closing に入れる）。</summary>
+        private void OnExit(object sender, RoutedEventArgs e) => Close();
+
         /// <summary>「ヘルプ」→「TPC-Excel との違い」（T060。画面だけの処理）。</summary>
         private void OnShowParityDifferences(object sender, RoutedEventArgs e)
         {
