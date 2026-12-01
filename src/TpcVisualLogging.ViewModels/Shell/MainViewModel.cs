@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TpcVisualLogging.Data;
+using TpcVisualLogging.Data.Csv;
 using TpcVisualLogging.Localization;
 using TpcVisualLogging.ViewModels.Hosting;
 
@@ -12,15 +17,32 @@ namespace TpcVisualLogging.ViewModels.Shell
 {
     /// <summary>
     /// 主の窓の ViewModel（ADR-008。左にデータの一覧、中央に解析のタブ）。
-    /// CSV を開くコマンドは US1（T059）、保存と開き直しは US5 で足す。
+    /// データは <see cref="IDatasetSource"/> を通して作り、CSV の読み込みの型を直接使わない（原則 III）。
+    /// 保存と開き直しは US5 で足す。
     /// </summary>
     public sealed class MainViewModel : ObservableObject
     {
         private readonly Func<DateTime>? _clock;
+        private readonly IFileDialogService? _dialogs;
+        private readonly IMessageService? _messages;
+        private readonly Func<string, IDatasetSource> _sourceFactory;
+        private CancellationTokenSource? _importCts;
+        private bool _isImporting;
+        private double _importProgress;
+        private string _importingFileName = string.Empty;
+        private DatasetPreviewViewModel? _preview;
 
-        public MainViewModel(AnalysisModuleRegistry registry, Func<DateTime>? clock = null)
+        public MainViewModel(
+            AnalysisModuleRegistry registry,
+            IFileDialogService? dialogs = null,
+            IMessageService? messages = null,
+            Func<string, IDatasetSource>? sourceFactory = null,
+            Func<DateTime>? clock = null)
         {
             Registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            _dialogs = dialogs;
+            _messages = messages;
+            _sourceFactory = sourceFactory ?? (path => new CsvImporter(path));
             _clock = clock;
             AnalysisMenu = registry.Modules.Select(m => new AnalysisMenuItemViewModel(this, m)).ToList();
             CloseDatasetCommand = new RelayCommand<Dataset>(d =>
@@ -37,6 +59,9 @@ namespace TpcVisualLogging.ViewModels.Shell
                     Host.Close(t);
                 }
             });
+            OpenCsvCommand = new AsyncRelayCommand(OpenCsvFromDialogAsync);
+            CancelImportCommand = new RelayCommand(() => _importCts?.Cancel());
+            Datasets.PropertyChanged += OnDatasetsPropertyChanged;
         }
 
         public AnalysisModuleRegistry Registry { get; }
@@ -51,6 +76,94 @@ namespace TpcVisualLogging.ViewModels.Shell
         public RelayCommand<Dataset> CloseDatasetCommand { get; }
 
         public RelayCommand<AnalysisTabViewModel> CloseTabCommand { get; }
+
+        /// <summary>「CSV を開く」（ファイルを選ぶ画面を出す）。</summary>
+        public IAsyncRelayCommand OpenCsvCommand { get; }
+
+        /// <summary>読み込みを取り消す。</summary>
+        public RelayCommand CancelImportCommand { get; }
+
+        /// <summary>選んでいるデータの X-Y の軌跡と列の名前（FR-010）。</summary>
+        public DatasetPreviewViewModel? Preview
+        {
+            get => _preview;
+            private set => SetProperty(ref _preview, value);
+        }
+
+        /// <summary>読み込み中か（進み具合を出し、取り消せる）。</summary>
+        public bool IsImporting
+        {
+            get => _isImporting;
+            private set => SetProperty(ref _isImporting, value);
+        }
+
+        /// <summary>読み込みの進み具合（0〜1）。</summary>
+        public double ImportProgress
+        {
+            get => _importProgress;
+            private set => SetProperty(ref _importProgress, value);
+        }
+
+        /// <summary>読み込み中の文（「〜を読み込んでいます」）。</summary>
+        public string ImportingText => Text.Format("Import_Reading", _importingFileName);
+
+        /// <summary>CSV を読み込んで一覧に加える。読み込めたら true（FR-001、FR-009）。</summary>
+        public async Task<bool> OpenCsvAsync(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                throw new ArgumentException("ファイルを指定する。", nameof(path));
+            }
+
+            string fileName = Path.GetFileName(path);
+            _importCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _importCts = cts;
+            _importingFileName = fileName;
+            OnPropertyChanged(nameof(ImportingText));
+            ImportProgress = 0;
+            IsImporting = true;
+            try
+            {
+                var progress = new Progress<double>(p => ImportProgress = p);
+                var result = await _sourceFactory(path).LoadAsync(progress, cts.Token).ConfigureAwait(true);
+                if (!result.IsSuccess)
+                {
+                    var lines = result.Errors.Select(ImportErrorText).ToList();
+                    if (result.TotalErrorCount > lines.Count)
+                    {
+                        lines.Add(Text.Format("Import_ErrorMore", result.TotalErrorCount - lines.Count));
+                    }
+
+                    _messages?.ShowImportErrors(fileName, lines, result.TotalErrorCount);
+                    return false;
+                }
+
+                Datasets.Add(result.Dataset!);
+                Datasets.Selected = result.Dataset;
+                return true;
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                return false;
+            }
+            catch (OutOfMemoryException)
+            {
+                // メモリが足りないときは、黙って止まらずに知らせる（spec の Edge Cases）
+                _messages?.ShowMessage(Text.Get("Import_Failed_Title"), Text.Get("Import_OutOfMemory"));
+                return false;
+            }
+            finally
+            {
+                if (ReferenceEquals(_importCts, cts))
+                {
+                    IsImporting = false;
+                    _importCts = null;
+                }
+
+                cts.Dispose();
+            }
+        }
 
         /// <summary>選んでいるデータで、解析を開く（FR-012）。データを選んでいなければ null。</summary>
         public AnalysisTabViewModel? OpenAnalysis(string moduleId)
@@ -74,6 +187,26 @@ namespace TpcVisualLogging.ViewModels.Shell
             }
 
             Datasets.Remove(dataset);
+        }
+
+        private static string ImportErrorText(ImportError e) =>
+            Text.Format("Import_Error_" + e.Kind, e.LineNumber, e.ColumnNumber ?? 0);
+
+        private async Task OpenCsvFromDialogAsync()
+        {
+            string? path = _dialogs?.PickCsvToOpen();
+            if (path != null)
+            {
+                await OpenCsvAsync(path).ConfigureAwait(true);
+            }
+        }
+
+        private void OnDatasetsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(DatasetListViewModel.Selected))
+            {
+                Preview = Datasets.Selected == null ? null : new DatasetPreviewViewModel(Datasets.Selected);
+            }
         }
     }
 

@@ -1,0 +1,43 @@
+<UserControl x:Class="TpcVisualLogging.App.Analyses.CircularityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+             xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting"
+             xmlns:views="clr-namespace:TpcVisualLogging.App.Views">
+  <!-- 真円精度（T062。FR-022〜FR-027）。半径と中心は「解析の設定」、偏差スケールは「目盛」 -->
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="280" />
+    </Grid.ColumnDefinitions>
+
+    <DockPanel Grid.Column="0" Margin="0,0,8,0">
+      <views:ParityNotesPanel DockPanel.Dock="Bottom" />
+      <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main" />
+    </DockPanel>
+
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="8,0,4,0">
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_Radius}" />
+        <TextBox AutomationProperties.AutomationId="Analysis.Settings.Radius" Text="{Binding RadiusText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_CenterX}" />
+        <TextBox AutomationProperties.AutomationId="Analysis.Settings.CenterX" Text="{Binding CenterXText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_CenterY}" />
+        <TextBox AutomationProperties.AutomationId="Analysis.Settings.CenterY" Text="{Binding CenterYText, UpdateSourceTrigger=PropertyChanged}" />
+        <views:AnalysisRunPanel />
+
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_DeviationScale}" />
+        <TextBox AutomationProperties.AutomationId="Scale.DeviationScale" Text="{Binding DeviationScaleText, UpdateSourceTrigger=PropertyChanged}" />
+        <ItemsControl ItemsSource="{Binding ScaleMessages}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#C42B1C" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

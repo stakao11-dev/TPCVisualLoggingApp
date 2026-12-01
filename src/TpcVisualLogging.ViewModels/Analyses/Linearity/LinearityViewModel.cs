@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using TpcVisualLogging.Analysis.Common;
+using TpcVisualLogging.Analysis.Linearity;
+using TpcVisualLogging.ViewModels.Charts;
+using TpcVisualLogging.ViewModels.Hosting;
+
+namespace TpcVisualLogging.ViewModels.Analyses.Linearity
+{
+    /// <summary>
+    /// 直線精度の ViewModel（T058。FR-028〜FR-031）。
+    /// 開いたときに、始点に最初の点、終点に最後の点、範囲に全体を入れる（目安。FR-029）。
+    /// 軌跡と、軸別直線精度（L、Ex、Ey の 3 段。横軸は 3 段で共通）を 1 つの画面に出す（ADR-008）。
+    /// </summary>
+    public sealed class LinearityViewModel : AnalysisViewModel<LinearitySettings, LinearityResult>
+    {
+        public const string AxisLocusX = "LocusX";
+        public const string AxisLocusY = "LocusY";
+        public const string AxisIndex = "Index";
+        public const string AxisL = "L";
+        public const string AxisEx = "Ex";
+        public const string AxisEy = "Ey";
+
+        private static readonly LinearityCalculator Calculator = new LinearityCalculator();
+
+        private string _startXText = string.Empty;
+        private string _startYText = string.Empty;
+        private string _endXText = string.Empty;
+        private string _endYText = string.Empty;
+        private string _rangeStartText = string.Empty;
+        private string _rangeEndText = string.Empty;
+        private bool _isInitialGuess;
+        private bool _filling;
+
+        public LinearityViewModel(AnalysisContext context, ColumnRequirement columns)
+            : base(context, LinearityModule.ModuleId, columns)
+        {
+            FillInitialGuess();
+        }
+
+        public string StartXText { get => _startXText; set => SetInput(ref _startXText, value); }
+
+        public string StartYText { get => _startYText; set => SetInput(ref _startYText, value); }
+
+        public string EndXText { get => _endXText; set => SetInput(ref _endXText, value); }
+
+        public string EndYText { get => _endYText; set => SetInput(ref _endYText, value); }
+
+        public string RangeStartText { get => _rangeStartText; set => SetInput(ref _rangeStartText, value); }
+
+        public string RangeEndText { get => _rangeEndText; set => SetInput(ref _rangeEndText, value); }
+
+        /// <summary>基準直線と範囲が、開いたときの初期値（最初と最後の点）のままか。目安の印を出す（FR-029）。</summary>
+        public bool IsInitialGuess
+        {
+            get => _isInitialGuess;
+            private set => SetProperty(ref _isInitialGuess, value);
+        }
+
+        /// <summary>始点に最初の点、終点に最後の点、範囲に全体を入れる。</summary>
+        public void FillInitialGuess()
+        {
+            var cols = SelectedColumns;
+            if (!cols[0].HasValue || !cols[1].HasValue || Dataset.PointCount == 0)
+            {
+                return;
+            }
+
+            var xs = Dataset.Columns[cols[0]!.Value].Decimals;
+            var ys = Dataset.Columns[cols[1]!.Value].Decimals;
+            if (xs == null || ys == null)
+            {
+                return;
+            }
+
+            _filling = true;
+            try
+            {
+                int last = Dataset.PointCount - 1;
+                StartXText = Text.FormatNumber(xs[0]);
+                StartYText = Text.FormatNumber(ys[0]);
+                EndXText = Text.FormatNumber(xs[last]);
+                EndYText = Text.FormatNumber(ys[last]);
+                RangeStartText = Text.FormatNumber(1);
+                RangeEndText = Text.FormatNumber(Dataset.PointCount);
+            }
+            finally
+            {
+                _filling = false;
+            }
+
+            IsInitialGuess = true;
+        }
+
+        protected override LinearitySettings CaptureInputSettings() => new LinearitySettings(
+            Text.ParseNumber(StartXText),
+            Text.ParseNumber(StartYText),
+            Text.ParseNumber(EndXText),
+            Text.ParseNumber(EndYText),
+            Text.ParseInt(RangeStartText) ?? 0,
+            Text.ParseInt(RangeEndText) ?? 0);
+
+        protected override IReadOnlyList<SettingsError> Validate(LinearitySettings settings, AnalysisInput input) => Calculator.Validate(settings, input);
+
+        protected override LinearityResult Calculate(LinearitySettings settings, AnalysisInput input, CancellationToken cancellationToken) =>
+            Calculator.Calculate(settings, input, cancellationToken);
+
+        protected override ParityNotes GetParityNotes(LinearityResult result) => result.Notes;
+
+        protected override IReadOnlyList<ChartModel> BuildCharts(LinearitySettings applied, LinearityResult result)
+        {
+            var xs = Dataset.Columns[AppliedColumns![0]!.Value].Decimals!;
+            var ys = Dataset.Columns[AppliedColumns![1]!.Value].Decimals!;
+            int from = result.RangeStart - 1;
+            int count = result.RangeEnd - result.RangeStart + 1;
+            var numbers = Enumerable.Range(result.RangeStart, count).Select(i => (double)i).ToArray();
+
+            string title = BuildTitle("Analysis_Linearity");
+            string appliedText = Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd);
+            var notes = result.Notes.Notes.Select(Text.ParityText).ToList();
+            var index = new ChartAxis(Text.Get("Line_AxisIndex"), Scale.Get(AxisIndex));
+            string indexScale = BuildScaleText((AxisIndex, Text.Get("Line_AxisIndex")));
+
+            ChartModel AxisChart(string name, string axisKey, string labelKey, double[] values, int color) => new ChartModel(
+                name,
+                title,
+                index,
+                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
+                new[] { new ChartSeries(name, numbers, Slice(values, from, count), SeriesStyle.Line, color, evenStartX: result.RangeStart, evenStepX: 1) },
+                appliedSettingsText: appliedText,
+                scaleText: JoinLines(indexScale, BuildScaleText((axisKey, Text.Get(labelKey)))),
+                notes: notes);
+
+            var locus = new ChartModel(
+                "Locus",
+                title,
+                new ChartAxis("X", Scale.Get(AxisLocusX)),
+                new ChartAxis("Y", Scale.Get(AxisLocusY)),
+                new[]
+                {
+                    new ChartSeries(Text.Get("Line_SamplingData"), Slice(xs, from, count), Slice(ys, from, count), SeriesStyle.Points, 0, markerSize: 2),
+                    new ChartSeries(Text.Get("Line_IdealLine"), new[] { applied.StartX, applied.EndX }, new[] { applied.StartY, applied.EndY }, SeriesStyle.Line, 3),
+                },
+                appliedSettingsText: appliedText,
+                scaleText: BuildScaleText((AxisLocusX, "X"), (AxisLocusY, "Y")),
+                notes: notes);
+
+            return new[]
+            {
+                locus,
+                AxisChart("L", AxisL, "Line_AxisL", result.L, 0),
+                AxisChart("Ex", AxisEx, "Line_AxisEx", result.Ex, 1),
+                AxisChart("Ey", AxisEy, "Line_AxisEy", result.Ey, 2),
+            };
+        }
+
+        private static double[] Slice(double[] values, int from, int count)
+        {
+            var result = new double[count];
+            Array.Copy(values, from, result, 0, count);
+            return result;
+        }
+
+        private static string JoinLines(string a, string b) =>
+            string.IsNullOrEmpty(a) ? b : string.IsNullOrEmpty(b) ? a : a + "\n" + b;
+
+        private void SetInput(ref string field, string? value)
+        {
+            if (SetProperty(ref field, value ?? string.Empty))
+            {
+                if (!_filling)
+                {
+                    IsInitialGuess = false;
+                }
+
+                OnInputChanged();
+            }
+        }
+    }
+
+    /// <summary>直線精度のモジュール（contracts/analysis-module.md）。</summary>
+    public sealed class LinearityModule : IAnalysisModule
+    {
+        public const string ModuleId = "Linearity";
+
+        public string Id => ModuleId;
+
+        public string DisplayNameKey => "Analysis_Linearity";
+
+        public int Order => 30;
+
+        /// <summary>X と Y。説明行のないデータでは 1 列目と 2 列目（data-model §2）。役割からの選び方は US2 で足す。</summary>
+        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" });
+
+        public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new LinearityViewModel(context, Columns);
+    }
+}

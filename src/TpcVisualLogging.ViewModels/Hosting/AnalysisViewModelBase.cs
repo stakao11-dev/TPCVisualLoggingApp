@@ -116,15 +116,33 @@ namespace TpcVisualLogging.ViewModels.Hosting
         public IReadOnlyList<SettingsError> ValidationErrors
         {
             get => _validationErrors;
-            protected set => SetProperty(ref _validationErrors, value);
+            protected set
+            {
+                if (SetProperty(ref _validationErrors, value))
+                {
+                    OnPropertyChanged(nameof(ValidationMessages));
+                }
+            }
         }
+
+        /// <summary>設定の誤りの文（画面に出す）。</summary>
+        public IReadOnlyList<string> ValidationMessages => _validationErrors.Select(Text.ErrorMessage).ToList();
 
         /// <summary>TPC-Excel との違い（FR-044）。</summary>
         public ParityNotes ParityNotes
         {
             get => _parityNotes;
-            protected set => SetProperty(ref _parityNotes, value);
+            protected set
+            {
+                if (SetProperty(ref _parityNotes, value))
+                {
+                    OnPropertyChanged(nameof(ParityNoteTexts));
+                }
+            }
         }
+
+        /// <summary>TPC-Excel との違いの文（グラフの下に出す。FR-044、research R19）。</summary>
+        public IReadOnlyList<string> ParityNoteTexts => _parityNotes.Notes.Select(Text.ParityText).ToList();
 
         /// <summary>計算中か。</summary>
         public bool IsBusy
@@ -196,6 +214,24 @@ namespace TpcVisualLogging.ViewModels.Hosting
             string name = Strings.ResourceManager.GetString(analysisNameKey, CultureInfo.CurrentUICulture) ?? analysisNameKey;
             string when = LastAnalyzedAt?.ToString("G", CultureInfo.CurrentCulture) ?? string.Empty;
             return name + "\n" + when + "\n" + Dataset.SourceFileName;
+        }
+
+        /// <summary>
+        /// 今の目盛の値（グラフの隅に出す。FR-038）。範囲を決めた軸だけを並べる。
+        /// <paramref name="axes"/> は（軸の名前, 画面の名前）の組。
+        /// </summary>
+        protected string BuildScaleText(params (string Axis, string Label)[] axes)
+        {
+            var parts = new List<string>();
+            foreach (var (axis, label) in axes)
+            {
+                if (Scale.Get(axis) is { } r)
+                {
+                    parts.Add(string.Format(CultureInfo.CurrentCulture, "{0}: {1:G6} – {2:G6}", label, r.Min, r.Max));
+                }
+            }
+
+            return string.Join("\n", parts);
         }
 
         private void OnScaleChanged(object? sender, EventArgs e) => RebuildCharts();

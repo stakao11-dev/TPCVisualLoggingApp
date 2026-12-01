@@ -4,6 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
                  xmlns:comp="clr-namespace:TpcVisualLogging.App.Composition"
+                 xmlns:views="clr-namespace:TpcVisualLogging.App.Views"
                  AutomationProperties.AutomationId="MainWindow"
                  Title="{x:Static loc:Strings.AppTitle}"
                  Width="1400" Height="860" MinWidth="900" MinHeight="600"
@@ -21,7 +22,10 @@
     </Border>
 
     <Menu DockPanel.Dock="Top">
-      <MenuItem Header="{x:Static loc:Strings.Menu_File}" AutomationProperties.AutomationId="Menu.File" />
+      <MenuItem Header="{x:Static loc:Strings.Menu_File}" AutomationProperties.AutomationId="Menu.File">
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenCsv}" AutomationProperties.AutomationId="Menu.File.OpenCsv"
+                  Command="{Binding OpenCsvCommand}" />
+      </MenuItem>
       <MenuItem Header="{x:Static loc:Strings.Menu_Analysis}" AutomationProperties.AutomationId="Menu.Analysis"
                 ItemsSource="{Binding AnalysisMenu}">
         <MenuItem.ItemContainerStyle>
@@ -33,8 +37,23 @@
         </MenuItem.ItemContainerStyle>
       </MenuItem>
       <MenuItem Header="{x:Static loc:Strings.Menu_Settings}" AutomationProperties.AutomationId="Menu.Settings" />
-      <MenuItem Header="{x:Static loc:Strings.Menu_Help}" AutomationProperties.AutomationId="Menu.Help" />
+      <MenuItem Header="{x:Static loc:Strings.Menu_Help}" AutomationProperties.AutomationId="Menu.Help">
+        <MenuItem Header="{x:Static loc:Strings.Menu_Help_TpcExcelDifferences}" AutomationProperties.AutomationId="Menu.Help.TpcExcelDifferences"
+                  Click="OnShowParityDifferences" />
+      </MenuItem>
     </Menu>
+
+    <!-- 読み込み中の進み具合と取り消し（spec の Edge Cases「非常に大きなデータ」） -->
+    <Border DockPanel.Dock="Bottom" Padding="8,4" BorderThickness="0,1,0,0" BorderBrush="#DDDDDD"
+            Visibility="{Binding IsImporting, Converter={StaticResource BoolToVisibility}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{x:Static loc:Strings.Cancel}" AutomationProperties.AutomationId="Import.Cancel"
+                Command="{Binding CancelImportCommand}" Padding="8,2" />
+        <TextBlock DockPanel.Dock="Left" Text="{Binding ImportingText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ImportProgress, Mode=OneWay}" Height="8" Margin="0,0,8,0"
+                     AutomationProperties.AutomationId="Import.Progress" />
+      </DockPanel>
+    </Border>
 
     <Grid>
       <Grid.ColumnDefinitions>
@@ -43,9 +62,11 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- データの一覧（FR-011） -->
+      <!-- データの一覧（FR-011）と、選んだデータの X-Y の軌跡（FR-010） -->
       <DockPanel Grid.Column="0" Margin="8">
         <TextBlock DockPanel.Dock="Top" Text="{x:Static loc:Strings.DatasetList_Header}" FontWeight="SemiBold" Margin="0,0,0,4" />
+        <views:DatasetPreviewView DockPanel.Dock="Bottom" Height="340" DataContext="{Binding Preview}"
+                                  Visibility="{Binding Converter={StaticResource NotNullToVisibility}}" />
         <ListBox AutomationProperties.AutomationId="DatasetList"
                  ItemsSource="{Binding Datasets.Items}"
                  SelectedItem="{Binding Datasets.Selected}">

@@ -28,6 +28,9 @@ namespace TpcVisualLogging.E2ETests.Support
 
         public Window MainWindow { get; }
 
+        /// <summary>起動した exe のプロセスの番号。</summary>
+        public int ProcessId => _app.ProcessId;
+
         public static AppSession Launch()
         {
             var problems = MockOnlyGuard.Check(ExePath);

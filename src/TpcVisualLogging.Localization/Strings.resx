@@ -42,4 +42,265 @@
   <data name="NoAnalysisOpen" xml:space="preserve">
     <value>Select data on the left and open an analysis from the Analysis menu.</value>
   </data>
+  <data name="Analysis_ServoResponse" xml:space="preserve">
+    <value>Servo response</value>
+  </data>
+  <data name="Analysis_Circularity" xml:space="preserve">
+    <value>Circularity</value>
+  </data>
+  <data name="Analysis_Linearity" xml:space="preserve">
+    <value>Linearity</value>
+  </data>
+  <data name="Analysis_Run" xml:space="preserve">
+    <value>Analyze</value>
+  </data>
+  <data name="Analysis_SettingsHeader" xml:space="preserve">
+    <value>Analysis settings</value>
+  </data>
+  <data name="Analysis_ScaleHeader" xml:space="preserve">
+    <value>Scale</value>
+  </data>
+  <data name="Analysis_SettingsChanged" xml:space="preserve">
+    <value>The values differ from the graph. Press Analyze to recalculate.</value>
+  </data>
+  <data name="Analysis_NotYetAnalyzed" xml:space="preserve">
+    <value>Enter the settings and press Analyze.</value>
+  </data>
+  <data name="Analysis_Busy" xml:space="preserve">
+    <value>Calculating…</value>
+  </data>
+  <data name="Analysis_ColumnsHeader" xml:space="preserve">
+    <value>Columns to analyze</value>
+  </data>
+  <data name="Field_ControlCycleMs" xml:space="preserve">
+    <value>Control cycle [ms]</value>
+  </data>
+  <data name="Field_Radius" xml:space="preserve">
+    <value>Radius</value>
+  </data>
+  <data name="Field_CenterX" xml:space="preserve">
+    <value>Center X</value>
+  </data>
+  <data name="Field_CenterY" xml:space="preserve">
+    <value>Center Y</value>
+  </data>
+  <data name="Field_DeviationScale" xml:space="preserve">
+    <value>Deviation scale</value>
+  </data>
+  <data name="Field_StartX" xml:space="preserve">
+    <value>Start X</value>
+  </data>
+  <data name="Field_StartY" xml:space="preserve">
+    <value>Start Y</value>
+  </data>
+  <data name="Field_EndX" xml:space="preserve">
+    <value>End X</value>
+  </data>
+  <data name="Field_EndY" xml:space="preserve">
+    <value>End Y</value>
+  </data>
+  <data name="Field_RangeStart" xml:space="preserve">
+    <value>Range start</value>
+  </data>
+  <data name="Field_RangeEnd" xml:space="preserve">
+    <value>Range end</value>
+  </data>
+  <data name="Field_Line" xml:space="preserve">
+    <value>Reference line</value>
+  </data>
+  <data name="Field_Range" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="Field_Columns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="Field_Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Slot_Series1" xml:space="preserve">
+    <value>Column 1</value>
+  </data>
+  <data name="Slot_Series2" xml:space="preserve">
+    <value>Column 2</value>
+  </data>
+  <data name="Slot_X" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="Slot_Y" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="Error_MustBePositive" xml:space="preserve">
+    <value>{0}: enter a value greater than 0.</value>
+  </data>
+  <data name="Error_NotFinite" xml:space="preserve">
+    <value>{0}: enter a number.</value>
+  </data>
+  <data name="Error_LineStartEqualsEnd" xml:space="preserve">
+    <value>{0}: the start and end points are the same.</value>
+  </data>
+  <data name="Error_RangeOutOfData" xml:space="preserve">
+    <value>{0}: the range is outside the data, or the start is after the end.</value>
+  </data>
+  <data name="Error_NotEnoughPoints" xml:space="preserve">
+    <value>{0}: not enough points.</value>
+  </data>
+  <data name="Error_ColumnsNotSelected" xml:space="preserve">
+    <value>{0}: select the columns to analyze.</value>
+  </data>
+  <data name="Parity_ExceedsPointLimit" xml:space="preserve">
+    <value>More than 32,000 points. TPC-Excel analyzes only the first 32,000 points, so its result differs.</value>
+  </data>
+  <data name="Parity_NonIntegerCycle" xml:space="preserve">
+    <value>The control cycle is not a whole number of ms. TPC-Excel cannot handle this value.</value>
+  </data>
+  <data name="Parity_OnAxisPoint" xml:space="preserve">
+    <value>{0} point(s) lie exactly on an axis as seen from the center. TPC-Excel draws them at 0° (to the right).</value>
+  </data>
+  <data name="Servo_AxisTime" xml:space="preserve">
+    <value>Time [ms]</value>
+  </data>
+  <data name="Servo_AxisSpeed" xml:space="preserve">
+    <value>Speed [pps]</value>
+  </data>
+  <data name="Servo_QuantizationNote" xml:space="preserve">
+    <value>Quantization error {0} pps</value>
+  </data>
+  <data name="Servo_AppliedSettings" xml:space="preserve">
+    <value>Control cycle {0} ms</value>
+  </data>
+  <data name="Circle_IdealCircle" xml:space="preserve">
+    <value>Ideal circle</value>
+  </data>
+  <data name="Circle_IdealMinus" xml:space="preserve">
+    <value>Ideal circle − {0}</value>
+  </data>
+  <data name="Circle_IdealPlus" xml:space="preserve">
+    <value>Ideal circle + {0}</value>
+  </data>
+  <data name="Circle_Data" xml:space="preserve">
+    <value>Logging data</value>
+  </data>
+  <data name="Circle_Start30" xml:space="preserve">
+    <value>First 30° from the start</value>
+  </data>
+  <data name="Circle_StartPoint" xml:space="preserve">
+    <value>Start point</value>
+  </data>
+  <data name="Circle_AppliedSettings" xml:space="preserve">
+    <value>Radius {0}  Center ({1}, {2})  Scale {3}</value>
+  </data>
+  <data name="Line_Locus" xml:space="preserve">
+    <value>Locus</value>
+  </data>
+  <data name="Line_SamplingData" xml:space="preserve">
+    <value>Sampling data</value>
+  </data>
+  <data name="Line_IdealLine" xml:space="preserve">
+    <value>Ideal line</value>
+  </data>
+  <data name="Line_AxisIndex" xml:space="preserve">
+    <value>Point number</value>
+  </data>
+  <data name="Line_AxisL" xml:space="preserve">
+    <value>L [pls]</value>
+  </data>
+  <data name="Line_AxisEx" xml:space="preserve">
+    <value>Ex [pls]</value>
+  </data>
+  <data name="Line_AxisEy" xml:space="preserve">
+    <value>Ey [pls]</value>
+  </data>
+  <data name="Line_AppliedSettings" xml:space="preserve">
+    <value>Reference line ({0}, {1}) → ({2}, {3})  Range {4}–{5}</value>
+  </data>
+  <data name="Line_InitialGuess" xml:space="preserve">
+    <value>These initial values are the first and last points. They are only a guide; change them to the commanded line.</value>
+  </data>
+  <data name="Menu_File_OpenCsv" xml:space="preserve">
+    <value>Open CSV…</value>
+  </data>
+  <data name="Menu_Help_TpcExcelDifferences" xml:space="preserve">
+    <value>Differences from TPC-Excel</value>
+  </data>
+  <data name="FileFilter_Csv" xml:space="preserve">
+    <value>CSV files (*.csv)|*.csv|All files (*.*)|*.*</value>
+  </data>
+  <data name="Import_Failed_Title" xml:space="preserve">
+    <value>The file could not be read</value>
+  </data>
+  <data name="Import_Failed_Intro" xml:space="preserve">
+    <value>{0} was not loaded because of the following problems. The data was not changed or partly loaded.</value>
+  </data>
+  <data name="Import_ErrorMore" xml:space="preserve">
+    <value>… and {0} more</value>
+  </data>
+  <data name="Import_OutOfMemory" xml:space="preserve">
+    <value>There is not enough memory to read this file.</value>
+  </data>
+  <data name="Import_Reading" xml:space="preserve">
+    <value>Reading {0}…</value>
+  </data>
+  <data name="Import_Error_MissingValue" xml:space="preserve">
+    <value>Line {0}, column {1}: the value is empty.</value>
+  </data>
+  <data name="Import_Error_EmptyLine" xml:space="preserve">
+    <value>Line {0}: there is an empty line in the data.</value>
+  </data>
+  <data name="Import_Error_ColumnCountMismatch" xml:space="preserve">
+    <value>Line {0}: the number of columns is different.</value>
+  </data>
+  <data name="Import_Error_NotNumber" xml:space="preserve">
+    <value>Line {0}, column {1}: not a number.</value>
+  </data>
+  <data name="Import_Error_InvalidHex" xml:space="preserve">
+    <value>Line {0}, column {1}: not a hexadecimal value.</value>
+  </data>
+  <data name="Import_Error_InvalidTime" xml:space="preserve">
+    <value>Line {0}, column {1}: not a date and time.</value>
+  </data>
+  <data name="Import_Error_EmptyFile" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="Import_Error_NoDataRows" xml:space="preserve">
+    <value>The file has no data rows.</value>
+  </data>
+  <data name="Import_Error_UnreadableEncoding" xml:space="preserve">
+    <value>The character encoding could not be read. Use Shift_JIS, or UTF-8 with a BOM.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Dialog_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Preview_Header" xml:space="preserve">
+    <value>X-Y locus</value>
+  </data>
+  <data name="Preview_Columns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="Column_Unnamed" xml:space="preserve">
+    <value>Column {0}</value>
+  </data>
+  <data name="ParityDiff_Title" xml:space="preserve">
+    <value>Differences from TPC-Excel</value>
+  </data>
+  <data name="ParityDiff_Intro" xml:space="preserve">
+    <value>This app uses the same calculations as TPC-Excel V11. The results differ only in the following cases.</value>
+  </data>
+  <data name="ParityDiff_QuirkA" xml:space="preserve">
+    <value>Servo response: the control cycle can be a decimal value such as 0.5 or 0.25 ms. TPC-Excel handles only whole ms; with a whole number of ms the results are the same.</value>
+  </data>
+  <data name="ParityDiff_QuirkB" xml:space="preserve">
+    <value>Circularity: points that lie exactly on an axis as seen from the center are drawn at their correct angle. TPC-Excel draws them at 0° (to the right).</value>
+  </data>
+  <data name="ParityDiff_PointLimit" xml:space="preserve">
+    <value>Data with more than 32,000 points is analyzed in full. TPC-Excel analyzes only the first 32,000 points.</value>
+  </data>
+  <data name="ParityDiff_MissingValues" xml:space="preserve">
+    <value>A CSV with an empty value or an empty line in the data is not loaded; the line numbers are shown instead.</value>
+  </data>
+  <data name="ParityDiff_NotIncluded" xml:space="preserve">
+    <value>Not included: printing graphs, saving graph images, and graph comments.</value>
+  </data>
 </root>

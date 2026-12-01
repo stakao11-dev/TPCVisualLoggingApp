@@ -1,0 +1,33 @@
+<UserControl x:Class="TpcVisualLogging.App.Analyses.ServoResponseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+             xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting"
+             xmlns:views="clr-namespace:TpcVisualLogging.App.Views">
+  <!-- サーボ応答精度（T061。FR-017〜FR-021）。右に「解析の設定」と「目盛」の帯（ADR-008） -->
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="280" />
+    </Grid.ColumnDefinitions>
+
+    <DockPanel Grid.Column="0" Margin="0,0,8,0">
+      <views:ParityNotesPanel DockPanel.Dock="Bottom" />
+      <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main" />
+    </DockPanel>
+
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="8,0,4,0">
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
+        <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_ControlCycleMs}" />
+        <TextBox AutomationProperties.AutomationId="Analysis.Settings.ControlCycleMs"
+                 Text="{Binding ControlCycleText, UpdateSourceTrigger=PropertyChanged}" />
+        <views:AnalysisRunPanel />
+
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
+        <CheckBox AutomationProperties.AutomationId="Scale.Series1Visible" Content="{x:Static loc:Strings.Slot_Series1}" IsChecked="{Binding Series1Visible}" />
+        <CheckBox AutomationProperties.AutomationId="Scale.Series2Visible" Content="{x:Static loc:Strings.Slot_Series2}" IsChecked="{Binding Series2Visible}" Margin="0,4,0,0" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>
