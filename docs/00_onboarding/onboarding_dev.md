@@ -244,6 +244,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-009](../02_design/decisions/ADR-009_wpf-netfx48.md) | 画面は WPF（MVVM で、画面の動きは ViewModel に書いてテストする）、.NET Framework 4.8（x64）で作る。画面以外はなるべく .NET Standard 2.0（constitution 2.2.0） |
 | [ADR-010](../02_design/decisions/ADR-010_multicolumn-csv-import.md) | CSV の読み込みを、TPC-Excel と同じ 2 列に加えて、仮想指令位置などを含む多列の CSV（セッティング PC の 64ch 形式）にも広げ、spec 001 に入れる。列は説明行から見分ける。CSV の形は [rtmc64/sdk.md](../03_reference/rtmc64/sdk.md) |
 | [ADR-011](../02_design/decisions/ADR-011_spec001-tpcexcel-parity.md) | spec 001 で TPC-Excel から引き継ぐ範囲。印刷・画像保存・グラフのコメントは入れない。計算の癖のうち、整数の ms の制御周期と軸の上の点の角度は直す。解析の状態を 1 つのファイル（ZIP の中に JSON と CSV）に保存し、解析の結果を CSV に書き出せる |
+| [ADR-012](../02_design/decisions/ADR-012_ui-language.md) | 画面の言語を日本語と英語の 2 つにし、spec 001 から入れる。言語の選び方、書き出すファイルの言語などは spec 001 の `/speckit-clarify` で決める |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル
