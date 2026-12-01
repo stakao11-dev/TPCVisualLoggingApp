@@ -63,3 +63,9 @@
 - **plan と設計の成果物**: data-model（Workspace はデータの一覧を持たず、解析のタブがデータを持つ）、contracts/state-file.md（`datasets` と `analyses` の関係）、contracts/ui-automation.md（`DatasetList` をなくし、タブの中の「CSV を開く」「比べるデータを開く」、最初の画面のボタンを足す）、quickstart.md、tasks.md（US1 の作り直し、US2・US3・US5 の説明）。
 - **作ったもの**（PR #13 の MVP）: MainViewModel（データの一覧と「CSV を開く」をタブの側へ移す）、DatasetPreviewViewModel（X-Y の軌跡を真円精度・直線精度のタブの中へ移す）、主の窓、解析の画面、E2E と単体テストの一部。計算の部品（Analysis）と CSV の読み込み（Data）は変わらない。
 - **spec 002**: 取得の入口は解析のタブの中。
+
+## 追記（2026-12-01）: 比べる相手の選び方を ADR-018 で置き換えた
+
+- spec 001 の US3 を画面で確かめた結果、**比べる相手は、同じ解析のほかのタブから選ぶ**形に変えた（[ADR-018](ADR-018_compare-across-tabs.md)）。トライを何度も繰り返し、気になった 2 つだけを重ねる使い方に合い、比べるときに帯が縦に長くならないため。
+- そのため、この ADR の「比べる（User Story 3）: 比べる相手のデータは、タブの中の『比べるデータを開く』で、CSV をもう 1 つ開く」は置き換えた。各タブは 1 つのデータだけを持つ。
+- ほかの決定（解析を先に選ぶ、データはタブのもの、X-Y の軌跡、左のデータの一覧をなくす、spec 002 とのつながり）は変わらない。

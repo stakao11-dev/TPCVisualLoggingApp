@@ -49,15 +49,18 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Analysis.Chart.<グラフの名前>` | グラフ（例: `Analysis.Chart.Main`、`Analysis.Chart.Locus`、`Analysis.Chart.L`） |
 | `Analysis.AppliedSettings` | グラフに出す、計算に使った設定（FR-016a） |
 | `Analysis.ParityNote` | TPC-Excel との違いの注記 |
-| `Compare.OpenCsv` / `Compare.Stop` | 比べるデータを開く（もう 1 つの CSV を開く）／比べるのをやめる |
+| `Compare.Partner` | 比べる相手のタブを選ぶ部品（同じ解析で、データのあるほかのタブを、タブの見出しで並べる。選ぶと比べ始める。[ADR-018](../../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)） |
+| `Compare.NoPartner` | 比べる相手の候補がないときの知らせ（同じ解析のほかのタブで CSV を開くよう案内する） |
+| `Compare.Stop` | 比べるのをやめる |
+| `Compare.Side.Left` / `Compare.Side.Right` | 帯に出すデータと解析の設定の「左／右」の切り替え（FR-034）。中の部品は 1 つのデータのときと同じ（`Analysis.Settings.<設定の名前>`、`Analysis.Run`、`Analysis.Columns.<列の名前>` など） |
+| `Compare.Offset.Left` / `Compare.Offset.Right` | 横軸のずらし量（FR-034a。サーボ応答精度は ms、直線精度は点の数） |
+| `Scale.IndexAxis` | 直線精度の L・Ex・Ey の横軸の選び方（点の番号／範囲の中の番号。FR-034b） |
 | `Compare.Mode.SideBySide` / `Compare.Mode.Overlay` | 並べる／重ねる |
 | `Compare.OverlayUnavailableReason` | 重ねられない理由 |
 | `Compare.Notice` | 重ねている途中で重ねられなくなり、「並べる」に切り替えた知らせ |
 | `Compare.Left` / `Compare.Right` | 並べるときの左右のグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
 | `Compare.Header.Left` / `Compare.Header.Right` | 並べるときの左右の見出し（ファイル名。FR-034） |
 | `Compare.Overlay` | 重ねるときのグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
-| `Compare.Primary` / `Compare.Secondary` | 帯の、左・右の解析の設定と「解析」ボタン（中の部品は `Analysis.Settings.<設定の名前>`、`Analysis.Run`。比べていないときは `Compare.Primary` だけ） |
-| `Compare.Primary.Data` / `Compare.Secondary.Data` | 帯の、左・右のデータ（ファイル名、解析に使う列、列の役割） |
 | `Scale.<軸の名前>.Min` / `Scale.<軸の名前>.Max` | 目盛の数値の入力 |
 | `Scale.DeviationScale` | 偏差スケール |
 | `Scale.Save` / `Scale.Load` | 目盛の保存／呼び出し |
