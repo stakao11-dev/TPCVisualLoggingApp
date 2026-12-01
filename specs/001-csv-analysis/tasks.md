@@ -223,7 +223,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [X] T075 [US2] `ViewModels/Shell/ColumnRolesViewModel.cs` を作る。データの列の一覧（説明行の文字はそのまま。FR-046）、役割の表示と直す操作（項目、タスク、軸）、`Unknown` の列の役割を選ぶ操作（FR-006）
 - [X] T076 [P] [US2] `App/Views/ColumnRolesView.xaml` を作る（解析のタブのデータの列の一覧と役割の編集。ADR-016）。解析の画面の帯に、解析に使う列を選ぶ部品（`Analysis.Columns.<名前>`）を足す
 - [X] T077 [US2] User Story 2 で使う文字列（列の役割の名前、項目の名前、型の名前、「不明な項目」、「列を選んでください」）を 2 つの resx に足す
-- [ ] T078 [US2] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 2 を確かめる
+- [X] T078 [US2] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 2 を確かめる。→ 2026-12-01 Shunsuke が確かめた（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #11〜#15。#11〜#14 を直したあと、列の役割の画面を確かめ直した）
 
 **Checkpoint**: 2 列と多列のどちらの CSV でも解析できる
 
