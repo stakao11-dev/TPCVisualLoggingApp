@@ -136,12 +136,12 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 > 先に書き、失敗することを確かめてから作る
 
-- [ ] T041 [P] [US1] `UnitTests/Data/TwoColumnSampleImportTests.cs` を書く。V11 の 7 つのサンプルを読み込み、点の数（servosmpl1 1,513、servosmpl2 2,549、servosmpl3 689、cirsmpl1 1,511、cirsmpl2 1,415、linsmpl1 1,743、linsmpl2 1,722）と、linsmpl1・2 の 1 行目が説明行として取り除かれて `HeaderLines` に残ること（User Story 1 の受け入れ条件 1）
-- [ ] T042 [P] [US1] `UnitTests/Parity/ServoResponseParityTests.cs` を書く。servosmpl1〜3 を制御周期 4 で計算し、時間・速度 1・速度 2 を V11 の正解値の G、H、K 列（4 行目から）と比べる（SC-001。`[TestCaseSource]` でサンプルごとに回す）
-- [ ] T043 [P] [US1] `UnitTests/Parity/CircularityParityTests.cs` を書く。cirsmpl1・2 を計算し、中心を移した位置（A、B）、拡大した位置（Q、R）、開始 30° の範囲（T、U 列に値がある行）を V11 の正解値（3 行目から）と比べる。範囲の点の数が一致することも確かめる（research R1 の `Mod` の丸めの確認）
-- [ ] T044 [P] [US1] `UnitTests/Parity/LinearityParityTests.cs` を書く。linsmpl1・2 を計算し、全点の Ex、Ey、L（C、D、E 列）と、範囲の点の番号・X・Y・Ex・Ey・L（G〜L 列）を V11 の正解値と比べる
-- [ ] T045 [P] [US1] `UnitTests/Analysis/SyntheticAnalysisTests.cs` を書く（SC-003）。きれいな円（50,000 点）で真円のずれが 0、まっすぐな直線（50,000 点）で Ex・Ey・L が 0、一定の速度の動き（50,000 点）で速度が一定、真上・真下・真左・真右の点が正しい角度（90°、270°、180°、0°）になり、癖 B の点として `ParityNotes` に入ること、32,000 点を超えると `ParityNotes` に入ること
-- [ ] T046 [P] [US1] `UnitTests/Analysis/SettingsValidationTests.cs` を書く。制御周期が 0 以下、半径が 0 以下、偏差スケールが 0 以下、直線の始点と終点が同じ、範囲が 1 より小さい・点の数より大きい・開始が終了より後、のそれぞれで `Validate` が誤りを返すこと。制御周期 0.5・0.25 は通り、`ParityNotes` に「整数でない制御周期」が入ること（FR-017、FR-021）
+- [X] T041 [P] [US1] `UnitTests/Data/TwoColumnSampleImportTests.cs` を書く。V11 の 7 つのサンプルを読み込み、点の数（servosmpl1 1,513、servosmpl2 2,549、servosmpl3 689、cirsmpl1 1,511、cirsmpl2 1,415、linsmpl1 1,743、linsmpl2 1,722）と、linsmpl1・2 の 1 行目が説明行として取り除かれて `HeaderLines` に残ること（User Story 1 の受け入れ条件 1）
+- [X] T042 [P] [US1] `UnitTests/Parity/ServoResponseParityTests.cs` を書く。servosmpl1〜3 を制御周期 4 で計算し、時間・速度 1・速度 2 を V11 の正解値の G、H、K 列（4 行目から）と比べる（SC-001。`[TestCaseSource]` でサンプルごとに回す）
+- [X] T043 [P] [US1] `UnitTests/Parity/CircularityParityTests.cs` を書く。cirsmpl1・2 を計算し、中心を移した位置（A、B）、拡大した位置（Q、R）、開始 30° の範囲（T、U 列に値がある行）を V11 の正解値（3 行目から）と比べる。範囲の点の数が一致することも確かめる（research R1 の `Mod` の丸めの確認）
+- [X] T044 [P] [US1] `UnitTests/Parity/LinearityParityTests.cs` を書く。linsmpl1・2 を計算し、全点の Ex、Ey、L（C、D、E 列）と、範囲の点の番号・X・Y・Ex・Ey・L（G〜L 列）を V11 の正解値と比べる
+- [X] T045 [P] [US1] `UnitTests/Analysis/SyntheticAnalysisTests.cs` を書く（SC-003）。きれいな円（50,000 点）で真円のずれが 0、まっすぐな直線（50,000 点）で Ex・Ey・L が 0、一定の速度の動き（50,000 点）で速度が一定、真上・真下・真左・真右の点が正しい角度（90°、270°、180°、0°）になり、癖 B の点として `ParityNotes` に入ること、32,000 点を超えると `ParityNotes` に入ること
+- [X] T046 [P] [US1] `UnitTests/Analysis/SettingsValidationTests.cs` を書く。制御周期が 0 以下、半径が 0 以下、偏差スケールが 0 以下、直線の始点と終点が同じ、範囲が 1 より小さい・点の数より大きい・開始が終了より後、のそれぞれで `Validate` が誤りを返すこと。制御周期 0.5・0.25 は通り、`ParityNotes` に「整数でない制御周期」が入ること（FR-017、FR-021）
 - [ ] T047 [P] [US1] `UnitTests/ViewModels/ServoResponseViewModelTests.cs` を書く。2 列のデータで開くと 1 列目と 2 列目が選ばれること、制御周期 4 で「解析」するとグラフのモデルに 2 つの系列（列ごとに表示・非表示を切り替えられる）、横軸「時間 [ms]」、縦軸「速度 [pps]」、注記「量子化誤差 250 pps」、`AppliedSettingsText` に制御周期が入ること（受け入れ条件 2、8。FR-016a、FR-019、FR-020）
 - [ ] T048 [P] [US1] `UnitTests/ViewModels/CircularityViewModelTests.cs` を書く。cirsmpl2 で半径 50000、中心 (750000, 800000)、偏差スケール 50 で「解析」すると、グラフのモデルに理想円、理想円 ± R/12 の破線の円、拡大したデータ、開始 30° の範囲、スタート点の系列があり、縦横同じ縮尺、範囲は中心から ±7R/6、目盛の数値を出さないこと（受け入れ条件 3。FR-026）。タイトルに解析の名前・日時・ファイル名、`AppliedSettingsText` に半径・中心・偏差スケールが入ること
 - [ ] T049 [P] [US1] `UnitTests/ViewModels/LinearityViewModelTests.cs` を書く。直線精度を開くと始点に最初の点、終点に最後の点、範囲に全体が入り「目安」の印があること（データを先に読んでも、解析を先に開いてからデータを選んでも。FR-029）、(0, 0)→(300000, 400000)・1〜1743 で「解析」すると、軌跡（範囲の点と理想直線）と L・Ex・Ey の 3 段（横軸は点の番号で共通、縦軸は pls）のグラフのモデルができること（受け入れ条件 4、5。FR-031）
@@ -150,10 +150,10 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Implementation for User Story 1
 
-- [ ] T052 [P] [US1] `Analysis/ServoResponse/ServoResponseSettings.cs`、`ServoResponseResult.cs`、`ServoResponseCalculator.cs` を作る。research R1「サーボ応答精度」のとおり、2 点目以降の各点 i で速度 = (p[i] − p[i−1]) × 1000 ÷ 制御周期、時間 = (i − 1) × 制御周期（掛け算で求める）、量子化誤差 = 1000 ÷ 制御周期。制御周期は `double`、検査は「> 0」。整数でなければ `ParityNotes` に入れる。T042、T046 を通す
-- [ ] T053 [P] [US1] `Analysis/Circularity/CircularitySettings.cs`、`CircularityResult.cs`、`CircularityCalculator.cs` を作る。research R1「真円精度」の 1〜6 のとおり（θ = `Math.Atan2(y', x')`、拡大した半径 = R + (R ÷ 12 ÷ スケール) × (r − R)、開始 30° の範囲は `VbaMath.Mod` で、外に出た最初の点を含む、理想円は 0〜360 度の 1 度刻みで X = R sin・Y = R cos、破線の円は R ± R/12）。VBA の角度（x' × y' = 0 なら 0）も求め、違う点を `ParityNotes` に入れる。r と θ を結果に持ち、偏差スケールを変えたときに拡大した位置だけを求め直す関数を分けて持つ（research R11）。検査は半径「> 0」、偏差スケール「> 0」。T043、T045、T046 を通す
-- [ ] T054 [P] [US1] `Analysis/Linearity/LinearitySettings.cs`、`LinearityResult.cs`、`LinearityCalculator.cs` を作る。research R1「直線精度」の式を、VBA と同じ演算の順で書く。全点で Ex・Ey・L を求め、範囲の点（1 始まりの番号）を別に持つ。検査は「始点と終点が同じでない」「1 ≤ RangeStart ≤ RangeEnd ≤ 点の数」。T044、T045、T046 を通す
-- [ ] T055 [US1] 32,000 点を超えるデータで `ParityNotes` に「TPC-Excel では先頭 32,000 点だけが解析される」を入れる処理を `Analysis/Common/ParityNotes.cs` の生成の補助として足し、3 つの計算から使う（spec の Edge Cases、FR-044）
+- [X] T052 [P] [US1] `Analysis/ServoResponse/ServoResponseSettings.cs`、`ServoResponseResult.cs`、`ServoResponseCalculator.cs` を作る。research R1「サーボ応答精度」のとおり、2 点目以降の各点 i で速度 = (p[i] − p[i−1]) × 1000 ÷ 制御周期、時間 = (i − 1) × 制御周期（掛け算で求める）、量子化誤差 = 1000 ÷ 制御周期。制御周期は `double`、検査は「> 0」。整数でなければ `ParityNotes` に入れる。T042、T046 を通す
+- [X] T053 [P] [US1] `Analysis/Circularity/CircularitySettings.cs`、`CircularityResult.cs`、`CircularityCalculator.cs` を作る。research R1「真円精度」の 1〜6 のとおり（θ = `Math.Atan2(y', x')`、拡大した半径 = R + (R ÷ 12 ÷ スケール) × (r − R)、開始 30° の範囲は `VbaMath.Mod` で、外に出た最初の点を含む、理想円は 0〜360 度の 1 度刻みで X = R sin・Y = R cos、破線の円は R ± R/12）。VBA の角度（x' × y' = 0 なら 0）も求め、違う点を `ParityNotes` に入れる。r と θ を結果に持ち、偏差スケールを変えたときに拡大した位置だけを求め直す関数を分けて持つ（research R11）。検査は半径「> 0」、偏差スケール「> 0」。T043、T045、T046 を通す
+- [X] T054 [P] [US1] `Analysis/Linearity/LinearitySettings.cs`、`LinearityResult.cs`、`LinearityCalculator.cs` を作る。research R1「直線精度」の式を、VBA と同じ演算の順で書く。全点で Ex・Ey・L を求め、範囲の点（1 始まりの番号）を別に持つ。検査は「始点と終点が同じでない」「1 ≤ RangeStart ≤ RangeEnd ≤ 点の数」。T044、T045、T046 を通す
+- [X] T055 [US1] 32,000 点を超えるデータで `ParityNotes` に「TPC-Excel では先頭 32,000 点だけが解析される」を入れる処理を `Analysis/Common/ParityNotes.cs` の生成の補助として足し、3 つの計算から使う（spec の Edge Cases、FR-044）
 - [ ] T056 [P] [US1] `ViewModels/Analyses/ServoResponse/ServoResponseViewModel.cs` と `ServoResponseModule.cs` を作る（`AnalysisViewModelBase` を継ぐ。列の既定は 1 列目と 2 列目、グラフのモデルは T047 のとおり、系列ごとの表示・非表示）。T047 を通す
 - [ ] T057 [P] [US1] `ViewModels/Analyses/Circularity/CircularityViewModel.cs` と `CircularityModule.cs` を作る（偏差スケールは目盛として扱い、変えたらすぐ拡大した位置だけを求め直す。FR-027）。T048 を通す
 - [ ] T058 [P] [US1] `ViewModels/Analyses/Linearity/LinearityViewModel.cs` と `LinearityModule.cs` を作る（初期値と「目安」の印、軌跡と 3 段のグラフのモデル、軸別の横軸は 3 段で共通）。T049 を通す
