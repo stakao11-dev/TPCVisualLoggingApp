@@ -15,6 +15,7 @@
       <local:ZeroToVisibleConverter x:Key="ZeroToVisible" />
       <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
       <local:NotNullToVisibilityConverter x:Key="NotNullToVisibility" />
+      <local:UnitNameConverter x:Key="UnitName" />
       <Style x:Key="BandHeader" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="14" />

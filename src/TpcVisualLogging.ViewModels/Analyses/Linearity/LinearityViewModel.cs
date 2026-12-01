@@ -37,7 +37,6 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
         public LinearityViewModel(AnalysisContext context, ColumnRequirement columns)
             : base(context, LinearityModule.ModuleId, columns)
         {
-            FillInitialGuess();
         }
 
         public string StartXText { get => _startXText; set => SetInput(ref _startXText, value); }
@@ -59,17 +58,24 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             private set => SetProperty(ref _isInitialGuess, value);
         }
 
+        /// <summary>X-Y の軌跡を、最初に「解析」を押すまで出す（基準直線の見当をつけるため。FR-010）。</summary>
+        protected override bool ShowsLocusPreview => true;
+
+        /// <summary>データを読み込んだら、基準直線と範囲の初期値を入れる（FR-029）。</summary>
+        protected override void OnDatasetLoaded(Data.Dataset dataset) => FillInitialGuess();
+
         /// <summary>始点に最初の点、終点に最後の点、範囲に全体を入れる。</summary>
         public void FillInitialGuess()
         {
+            var dataset = Dataset;
             var cols = SelectedColumns;
-            if (!cols[0].HasValue || !cols[1].HasValue || Dataset.PointCount == 0)
+            if (dataset == null || !cols[0].HasValue || !cols[1].HasValue || dataset.PointCount == 0)
             {
                 return;
             }
 
-            var xs = Dataset.Columns[cols[0]!.Value].Decimals;
-            var ys = Dataset.Columns[cols[1]!.Value].Decimals;
+            var xs = dataset.Columns[cols[0]!.Value].Decimals;
+            var ys = dataset.Columns[cols[1]!.Value].Decimals;
             if (xs == null || ys == null)
             {
                 return;
@@ -78,13 +84,13 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             _filling = true;
             try
             {
-                int last = Dataset.PointCount - 1;
+                int last = dataset.PointCount - 1;
                 StartXText = Text.FormatNumber(xs[0]);
                 StartYText = Text.FormatNumber(ys[0]);
                 EndXText = Text.FormatNumber(xs[last]);
                 EndYText = Text.FormatNumber(ys[last]);
                 RangeStartText = Text.FormatNumber(1);
-                RangeEndText = Text.FormatNumber(Dataset.PointCount);
+                RangeEndText = Text.FormatNumber(dataset.PointCount);
             }
             finally
             {
@@ -111,8 +117,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
 
         protected override IReadOnlyList<ChartModel> BuildCharts(LinearitySettings applied, LinearityResult result)
         {
-            var xs = Dataset.Columns[AppliedColumns![0]!.Value].Decimals!;
-            var ys = Dataset.Columns[AppliedColumns![1]!.Value].Decimals!;
+            var xs = Dataset!.Columns[AppliedColumns![0]!.Value].Decimals!;
+            var ys = Dataset!.Columns[AppliedColumns![1]!.Value].Decimals!;
             int from = result.RangeStart - 1;
             int count = result.RangeEnd - result.RangeStart + 1;
             var numbers = Enumerable.Range(result.RangeStart, count).Select(i => (double)i).ToArray();

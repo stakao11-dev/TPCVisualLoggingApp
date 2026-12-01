@@ -8,11 +8,27 @@ using TpcVisualLogging.ViewModels.Hosting;
 
 namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
 {
+    /// <summary>制御周期の入力の単位（ADR-017）。計算はいつも ms の値で行う。</summary>
+    public enum ControlCycleUnit
+    {
+        Ms,
+        Us,
+    }
+
+    /// <summary>
+    /// サーボ応答精度の入力欄の設定（ms に直した制御周期と、入力の単位）。
+    /// 単位も比べるので、単位を変えると「入力欄が違う」の印が付く。計算には ms の値だけを渡す。
+    /// </summary>
+    public sealed record ServoInputSettings(double ControlCycleMs, ControlCycleUnit Unit)
+    {
+        public ServoResponseSettings ToCalculation() => new ServoResponseSettings(ControlCycleMs);
+    }
+
     /// <summary>
     /// サーボ応答精度の ViewModel（T056。FR-017〜FR-021）。
     /// 1 つのグラフに 2 つの列の速度を描き、列ごとに表示・非表示を切り替えられる。
     /// </summary>
-    public sealed class ServoResponseViewModel : AnalysisViewModel<ServoResponseSettings, ServoResponseResult>
+    public sealed class ServoResponseViewModel : AnalysisViewModel<ServoInputSettings, ServoResponseResult>
     {
         public const string AxisTime = "Time";
         public const string AxisSpeed = "Speed";
@@ -20,6 +36,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         private static readonly ServoResponseCalculator Calculator = new ServoResponseCalculator();
 
         private string _controlCycleText = string.Empty;
+        private ControlCycleUnit _controlCycleUnit = ControlCycleUnit.Ms;
         private bool _series1Visible = true;
         private bool _series2Visible = true;
 
@@ -40,6 +57,22 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                 }
             }
         }
+
+        /// <summary>制御周期の入力の単位（初めは ms。ADR-017）。</summary>
+        public ControlCycleUnit ControlCycleUnit
+        {
+            get => _controlCycleUnit;
+            set
+            {
+                if (SetProperty(ref _controlCycleUnit, value))
+                {
+                    OnInputChanged();
+                }
+            }
+        }
+
+        /// <summary>単位の選択肢（画面の選択の部品に使う）。</summary>
+        public System.Collections.Generic.IReadOnlyList<ControlCycleUnit> ControlCycleUnits { get; } = new[] { ControlCycleUnit.Ms, ControlCycleUnit.Us };
 
         /// <summary>第 1 列を表示するか（表示だけ。解析の設定ではない。FR-019）。</summary>
         public bool Series1Visible
@@ -67,16 +100,22 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
             }
         }
 
-        protected override ServoResponseSettings CaptureInputSettings() => new ServoResponseSettings(Text.ParseNumber(ControlCycleText));
+        protected override ServoInputSettings CaptureInputSettings()
+        {
+            double value = Text.ParseNumber(ControlCycleText);
+            double ms = ControlCycleUnit == ControlCycleUnit.Us ? value / 1000 : value;
+            return new ServoInputSettings(ms, ControlCycleUnit);
+        }
 
-        protected override IReadOnlyList<SettingsError> Validate(ServoResponseSettings settings, AnalysisInput input) => Calculator.Validate(settings, input);
+        protected override IReadOnlyList<SettingsError> Validate(ServoInputSettings settings, AnalysisInput input) =>
+            Calculator.Validate(settings.ToCalculation(), input);
 
-        protected override ServoResponseResult Calculate(ServoResponseSettings settings, AnalysisInput input, CancellationToken cancellationToken) =>
-            Calculator.Calculate(settings, input, cancellationToken);
+        protected override ServoResponseResult Calculate(ServoInputSettings settings, AnalysisInput input, CancellationToken cancellationToken) =>
+            Calculator.Calculate(settings.ToCalculation(), input, cancellationToken);
 
         protected override ParityNotes GetParityNotes(ServoResponseResult result) => result.Notes;
 
-        protected override IReadOnlyList<ChartModel> BuildCharts(ServoResponseSettings applied, ServoResponseResult result)
+        protected override IReadOnlyList<ChartModel> BuildCharts(ServoInputSettings applied, ServoResponseResult result)
         {
             var series = new[]
             {
@@ -97,7 +136,10 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                     new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime)),
                     new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed)),
                     series,
-                    appliedSettingsText: Text.Format("Servo_AppliedSettings", applied.ControlCycleMs),
+                    // 計算に使った設定は、選んだ単位で出す（ADR-017）
+                    appliedSettingsText: applied.Unit == ControlCycleUnit.Us
+                        ? Text.Format("Servo_AppliedSettingsUs", applied.ControlCycleMs * 1000)
+                        : Text.Format("Servo_AppliedSettings", applied.ControlCycleMs),
                     scaleText: BuildScaleText((AxisTime, Text.Get("Servo_AxisTime")), (AxisSpeed, Text.Get("Servo_AxisSpeed"))),
                     notes: notes),
             };

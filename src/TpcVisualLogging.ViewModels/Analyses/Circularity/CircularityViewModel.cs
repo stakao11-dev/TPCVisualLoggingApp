@@ -73,6 +73,9 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
             }
         }
 
+        /// <summary>X-Y の軌跡を、最初に「解析」を押すまで出す（中心・半径の見当をつけるため。FR-010）。</summary>
+        protected override bool ShowsLocusPreview => true;
+
         /// <summary>偏差スケールの入力欄（目盛。0 より大きい値だけを使う）。</summary>
         public string DeviationScaleText
         {

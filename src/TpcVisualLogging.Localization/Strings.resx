@@ -30,17 +30,11 @@
   <data name="DatasetList_Header" xml:space="preserve">
     <value>Data</value>
   </data>
-  <data name="DatasetList_Close" xml:space="preserve">
-    <value>Close data</value>
-  </data>
   <data name="Tab_Close" xml:space="preserve">
     <value>Close</value>
   </data>
   <data name="MockOnlyBanner" xml:space="preserve">
     <value>Running with mocks only. This build never communicates with a controller.</value>
-  </data>
-  <data name="NoAnalysisOpen" xml:space="preserve">
-    <value>Select data on the left and open an analysis from the Analysis menu.</value>
   </data>
   <data name="Analysis_ServoResponse" xml:space="preserve">
     <value>Servo response</value>
@@ -73,7 +67,7 @@
     <value>Columns to analyze</value>
   </data>
   <data name="Field_ControlCycleMs" xml:space="preserve">
-    <value>Control cycle [ms]</value>
+    <value>Control cycle</value>
   </data>
   <data name="Field_Radius" xml:space="preserve">
     <value>Radius</value>
@@ -305,5 +299,35 @@
   </data>
   <data name="Menu_File_Exit" xml:space="preserve">
     <value>Exit</value>
+  </data>
+  <data name="StartPage_Title" xml:space="preserve">
+    <value>Choose an analysis</value>
+  </data>
+  <data name="StartPage_Hint" xml:space="preserve">
+    <value>After you choose, open the CSV file to analyze in the new tab.</value>
+  </data>
+  <data name="Analysis_OpenCsv" xml:space="preserve">
+    <value>Open CSV…</value>
+  </data>
+  <data name="Analysis_NoData" xml:space="preserve">
+    <value>Open the CSV file for this analysis ("Open CSV…" on the right).</value>
+  </data>
+  <data name="Replace_Title" xml:space="preserve">
+    <value>Replace data</value>
+  </data>
+  <data name="Replace_Message" xml:space="preserve">
+    <value>Replace the data of this tab with {0}? The graph is cleared. The settings you entered are kept.</value>
+  </data>
+  <data name="Error_NoData" xml:space="preserve">
+    <value>{0}: open a CSV file first.</value>
+  </data>
+  <data name="Servo_AppliedSettingsUs" xml:space="preserve">
+    <value>Control cycle {0} μs</value>
+  </data>
+  <data name="Unit_Ms" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Unit_Us" xml:space="preserve">
+    <value>μs</value>
   </data>
 </root>

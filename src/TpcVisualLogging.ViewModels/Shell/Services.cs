@@ -17,4 +17,11 @@ namespace TpcVisualLogging.ViewModels.Shell
 
         void ShowMessage(string title, string message);
     }
+
+    /// <summary>はい／いいえで確かめる（タブのデータを置き換える前など。ADR-016）。</summary>
+    public interface IConfirmService
+    {
+        /// <summary>「はい」なら true。</summary>
+        bool Confirm(string title, string message);
+    }
 }

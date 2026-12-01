@@ -15,6 +15,16 @@ namespace TpcVisualLogging.App
             throw new NotSupportedException();
     }
 
+    /// <summary>制御周期の単位（ms、μs）の画面の名前（ADR-017）。</summary>
+    public sealed class UnitNameConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value == null ? string.Empty : TpcVisualLogging.ViewModels.Text.Get("Unit_" + value);
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
     /// <summary>false なら Visible、true なら Collapsed。</summary>
     public sealed class InverseBoolToVisibilityConverter : IValueConverter
     {

@@ -47,7 +47,7 @@ namespace TpcVisualLogging.App.Composition
             EncodingSetup.Register();
             var registry = AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly);
             var dialogs = new Services.AppDialogs();
-            return new MainViewModel(registry, dialogs, dialogs);
+            return new MainViewModel(registry, dialogs, dialogs, confirm: dialogs);
         }
 
         /// <summary>[AnalysisView] の付いた画面を探し、ViewModel の型から画面を選ぶ DataTemplate を登録する。</summary>

@@ -4,7 +4,10 @@
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
              xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting"
              xmlns:views="clr-namespace:TpcVisualLogging.App.Views">
-  <!-- 真円精度（T062。FR-022〜FR-027）。半径と中心は「解析の設定」、偏差スケールは「目盛」 -->
+  <!--
+    真円精度（T062、T142。FR-022〜FR-027、ADR-016）。半径と中心は「解析の設定」、偏差スケールは「目盛」。
+    データを読み込んでから最初に「解析」を押すまで、グラフの場所に X-Y の軌跡を出す（中心・半径の見当。FR-010）
+  -->
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" />
@@ -13,11 +16,20 @@
 
     <DockPanel Grid.Column="0" Margin="0,0,8,0">
       <views:ParityNotesPanel DockPanel.Dock="Bottom" />
-      <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main" />
+      <Grid>
+        <TextBlock Text="{x:Static loc:Strings.Analysis_NoData}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+                   Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
+        <plot:ChartView Model="{Binding Preview}" AutomationProperties.AutomationId="Analysis.Preview"
+                        Visibility="{Binding Preview, Converter={StaticResource NotNullToVisibility}}" />
+        <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main"
+                        Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" />
+      </Grid>
     </DockPanel>
 
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="8,0,4,0">
+        <views:DataPanel />
+
         <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
         <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_Radius}" />
         <TextBox AutomationProperties.AutomationId="Analysis.Settings.Radius" Text="{Binding RadiusText, UpdateSourceTrigger=PropertyChanged}" />

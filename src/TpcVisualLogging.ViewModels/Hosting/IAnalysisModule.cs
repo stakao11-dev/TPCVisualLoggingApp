@@ -29,14 +29,14 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// <summary>ViewModel を作るときに渡すもの。</summary>
     public sealed class AnalysisContext
     {
-        public AnalysisContext(Dataset dataset, Func<DateTime>? clock = null)
+        public AnalysisContext(Dataset? dataset = null, Func<DateTime>? clock = null)
         {
-            Dataset = dataset ?? throw new ArgumentNullException(nameof(dataset));
+            Dataset = dataset;
             Clock = clock ?? (() => DateTime.Now);
         }
 
-        /// <summary>主のデータ。</summary>
-        public Dataset Dataset { get; }
+        /// <summary>初めから入れておくデータ（テストや状態のファイルから開くとき）。解析を先に選んで作るときは null（ADR-016）。</summary>
+        public Dataset? Dataset { get; }
 
         /// <summary>今の日時（テストで差し替える）。</summary>
         public Func<DateTime> Clock { get; }

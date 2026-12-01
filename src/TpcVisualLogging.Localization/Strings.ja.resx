@@ -30,17 +30,11 @@
   <data name="DatasetList_Header" xml:space="preserve">
     <value>データ</value>
   </data>
-  <data name="DatasetList_Close" xml:space="preserve">
-    <value>データを閉じる</value>
-  </data>
   <data name="Tab_Close" xml:space="preserve">
     <value>閉じる</value>
   </data>
   <data name="MockOnlyBanner" xml:space="preserve">
     <value>モックで動いています。このビルドはコントローラと通信しません。</value>
-  </data>
-  <data name="NoAnalysisOpen" xml:space="preserve">
-    <value>左の一覧でデータを選び、「解析」メニューから解析を開いてください。</value>
   </data>
   <data name="Analysis_ServoResponse" xml:space="preserve">
     <value>サーボ応答精度</value>
@@ -73,7 +67,7 @@
     <value>解析に使う列</value>
   </data>
   <data name="Field_ControlCycleMs" xml:space="preserve">
-    <value>制御周期 [ms]</value>
+    <value>制御周期</value>
   </data>
   <data name="Field_Radius" xml:space="preserve">
     <value>半径</value>
@@ -305,5 +299,35 @@
   </data>
   <data name="Menu_File_Exit" xml:space="preserve">
     <value>終了</value>
+  </data>
+  <data name="StartPage_Title" xml:space="preserve">
+    <value>解析を選んでください</value>
+  </data>
+  <data name="StartPage_Hint" xml:space="preserve">
+    <value>選んだあと、できたタブで解析する CSV を開きます。</value>
+  </data>
+  <data name="Analysis_OpenCsv" xml:space="preserve">
+    <value>CSV を開く…</value>
+  </data>
+  <data name="Analysis_NoData" xml:space="preserve">
+    <value>この解析で使う CSV を開いてください（右の「CSV を開く…」）。</value>
+  </data>
+  <data name="Replace_Title" xml:space="preserve">
+    <value>データの置き換え</value>
+  </data>
+  <data name="Replace_Message" xml:space="preserve">
+    <value>このタブのデータを {0} に置き換えますか？グラフは消え、入力した設定は残ります。</value>
+  </data>
+  <data name="Error_NoData" xml:space="preserve">
+    <value>{0}: 先に CSV を開いてください。</value>
+  </data>
+  <data name="Servo_AppliedSettingsUs" xml:space="preserve">
+    <value>制御周期 {0} μs</value>
+  </data>
+  <data name="Unit_Ms" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Unit_Us" xml:space="preserve">
+    <value>μs</value>
   </data>
 </root>

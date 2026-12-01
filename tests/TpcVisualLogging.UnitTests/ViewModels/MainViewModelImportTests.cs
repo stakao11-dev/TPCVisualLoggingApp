@@ -7,14 +7,16 @@ using NUnit.Framework;
 using TpcVisualLogging.Data;
 using TpcVisualLogging.Data.Csv;
 using TpcVisualLogging.Localization;
+using TpcVisualLogging.ViewModels.Analyses.Linearity;
 using TpcVisualLogging.ViewModels.Hosting;
 using TpcVisualLogging.ViewModels.Shell;
 
 namespace TpcVisualLogging.UnitTests.ViewModels
 {
     /// <summary>
-    /// CSV を開く（T059。FR-002、FR-009、FR-010、FR-046、spec の Edge Cases「非常に大きなデータ」）。
+    /// CSV を開く（T059。FR-002、FR-009、FR-046、spec の Edge Cases「非常に大きなデータ」）。
     /// ViewModel は IDatasetSource だけを使う（原則 III）ので、偽の入口に差し替えて確かめる。
+    /// ADR-016 により、CSV は選んでいる解析のタブに読み込む。
     /// </summary>
     [TestFixture]
     public class MainViewModelImportTests
@@ -40,48 +42,51 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             public void ShowMessage(string title, string message) => Messages.Add((title, message));
         }
 
-        private static MainViewModel Create(Func<string, IDatasetSource> factory, FakeMessages messages) =>
-            new MainViewModel(AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly), sourceFactory: factory, messages: messages);
-
-        private static Dataset TwoColumns(string name, string? header = null)
+        /// <summary>直線精度のタブを 1 つ開いた状態を作る。</summary>
+        private static (MainViewModel Main, AnalysisTabViewModel Tab) Create(Func<string, IDatasetSource> factory, FakeMessages messages)
         {
-            var headers = header == null ? Array.Empty<string>() : new[] { header };
+            var main = new MainViewModel(AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly), sourceFactory: factory, messages: messages);
+            var tab = main.OpenAnalysis(LinearityModule.ModuleId);
+            return (main, tab);
+        }
+
+        private static Dataset TwoColumns(string name, bool header)
+        {
+            var headers = header ? new[] { "機械位置[TASK0_AX1] , 機械位置[TASK0_AX2]" } : Array.Empty<string>();
             return new Dataset(Guid.NewGuid(), name, SourceFormat.TwoColumn, headers, new[]
             {
-                Column.FromDecimals(0, header == null ? null : "機械位置[TASK0_AX1]", ColumnRole.Unknown(), new[] { 1.0, 2, 3 }),
-                Column.FromDecimals(1, header == null ? null : "機械位置[TASK0_AX2]", ColumnRole.Unknown(), new[] { 4.0, 5, 6 }),
+                Column.FromDecimals(0, header ? "機械位置[TASK0_AX1]" : null, ColumnRole.Unknown(), new[] { 1.0, 2, 3 }),
+                Column.FromDecimals(1, header ? "機械位置[TASK0_AX2]" : null, ColumnRole.Unknown(), new[] { 4.0, 5, 6 }),
             });
         }
 
         [Test]
-        public async Task Success_AddsAndSelectsDatasetAndShowsPreview()
+        public async Task Success_LoadsIntoTabAndShowsLocus()
         {
-            var messages = new FakeMessages();
-            var main = Create(_ => new FakeSource(_ => ImportResult.Success(TwoColumns("a.csv", "機械位置[TASK0_AX1] , 機械位置[TASK0_AX2]"))), messages);
+            var (main, tab) = Create(_ => new FakeSource(_ => ImportResult.Success(TwoColumns("a.csv", header: true))), new FakeMessages());
 
             bool ok = await main.OpenCsvAsync(@"C:\data\a.csv");
 
             Assert.That(ok, Is.True);
-            Assert.That(main.Datasets.Items.Single().DisplayName, Is.EqualTo("a.csv"));
-            Assert.That(main.Datasets.Selected, Is.SameAs(main.Datasets.Items.Single()));
-            Assert.That(main.Preview, Is.Not.Null, "読み込んだら X-Y の軌跡を、どの解析よりも先に見られる（FR-010）");
-            Assert.That(main.Preview!.Chart.Series.Single().X, Is.EqualTo(new[] { 1.0, 2, 3 }));
-            Assert.That(main.Preview.ColumnNames, Is.EqualTo(new[] { "機械位置[TASK0_AX1]", "機械位置[TASK0_AX2]" }), "説明行は訳さずにそのまま（FR-002、FR-046）");
+            Assert.That(tab.ViewModel.Dataset!.SourceFileName, Is.EqualTo("a.csv"));
+            Assert.That(tab.ViewModel.Preview, Is.Not.Null, "直線精度では、読み込んだら X-Y の軌跡を出す（FR-010）");
+            Assert.That(tab.ViewModel.Preview!.Series.Single().X, Is.EqualTo(new[] { 1.0, 2, 3 }));
+            Assert.That(tab.ViewModel.ColumnNames, Is.EqualTo(new[] { "機械位置[TASK0_AX1]", "機械位置[TASK0_AX2]" }), "説明行は訳さずにそのまま（FR-002、FR-046）");
             Assert.That(main.IsImporting, Is.False);
         }
 
         [Test]
         public async Task NoHeader_ColumnsGetNumberedNames()
         {
-            var main = Create(_ => new FakeSource(_ => ImportResult.Success(TwoColumns("b.csv"))), new FakeMessages());
+            var (main, tab) = Create(_ => new FakeSource(_ => ImportResult.Success(TwoColumns("b.csv", header: false))), new FakeMessages());
 
             await main.OpenCsvAsync("b.csv");
 
-            Assert.That(main.Preview!.ColumnNames, Is.EqualTo(new[] { string.Format(Strings.Column_Unnamed, 1), string.Format(Strings.Column_Unnamed, 2) }));
+            Assert.That(tab.ViewModel.ColumnNames, Is.EqualTo(new[] { string.Format(Strings.Column_Unnamed, 1), string.Format(Strings.Column_Unnamed, 2) }));
         }
 
         [Test]
-        public async Task Failure_ShowsErrorsWithLinesAndDoesNotAddData()
+        public async Task Failure_ShowsErrorsWithLinesAndDoesNotLoad()
         {
             var messages = new FakeMessages();
             var errors = new[]
@@ -89,12 +94,12 @@ namespace TpcVisualLogging.UnitTests.ViewModels
                 new ImportError(ImportErrorKind.MissingValue, 12, 2),
                 new ImportError(ImportErrorKind.EmptyLine, 20),
             };
-            var main = Create(_ => new FakeSource(_ => ImportResult.Failure(errors, 150)), messages);
+            var (main, tab) = Create(_ => new FakeSource(_ => ImportResult.Failure(errors, 150)), messages);
 
             bool ok = await main.OpenCsvAsync(@"C:\data\bad.csv");
 
             Assert.That(ok, Is.False);
-            Assert.That(main.Datasets.Items, Is.Empty, "欠けのあるファイルは読み込まない（FR-009）");
+            Assert.That(tab.ViewModel.HasData, Is.False, "欠けのあるファイルは読み込まない（FR-009）");
             var shown = messages.ImportErrors.Single();
             Assert.That(shown.File, Is.EqualTo("bad.csv"));
             Assert.That(shown.Total, Is.EqualTo(150));
@@ -110,7 +115,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         public async Task OutOfMemory_IsReportedAndAppKeepsRunning()
         {
             var messages = new FakeMessages();
-            var main = Create(_ => new FakeSource(_ => throw new OutOfMemoryException()), messages);
+            var (main, _) = Create(_ => new FakeSource(_ => throw new OutOfMemoryException()), messages);
 
             bool ok = await main.OpenCsvAsync("huge.csv");
 
@@ -124,7 +129,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         {
             var messages = new FakeMessages();
             using var started = new ManualResetEventSlim(false);
-            var main = Create(_ => new FakeSource(ct =>
+            var (main, tab) = Create(_ => new FakeSource(ct =>
             {
                 started.Set();
                 while (true)
@@ -140,7 +145,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             bool ok = await task;
 
             Assert.That(ok, Is.False);
-            Assert.That(main.Datasets.Items, Is.Empty);
+            Assert.That(tab.ViewModel.HasData, Is.False);
             Assert.That(messages.Messages, Is.Empty);
             Assert.That(messages.ImportErrors, Is.Empty);
             Assert.That(main.IsImporting, Is.False);
@@ -150,11 +155,12 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         public async Task RealCsvImporter_IsUsedByDefault()
         {
             var main = new MainViewModel(AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly), messages: new FakeMessages());
+            var tab = main.OpenAnalysis(LinearityModule.ModuleId);
 
             bool ok = await main.OpenCsvAsync(Support.RepoPaths.Sample("linsmpl1.csv"));
 
             Assert.That(ok, Is.True);
-            Assert.That(main.Datasets.Items.Single().PointCount, Is.EqualTo(1743));
+            Assert.That(tab.ViewModel.Dataset!.PointCount, Is.EqualTo(1743));
         }
     }
 }

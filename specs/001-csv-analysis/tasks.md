@@ -183,19 +183,19 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for Phase 3b ⚠️
 
-- [ ] T135 [P] [US1] `UnitTests/ViewModels/AnalysisFirstFlowTests.cs` を書く。解析を選ぶと空のタブ（データなし、`Primary` が null）ができて選ばれること、タブが 1 つもないときは最初の画面を出す状態であること、タブの中の「CSV を開く」で読み込んだデータがそのタブのものになり、タブの見出しが「解析の名前 - ファイル名」になること、読み込んだときにそのタブの解析の決まりで解析に使う列が選ばれること（FR-015）、直線精度では読み込んだときに初期値が入ること（FR-029）、データのあるタブで別の CSV を開くと確かめてから置き換え、置き換えたら入力欄は残りグラフは消えること（直線精度の初期値は入れ直す。spec の Edge Cases）、確かめで「いいえ」なら置き換えないこと、読み込めなかったときはタブのデータが前のままであること
-- [ ] T136 [P] [US1] `UnitTests/ViewModels/LocusPreviewTests.cs` を書く。真円精度・直線精度のタブで、データを読み込んでから最初に「解析」を押すまで X-Y の軌跡のグラフのモデルがあり、「解析」のあとはないこと、サーボ応答精度のタブでは読み込んでもないこと（FR-010。ADR-016）
-- [ ] T137 [P] [US1] `UnitTests/ViewModels/ControlCycleUnitTests.cs` を書く。初めの単位が ms であること、単位を μs にして 625 を入れると計算に 0.625 ms が渡り、結果が 0.625 ms で入れたときと同じになること、グラフに出す設定が「制御周期 625 μs」になること、625 μs で「整数でない制御周期」の注記が出ること、4000 μs（= 4 ms）では出ないこと、単位を変えると入力欄が違う印が付くこと（ADR-017。FR-016a、017、021）
+- [X] T135 [P] [US1] `UnitTests/ViewModels/AnalysisFirstFlowTests.cs` を書く。解析を選ぶと空のタブ（データなし、`Primary` が null）ができて選ばれること、タブが 1 つもないときは最初の画面を出す状態であること、タブの中の「CSV を開く」で読み込んだデータがそのタブのものになり、タブの見出しが「解析の名前 - ファイル名」になること、読み込んだときにそのタブの解析の決まりで解析に使う列が選ばれること（FR-015）、直線精度では読み込んだときに初期値が入ること（FR-029）、データのあるタブで別の CSV を開くと確かめてから置き換え、置き換えたら入力欄は残りグラフは消えること（直線精度の初期値は入れ直す。spec の Edge Cases）、確かめで「いいえ」なら置き換えないこと、読み込めなかったときはタブのデータが前のままであること
+- [X] T136 [P] [US1] `UnitTests/ViewModels/LocusPreviewTests.cs` を書く。真円精度・直線精度のタブで、データを読み込んでから最初に「解析」を押すまで X-Y の軌跡のグラフのモデルがあり、「解析」のあとはないこと、サーボ応答精度のタブでは読み込んでもないこと（FR-010。ADR-016）
+- [X] T137 [P] [US1] `UnitTests/ViewModels/ControlCycleUnitTests.cs` を書く。初めの単位が ms であること、単位を μs にして 625 を入れると計算に 0.625 ms が渡り、結果が 0.625 ms で入れたときと同じになること、グラフに出す設定が「制御周期 625 μs」になること、625 μs で「整数でない制御周期」の注記が出ること、4000 μs（= 4 ms）では出ないこと、単位を変えると入力欄が違う印が付くこと（ADR-017。FR-016a、017、021）
 
 ### Implementation for Phase 3b
 
-- [ ] T138 [US1] `ViewModels/Hosting/AnalysisViewModelBase.cs` と `AnalysisContext` を、データなしで作れるように直す（`Dataset` は null 可。`LoadDataset(Dataset)` でデータを入れ、列の既定を選び直し、計算に使った設定と結果とグラフを消す。データがないときの「解析」は誤りにする）。`AnalysisViewModel<,>` の派生に、データを入れたときの処理（直線精度の初期値など）を書ける仮想メソッドを足す
-- [ ] T139 [US1] `ViewModels/Shell/MainViewModel.cs` を直す。`OpenAnalysis(moduleId)` は空のタブを作る。「CSV を開く」は選んでいるタブに読み込む（データがあれば `IConfirmService` で確かめる）。`DatasetListViewModel.cs` と `CloseDatasetCommand` はなくす（ADR-016）。タブが 1 つもないかどうか（最初の画面を出すか）を持つ。`Services.cs` に `IConfirmService`（はい／いいえ）を足す。T135 を通す
-- [ ] T140 [US1] X-Y の軌跡を、データの一覧の下から解析のタブの中へ移す。`IAnalysisModule` に「X-Y の軌跡を出すか」を足し（サーボ応答精度は出さない、真円精度・直線精度は出す）、`AnalysisViewModelBase` が、データを読み込んでから最初に「解析」を押すまで X-Y の軌跡のグラフのモデル（`Preview`）を持つ。`DatasetPreviewViewModel.cs` はこれに使う形に直す。T136 を通す
-- [ ] T141 [US1] `Analysis/ServoResponse` は変えずに、`ViewModels/Analyses/ServoResponse/ServoResponseViewModel.cs` に単位（`ControlCycleUnit`: ms、μs）を足す。計算には ms の値を渡し、グラフに出す設定は選んだ単位で書く。T137 を通す
-- [ ] T142 [US1] 画面を直す。`App/MainWindow.xaml` から左のデータの一覧と X-Y の軌跡をなくし、タブが 1 つもないときに最初の画面（`App/Views/StartPage.xaml`。3 つの解析のボタン `StartPage.Open.<Id>`）を出す。各解析の画面に「CSV を開く」（`Analysis.OpenCsv`）を置き、データがないときは案内を出す。真円精度・直線精度の画面は、`Preview` があるあいだグラフの場所に X-Y の軌跡（`Analysis.Preview`）を出す。サーボ応答精度の画面に単位の選択（`Analysis.Settings.ControlCycleUnit`）を置く。`App/Services/AppDialogs.cs` に `IConfirmService` を実装する
-- [ ] T143 [US1] Phase 3b で使う文字列（最初の画面、タブの中の「CSV を開く」、データがないときの案内、置き換えの確かめ、単位の名前、「制御周期 {0} μs」）を 2 つの resx に足す
-- [ ] T144 [US1] `E2ETests/UserStory1Tests.cs` を新しい流れに直す（起動 → `StartPage.Open.Linearity` → `Analysis.OpenCsv` で `linsmpl1.csv` → `Analysis.Preview` が出る → `Analysis.Run` → 印の出入り）。サーボ応答精度で X-Y の軌跡が出ないことと、単位の選択があることも確かめる。`AppSessionExtensions.OpenCsv` を、タブの中のボタンからも開ける形に直す
+- [X] T138 [US1] `ViewModels/Hosting/AnalysisViewModelBase.cs` と `AnalysisContext` を、データなしで作れるように直す（`Dataset` は null 可。`LoadDataset(Dataset)` でデータを入れ、列の既定を選び直し、計算に使った設定と結果とグラフを消す。データがないときの「解析」は誤りにする）。`AnalysisViewModel<,>` の派生に、データを入れたときの処理（直線精度の初期値など）を書ける仮想メソッドを足す
+- [X] T139 [US1] `ViewModels/Shell/MainViewModel.cs` を直す。`OpenAnalysis(moduleId)` は空のタブを作る。「CSV を開く」は選んでいるタブに読み込む（データがあれば `IConfirmService` で確かめる）。`DatasetListViewModel.cs` と `CloseDatasetCommand` はなくす（ADR-016）。タブが 1 つもないかどうか（最初の画面を出すか）を持つ。`Services.cs` に `IConfirmService`（はい／いいえ）を足す。T135 を通す
+- [X] T140 [US1] X-Y の軌跡を、データの一覧の下から解析のタブの中へ移す。`IAnalysisModule` に「X-Y の軌跡を出すか」を足し（サーボ応答精度は出さない、真円精度・直線精度は出す）、`AnalysisViewModelBase` が、データを読み込んでから最初に「解析」を押すまで X-Y の軌跡のグラフのモデル（`Preview`）を持つ。`DatasetPreviewViewModel.cs` はこれに使う形に直す。T136 を通す
+- [X] T141 [US1] `Analysis/ServoResponse` は変えずに、`ViewModels/Analyses/ServoResponse/ServoResponseViewModel.cs` に単位（`ControlCycleUnit`: ms、μs）を足す。計算には ms の値を渡し、グラフに出す設定は選んだ単位で書く。T137 を通す
+- [X] T142 [US1] 画面を直す。`App/MainWindow.xaml` から左のデータの一覧と X-Y の軌跡をなくし、タブが 1 つもないときに最初の画面（`App/Views/StartPage.xaml`。3 つの解析のボタン `StartPage.Open.<Id>`）を出す。各解析の画面に「CSV を開く」（`Analysis.OpenCsv`）を置き、データがないときは案内を出す。真円精度・直線精度の画面は、`Preview` があるあいだグラフの場所に X-Y の軌跡（`Analysis.Preview`）を出す。サーボ応答精度の画面に単位の選択（`Analysis.Settings.ControlCycleUnit`）を置く。`App/Services/AppDialogs.cs` に `IConfirmService` を実装する
+- [X] T143 [US1] Phase 3b で使う文字列（最初の画面、タブの中の「CSV を開く」、データがないときの案内、置き換えの確かめ、単位の名前、「制御周期 {0} μs」）を 2 つの resx に足す
+- [X] T144 [US1] `E2ETests/UserStory1Tests.cs` を新しい流れに直す（起動 → `StartPage.Open.Linearity` → `Analysis.OpenCsv` で `linsmpl1.csv` → `Analysis.Preview` が出る → `Analysis.Run` → 印の出入り）。サーボ応答精度で X-Y の軌跡が出ないことと、単位の選択があることも確かめる。`AppSessionExtensions.OpenCsv` を、タブの中のボタンからも開ける形に直す
 - [ ] T145 [US1] すべてのテスト（単体、E2E）を通し、V11 との一致（SC-001）が変わらないことを確かめる。人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 1 を確かめ直す（原則 I）
 
 **Checkpoint**: MVP を新しい流れで確かめ直した

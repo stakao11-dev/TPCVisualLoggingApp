@@ -16,7 +16,7 @@ using TpcVisualLogging.ViewModels.Hosting;
 namespace TpcVisualLogging.ViewModels.Shell
 {
     /// <summary>
-    /// 主の窓の ViewModel（ADR-008。左にデータの一覧、中央に解析のタブ）。
+    /// 主の窓の ViewModel（ADR-008、ADR-016）。解析を先に選んで空のタブを作り、そのタブに CSV を読み込む。
     /// データは <see cref="IDatasetSource"/> を通して作り、CSV の読み込みの型を直接使わない（原則 III）。
     /// 保存と開き直しは US5 で足す。
     /// </summary>
@@ -25,33 +25,28 @@ namespace TpcVisualLogging.ViewModels.Shell
         private readonly Func<DateTime>? _clock;
         private readonly IFileDialogService? _dialogs;
         private readonly IMessageService? _messages;
+        private readonly IConfirmService? _confirm;
         private readonly Func<string, IDatasetSource> _sourceFactory;
         private CancellationTokenSource? _importCts;
         private bool _isImporting;
         private double _importProgress;
         private string _importingFileName = string.Empty;
-        private DatasetPreviewViewModel? _preview;
 
         public MainViewModel(
             AnalysisModuleRegistry registry,
             IFileDialogService? dialogs = null,
             IMessageService? messages = null,
             Func<string, IDatasetSource>? sourceFactory = null,
-            Func<DateTime>? clock = null)
+            Func<DateTime>? clock = null,
+            IConfirmService? confirm = null)
         {
             Registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _dialogs = dialogs;
             _messages = messages;
+            _confirm = confirm;
             _sourceFactory = sourceFactory ?? (path => new CsvImporter(path));
             _clock = clock;
             AnalysisMenu = registry.Modules.Select(m => new AnalysisMenuItemViewModel(this, m)).ToList();
-            CloseDatasetCommand = new RelayCommand<Dataset>(d =>
-            {
-                if (d != null)
-                {
-                    CloseDataset(d);
-                }
-            });
             CloseTabCommand = new RelayCommand<AnalysisTabViewModel>(t =>
             {
                 if (t != null)
@@ -59,36 +54,28 @@ namespace TpcVisualLogging.ViewModels.Shell
                     Host.Close(t);
                 }
             });
-            OpenCsvCommand = new AsyncRelayCommand(OpenCsvFromDialogAsync);
+            OpenCsvCommand = new AsyncRelayCommand(OpenCsvFromDialogAsync, () => Host.SelectedTab != null);
             CancelImportCommand = new RelayCommand(() => _importCts?.Cancel());
-            Datasets.PropertyChanged += OnDatasetsPropertyChanged;
+            Host.PropertyChanged += OnHostPropertyChanged;
         }
 
         public AnalysisModuleRegistry Registry { get; }
 
-        public DatasetListViewModel Datasets { get; } = new DatasetListViewModel();
-
         public AnalysisHostViewModel Host { get; } = new AnalysisHostViewModel();
 
-        /// <summary>「解析」メニューの項目（モジュールの一覧から作る。原則 III）。</summary>
-        public IReadOnlyList<AnalysisMenuItemViewModel> AnalysisMenu { get; }
+        /// <summary>タブが 1 つもないか（最初の画面を出す。ADR-016）。</summary>
+        public bool HasNoTabs => Host.HasNoTabs;
 
-        public RelayCommand<Dataset> CloseDatasetCommand { get; }
+        /// <summary>「解析」メニューと最初の画面のボタンの項目（モジュールの一覧から作る。原則 III）。</summary>
+        public IReadOnlyList<AnalysisMenuItemViewModel> AnalysisMenu { get; }
 
         public RelayCommand<AnalysisTabViewModel> CloseTabCommand { get; }
 
-        /// <summary>「CSV を開く」（ファイルを選ぶ画面を出す）。</summary>
+        /// <summary>「CSV を開く」（ファイルを選ぶ画面を出し、選んでいるタブに読み込む）。タブがなければ使えない。</summary>
         public IAsyncRelayCommand OpenCsvCommand { get; }
 
         /// <summary>読み込みを取り消す。</summary>
         public RelayCommand CancelImportCommand { get; }
-
-        /// <summary>選んでいるデータの X-Y の軌跡と列の名前（FR-010）。</summary>
-        public DatasetPreviewViewModel? Preview
-        {
-            get => _preview;
-            private set => SetProperty(ref _preview, value);
-        }
 
         /// <summary>読み込み中か（進み具合を出し、取り消せる）。</summary>
         public bool IsImporting
@@ -107,7 +94,17 @@ namespace TpcVisualLogging.ViewModels.Shell
         /// <summary>読み込み中の文（「〜を読み込んでいます」）。</summary>
         public string ImportingText => Text.Format("Import_Reading", _importingFileName);
 
-        /// <summary>CSV を読み込んで一覧に加える。読み込めたら true（FR-001、FR-009）。</summary>
+        /// <summary>解析を選び、その解析の空のタブを作る（ADR-016、FR-011）。</summary>
+        public AnalysisTabViewModel OpenAnalysis(string moduleId)
+        {
+            var module = Registry.Find(moduleId) ?? throw new ArgumentException($"解析が見つからない: {moduleId}", nameof(moduleId));
+            return Host.Open(module, _clock);
+        }
+
+        /// <summary>
+        /// 選んでいるタブに CSV を読み込む。読み込めたら true（FR-001、FR-009、FR-012）。
+        /// タブにデータがあれば、置き換える前に確かめる。読み込めなかったときは、タブのデータは前のまま。
+        /// </summary>
         public async Task<bool> OpenCsvAsync(string path)
         {
             if (string.IsNullOrEmpty(path))
@@ -115,7 +112,20 @@ namespace TpcVisualLogging.ViewModels.Shell
                 throw new ArgumentException("ファイルを指定する。", nameof(path));
             }
 
+            var tab = Host.SelectedTab;
+            if (tab == null)
+            {
+                return false;
+            }
+
             string fileName = Path.GetFileName(path);
+            if (tab.ViewModel.HasData &&
+                _confirm != null &&
+                !_confirm.Confirm(Text.Get("Replace_Title"), Text.Format("Replace_Message", fileName)))
+            {
+                return false;
+            }
+
             _importCts?.Cancel();
             var cts = new CancellationTokenSource();
             _importCts = cts;
@@ -139,8 +149,7 @@ namespace TpcVisualLogging.ViewModels.Shell
                     return false;
                 }
 
-                Datasets.Add(result.Dataset!);
-                Datasets.Selected = result.Dataset;
+                tab.ViewModel.LoadDataset(result.Dataset!);
                 return true;
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
@@ -165,35 +174,16 @@ namespace TpcVisualLogging.ViewModels.Shell
             }
         }
 
-        /// <summary>選んでいるデータで、解析を開く（FR-012）。データを選んでいなければ null。</summary>
-        public AnalysisTabViewModel? OpenAnalysis(string moduleId)
-        {
-            var module = Registry.Find(moduleId) ?? throw new ArgumentException($"解析が見つからない: {moduleId}", nameof(moduleId));
-            var dataset = Datasets.Selected;
-            if (dataset == null)
-            {
-                return null;
-            }
-
-            return Host.Open(module, dataset, _clock);
-        }
-
-        /// <summary>データを一覧から閉じる。そのデータを使う解析のタブも閉じる（FR-011）。</summary>
-        public void CloseDataset(Dataset dataset)
-        {
-            foreach (var tab in Host.Tabs.Where(t => ReferenceEquals(t.ViewModel.Dataset, dataset)).ToList())
-            {
-                Host.Close(tab);
-            }
-
-            Datasets.Remove(dataset);
-        }
-
         private static string ImportErrorText(ImportError e) =>
             Text.Format("Import_Error_" + e.Kind, e.LineNumber, e.ColumnNumber ?? 0);
 
         private async Task OpenCsvFromDialogAsync()
         {
+            if (Host.SelectedTab == null)
+            {
+                return;
+            }
+
             string? path = _dialogs?.PickCsvToOpen();
             if (path != null)
             {
@@ -201,16 +191,20 @@ namespace TpcVisualLogging.ViewModels.Shell
             }
         }
 
-        private void OnDatasetsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        private void OnHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(DatasetListViewModel.Selected))
+            if (e.PropertyName == nameof(AnalysisHostViewModel.HasNoTabs))
             {
-                Preview = Datasets.Selected == null ? null : new DatasetPreviewViewModel(Datasets.Selected);
+                OnPropertyChanged(nameof(HasNoTabs));
+            }
+            else if (e.PropertyName == nameof(AnalysisHostViewModel.SelectedTab))
+            {
+                OpenCsvCommand.NotifyCanExecuteChanged();
             }
         }
     }
 
-    /// <summary>「解析」メニューの 1 項目。</summary>
+    /// <summary>「解析」メニューと最初の画面のボタンの 1 項目。</summary>
     public sealed class AnalysisMenuItemViewModel
     {
         public AnalysisMenuItemViewModel(MainViewModel owner, IAnalysisModule module)
@@ -223,8 +217,11 @@ namespace TpcVisualLogging.ViewModels.Shell
 
         public string Header => Strings.ResourceManager.GetString(Module.DisplayNameKey, CultureInfo.CurrentUICulture) ?? Module.DisplayNameKey;
 
-        /// <summary>AutomationId（contracts/ui-automation.md の Analysis.Open.&lt;解析の Id&gt;）。</summary>
+        /// <summary>メニューの AutomationId（contracts/ui-automation.md の Analysis.Open.&lt;解析の Id&gt;）。</summary>
         public string AutomationId => "Analysis.Open." + Module.Id;
+
+        /// <summary>最初の画面のボタンの AutomationId（StartPage.Open.&lt;解析の Id&gt;）。</summary>
+        public string StartAutomationId => "StartPage.Open." + Module.Id;
 
         public RelayCommand OpenCommand { get; }
     }

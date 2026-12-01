@@ -4,7 +4,10 @@
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
              xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting"
              xmlns:views="clr-namespace:TpcVisualLogging.App.Views">
-  <!-- サーボ応答精度（T061。FR-017〜FR-021）。右に「解析の設定」と「目盛」の帯（ADR-008） -->
+  <!--
+    サーボ応答精度（T061、T142。FR-017〜FR-021、ADR-016、ADR-017）。右に「データ」「解析の設定」「目盛」の帯（ADR-008）。
+    X-Y の軌跡は出さない（MVP の確認 #4）。
+  -->
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*" />
@@ -13,15 +16,34 @@
 
     <DockPanel Grid.Column="0" Margin="0,0,8,0">
       <views:ParityNotesPanel DockPanel.Dock="Bottom" />
-      <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main" />
+      <Grid>
+        <TextBlock Text="{x:Static loc:Strings.Analysis_NoData}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+                   Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
+        <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main"
+                        Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" />
+      </Grid>
     </DockPanel>
 
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="8,0,4,0">
+        <views:DataPanel />
+
         <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
         <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_ControlCycleMs}" />
-        <TextBox AutomationProperties.AutomationId="Analysis.Settings.ControlCycleMs"
-                 Text="{Binding ControlCycleText, UpdateSourceTrigger=PropertyChanged}" />
+        <DockPanel>
+          <!-- 単位（ms、μs。ADR-017）。中の値とグラフ・CSV は ms -->
+          <ComboBox DockPanel.Dock="Right" Width="70" Margin="4,0,0,0"
+                    AutomationProperties.AutomationId="Analysis.Settings.ControlCycleUnit"
+                    ItemsSource="{Binding ControlCycleUnits}" SelectedItem="{Binding ControlCycleUnit}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Converter={StaticResource UnitName}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBox AutomationProperties.AutomationId="Analysis.Settings.ControlCycleMs"
+                   Text="{Binding ControlCycleText, UpdateSourceTrigger=PropertyChanged}" />
+        </DockPanel>
         <views:AnalysisRunPanel />
 
         <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />

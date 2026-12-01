@@ -26,10 +26,17 @@ namespace TpcVisualLogging.E2ETests.Support
             invoke.Wait(TimeSpan.FromSeconds(2));
         }
 
-        /// <summary>「CSV を開く」で、ファイルを選ぶ画面にパスを入れて開く。</summary>
-        public static void OpenCsv(this AppSession session, string path)
+        /// <summary>
+        /// 解析のタブの中の「CSV を開く」（ADR-016）で、ファイルを選ぶ画面にパスを入れて開く。
+        /// <paramref name="buttonId"/> を変えると、「比べるデータを開く」なども同じ手順で使える。
+        /// </summary>
+        public static void OpenCsv(this AppSession session, string path, string buttonId = "Analysis.OpenCsv")
         {
-            session.ClickMenu("Menu.File", "Menu.File.OpenCsv");
+            var button = session.Find(buttonId) ?? throw new InvalidOperationException("ボタンがない: " + buttonId);
+
+            // 押した先でファイルを選ぶ画面が開くと Invoke が戻らないことがあるので、別のスレッドで押す
+            var invoke = System.Threading.Tasks.Task.Run(() => button.AsButton().Invoke());
+            invoke.Wait(TimeSpan.FromSeconds(2));
             var dialog = WaitFor(() => FindFileDialog(session), 20)
                 ?? throw new InvalidOperationException("ファイルを選ぶ画面が出なかった。");
 

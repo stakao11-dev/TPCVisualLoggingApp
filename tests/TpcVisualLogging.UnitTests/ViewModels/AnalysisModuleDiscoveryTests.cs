@@ -8,7 +8,7 @@ using TpcVisualLogging.ViewModels.Shell;
 namespace TpcVisualLogging.UnitTests.ViewModels
 {
     /// <summary>
-    /// 解析のモジュールを探して登録し、タブで開く（T030。原則 III、FR-012、FR-014）。
+    /// 解析のモジュールを探して登録し、タブで開く（T030。原則 III、FR-012、FR-014。ADR-016 で解析を先に選ぶ流れにした）。
     /// </summary>
     [TestFixture]
     public class AnalysisModuleDiscoveryTests
@@ -28,37 +28,38 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         [Test]
         public void Modules_AreOrdered()
         {
-            var registry = AnalysisModuleRegistry.Discover(typeof(FakeAnalysisModule).Assembly);
-
-            Assert.That(registry.Modules.Select(m => m.Order), Is.Ordered);
+            Assert.That(Registry().Modules.Select(m => m.Order), Is.Ordered);
         }
 
         [Test]
-        public void OpeningModule_AddsTabAndSelectsIt()
+        public void TestOnlyModule_AppearsInMenu()
         {
             var main = new MainViewModel(Registry());
-            var dataset = FakeData.Dataset();
-            main.Datasets.Add(dataset);
-            main.Datasets.Selected = main.Datasets.Items.Single();
 
-            var tab = main.OpenAnalysis(FakeAnalysisModule.ModuleId)!;
+            Assert.That(main.AnalysisMenu.Select(m => m.Module.Id), Does.Contain(FakeAnalysisModule.ModuleId));
+        }
+
+        [Test]
+        public void OpeningModule_AddsEmptyTabAndSelectsIt()
+        {
+            var main = new MainViewModel(Registry());
+
+            var tab = main.OpenAnalysis(FakeAnalysisModule.ModuleId);
 
             Assert.That(main.Host.Tabs, Is.EqualTo(new[] { tab }));
             Assert.That(main.Host.SelectedTab, Is.SameAs(tab));
             Assert.That(tab.ViewModel, Is.InstanceOf<FakeAnalysisViewModel>());
-            Assert.That(tab.ViewModel.Dataset, Is.SameAs(dataset));
+            Assert.That(tab.ViewModel.HasData, Is.False);
         }
 
         [Test]
         public async Task SwitchingTabs_KeepsSettingsAndScale()
         {
             var main = new MainViewModel(Registry());
-            main.Datasets.Add(FakeData.Dataset("a.csv"));
-            main.Datasets.Add(FakeData.Dataset("b.csv"));
-            main.Datasets.Selected = main.Datasets.Items[0];
-            var first = main.OpenAnalysis(FakeAnalysisModule.ModuleId)!;
-            main.Datasets.Selected = main.Datasets.Items[1];
-            var second = main.OpenAnalysis(FakeAnalysisModule.ModuleId)!;
+            var first = main.OpenAnalysis(FakeAnalysisModule.ModuleId);
+            first.ViewModel.LoadDataset(FakeData.Dataset("a.csv"));
+            var second = main.OpenAnalysis(FakeAnalysisModule.ModuleId);
+            second.ViewModel.LoadDataset(FakeData.Dataset("b.csv"));
 
             var vm = (FakeAnalysisViewModel)first.ViewModel;
             vm.Factor = 3;
@@ -80,52 +81,13 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         public void ClosingTab_RemovesIt()
         {
             var main = new MainViewModel(Registry());
-            main.Datasets.Add(FakeData.Dataset());
-            main.Datasets.Selected = main.Datasets.Items[0];
-            var tab = main.OpenAnalysis(FakeAnalysisModule.ModuleId)!;
+            var tab = main.OpenAnalysis(FakeAnalysisModule.ModuleId);
 
-            main.Host.Close(tab);
+            main.CloseTabCommand.Execute(tab);
 
             Assert.That(main.Host.Tabs, Is.Empty);
             Assert.That(main.Host.SelectedTab, Is.Null);
-        }
-
-        [Test]
-        public void ClosingDataset_ClosesItsTabs()
-        {
-            var main = new MainViewModel(Registry());
-            main.Datasets.Add(FakeData.Dataset("a.csv"));
-            main.Datasets.Add(FakeData.Dataset("b.csv"));
-            main.Datasets.Selected = main.Datasets.Items[0];
-            main.OpenAnalysis(FakeAnalysisModule.ModuleId);
-            main.Datasets.Selected = main.Datasets.Items[1];
-            var keep = main.OpenAnalysis(FakeAnalysisModule.ModuleId)!;
-
-            main.CloseDataset(main.Datasets.Items[0]);
-
-            Assert.That(main.Datasets.Items.Select(d => d.DisplayName), Is.EqualTo(new[] { "b.csv" }));
-            Assert.That(main.Host.Tabs, Is.EqualTo(new[] { keep }));
-        }
-
-        [Test]
-        public void SameFileName_GetsNumberedDisplayName()
-        {
-            var main = new MainViewModel(Registry());
-
-            main.Datasets.Add(FakeData.Dataset("same.csv"));
-            main.Datasets.Add(FakeData.Dataset("same.csv"));
-            main.Datasets.Add(FakeData.Dataset("same.csv"));
-
-            Assert.That(main.Datasets.Items.Select(d => d.DisplayName), Is.EqualTo(new[] { "same.csv", "same.csv (2)", "same.csv (3)" }));
-            Assert.That(main.Datasets.Items.Select(d => d.SourceFileName).Distinct(), Is.EqualTo(new[] { "same.csv" }), "元のファイル名は変えない");
-        }
-
-        [Test]
-        public void OpeningWithoutSelectedDataset_ReturnsNull()
-        {
-            var main = new MainViewModel(Registry());
-
-            Assert.That(main.OpenAnalysis(FakeAnalysisModule.ModuleId), Is.Null);
+            Assert.That(main.HasNoTabs, Is.True);
         }
     }
 }

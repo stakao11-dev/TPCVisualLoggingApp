@@ -65,65 +65,35 @@
       </DockPanel>
     </Border>
 
-    <Grid>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="240" MinWidth="160" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-
-      <!-- データの一覧（FR-011）と、選んだデータの X-Y の軌跡（FR-010） -->
-      <DockPanel Grid.Column="0" Margin="8">
-        <TextBlock DockPanel.Dock="Top" Text="{x:Static loc:Strings.DatasetList_Header}" FontWeight="SemiBold" Margin="0,0,0,4" />
-        <views:DatasetPreviewView DockPanel.Dock="Bottom" Height="340" DataContext="{Binding Preview}"
-                                  Visibility="{Binding Converter={StaticResource NotNullToVisibility}}" />
-        <ListBox AutomationProperties.AutomationId="DatasetList"
-                 ItemsSource="{Binding Datasets.Items}"
-                 SelectedItem="{Binding Datasets.Selected}">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <DockPanel>
-                <Button DockPanel.Dock="Right" Content="✕" Padding="4,0" Margin="4,0,0,0"
-                        ToolTip="{x:Static loc:Strings.DatasetList_Close}"
-                        AutomationProperties.Name="{x:Static loc:Strings.DatasetList_Close}"
-                        Command="{Binding DataContext.CloseDatasetCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                        CommandParameter="{Binding}" />
-                <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-              </DockPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
-
-      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" />
-
-      <!-- 解析のタブ（FR-012。違う解析を並べて出す機能は持たない） -->
-      <Grid Grid.Column="2" Margin="4,8,8,8">
-        <TextBlock Text="{x:Static loc:Strings.NoAnalysisOpen}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Foreground="Gray" Visibility="{Binding Host.Tabs.Count, Converter={StaticResource ZeroToVisible}}" />
-        <TabControl AutomationProperties.AutomationId="AnalysisTabs"
-                    ItemsSource="{Binding Host.Tabs}"
-                    SelectedItem="{Binding Host.SelectedTab}">
-          <TabControl.ItemTemplate>
-            <DataTemplate>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Header}" VerticalAlignment="Center" />
-                <Button Content="✕" Padding="4,0" Margin="6,0,0,0"
-                        ToolTip="{x:Static loc:Strings.Tab_Close}"
-                        AutomationProperties.Name="{x:Static loc:Strings.Tab_Close}"
-                        Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
-                        CommandParameter="{Binding}" />
-              </StackPanel>
-            </DataTemplate>
-          </TabControl.ItemTemplate>
-          <TabControl.ContentTemplate>
-            <DataTemplate>
-              <!-- 解析の ViewModel の型から、[AnalysisView] の画面が選ばれる（Bootstrapper） -->
-              <ContentControl Content="{Binding ViewModel}" />
-            </DataTemplate>
-          </TabControl.ContentTemplate>
-        </TabControl>
-      </Grid>
+    <!--
+      解析を先に選び、そのタブにデータを読み込む（ADR-016）。左のデータの一覧はない。
+      タブが 1 つもないときは最初の画面（3 つの解析のボタン）を出す。
+    -->
+    <Grid Margin="8">
+      <views:StartPage Visibility="{Binding HasNoTabs, Converter={StaticResource BoolToVisibility}}" />
+      <TabControl AutomationProperties.AutomationId="AnalysisTabs"
+                  ItemsSource="{Binding Host.Tabs}"
+                  SelectedItem="{Binding Host.SelectedTab}"
+                  Visibility="{Binding HasNoTabs, Converter={StaticResource InverseBoolToVisibility}}">
+        <TabControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding Header}" VerticalAlignment="Center" />
+              <Button Content="✕" Padding="4,0" Margin="6,0,0,0"
+                      ToolTip="{x:Static loc:Strings.Tab_Close}"
+                      AutomationProperties.Name="{x:Static loc:Strings.Tab_Close}"
+                      Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                      CommandParameter="{Binding}" />
+            </StackPanel>
+          </DataTemplate>
+        </TabControl.ItemTemplate>
+        <TabControl.ContentTemplate>
+          <DataTemplate>
+            <!-- 解析の ViewModel の型から、[AnalysisView] の画面が選ばれる（Bootstrapper） -->
+            <ContentControl Content="{Binding ViewModel}" />
+          </DataTemplate>
+        </TabControl.ContentTemplate>
+      </TabControl>
     </Grid>
   </DockPanel>
 </ui:FluentWindow>

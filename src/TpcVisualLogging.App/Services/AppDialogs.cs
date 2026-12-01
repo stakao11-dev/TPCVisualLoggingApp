@@ -8,8 +8,11 @@ using TpcVisualLogging.ViewModels.Shell;
 namespace TpcVisualLogging.App.Services
 {
     /// <summary>ファイルを選ぶ画面と知らせの画面（ViewModel からはインターフェイスで呼ぶ）。</summary>
-    public sealed class AppDialogs : IFileDialogService, IMessageService
+    public sealed class AppDialogs : IFileDialogService, IMessageService, IConfirmService
     {
+        public bool Confirm(string title, string message) =>
+            MessageBox.Show(Application.Current?.MainWindow!, message, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
         public string? PickCsvToOpen()
         {
             var dialog = new OpenFileDialog

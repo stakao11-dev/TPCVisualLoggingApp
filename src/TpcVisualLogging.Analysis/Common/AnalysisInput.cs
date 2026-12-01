@@ -73,5 +73,8 @@ namespace TpcVisualLogging.Analysis.Common
 
         /// <summary>解析に使う列が選ばれていない。</summary>
         ColumnsNotSelected,
+
+        /// <summary>まだデータを読み込んでいない（ADR-016）。</summary>
+        NoData,
     }
 }

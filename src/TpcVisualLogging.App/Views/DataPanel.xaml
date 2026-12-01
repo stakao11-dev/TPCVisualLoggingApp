@@ -1,0 +1,25 @@
+<UserControl x:Class="TpcVisualLogging.App.Views.DataPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
+  <!--
+    解析のタブのデータ（ADR-016）。「CSV を開く」と、読み込んだファイル名と列の名前（説明行はそのまま。FR-002、FR-046）。
+    DataContext は AnalysisViewModelBase。「CSV を開く」は主の窓の OpenCsvCommand（選んでいるタブ＝このタブに読み込む）
+  -->
+  <StackPanel>
+    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.DatasetList_Header}" />
+    <Button AutomationProperties.AutomationId="Analysis.OpenCsv" Content="{x:Static loc:Strings.Analysis_OpenCsv}"
+            Command="{Binding DataContext.OpenCsvCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+            HorizontalAlignment="Stretch" Padding="8,4" />
+    <TextBlock AutomationProperties.AutomationId="Analysis.DataFileName" Text="{Binding Dataset.SourceFileName}"
+               FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"
+               Visibility="{Binding HasData, Converter={StaticResource BoolToVisibility}}" />
+    <ItemsControl ItemsSource="{Binding ColumnNames}" Margin="0,2,0,0">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding}" Foreground="Gray" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

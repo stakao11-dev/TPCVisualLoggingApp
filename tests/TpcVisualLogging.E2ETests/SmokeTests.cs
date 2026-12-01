@@ -22,8 +22,7 @@ namespace TpcVisualLogging.E2ETests
 
             Assert.That(session.MainWindow.AutomationId, Is.EqualTo("MainWindow"));
             Assert.That(session.Find("MockOnlyBanner"), Is.Not.Null, "モックで動いていることを画面に常に出す（原則 I）");
-            Assert.That(session.Find("DatasetList"), Is.Not.Null);
-            Assert.That(session.Find("AnalysisTabs"), Is.Not.Null);
+            Assert.That(session.Find("StartPage"), Is.Not.Null, "タブが 1 つもないときは最初の画面を出す（ADR-016）");
         }
 
         [Test]

@@ -1,19 +1,20 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using TpcVisualLogging.Data;
 using TpcVisualLogging.Localization;
 
 namespace TpcVisualLogging.ViewModels.Hosting
 {
-    /// <summary>開いている解析のタブ 1 つ。</summary>
+    /// <summary>開いている解析のタブ 1 つ。データはタブのもの（ADR-016）。</summary>
     public sealed class AnalysisTabViewModel : ObservableObject
     {
         public AnalysisTabViewModel(IAnalysisModule module, AnalysisViewModelBase viewModel)
         {
             Module = module ?? throw new ArgumentNullException(nameof(module));
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
 
         public Guid Id { get; } = Guid.NewGuid();
@@ -23,19 +24,37 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>解析の ViewModel。タブを切り替えても作り直さない（FR-014）。</summary>
         public AnalysisViewModelBase ViewModel { get; }
 
-        /// <summary>タブの見出し（解析の名前とデータの名前）。</summary>
-        public string Header =>
-            (Strings.ResourceManager.GetString(Module.DisplayNameKey, CultureInfo.CurrentUICulture) ?? Module.DisplayNameKey) +
-            " - " + ViewModel.Dataset.DisplayName;
+        /// <summary>タブの見出し（解析の名前と、読み込んだデータのファイル名。ADR-016）。</summary>
+        public string Header
+        {
+            get
+            {
+                string name = Strings.ResourceManager.GetString(Module.DisplayNameKey, CultureInfo.CurrentUICulture) ?? Module.DisplayNameKey;
+                return ViewModel.Dataset == null ? name : name + " - " + ViewModel.Dataset.SourceFileName;
+            }
+        }
+
+        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(AnalysisViewModelBase.Dataset))
+            {
+                OnPropertyChanged(nameof(Header));
+            }
+        }
     }
 
     /// <summary>
-    /// 解析のタブ（ADR-008 の案 E。中央に 1 つの解析を広く出し、タブで切り替える。FR-012）。
+    /// 解析のタブ（ADR-008 の案 E、ADR-016。中央に 1 つの解析を広く出し、タブで切り替える。FR-011、FR-012）。
     /// 違う解析を並べて出す機能は持たない。
     /// </summary>
     public sealed class AnalysisHostViewModel : ObservableObject
     {
         private AnalysisTabViewModel? _selectedTab;
+
+        public AnalysisHostViewModel()
+        {
+            Tabs.CollectionChanged += (_, __) => OnPropertyChanged(nameof(HasNoTabs));
+        }
 
         public ObservableCollection<AnalysisTabViewModel> Tabs { get; } = new ObservableCollection<AnalysisTabViewModel>();
 
@@ -45,10 +64,13 @@ namespace TpcVisualLogging.ViewModels.Hosting
             set => SetProperty(ref _selectedTab, value);
         }
 
-        /// <summary>データに対して解析を開き、そのタブを選ぶ。</summary>
-        public AnalysisTabViewModel Open(IAnalysisModule module, Dataset dataset, Func<DateTime>? clock = null)
+        /// <summary>タブが 1 つもないか（最初の画面を出す。ADR-016）。</summary>
+        public bool HasNoTabs => Tabs.Count == 0;
+
+        /// <summary>解析の空のタブを作り、そのタブを選ぶ（データはあとでタブに読み込む。ADR-016）。</summary>
+        public AnalysisTabViewModel Open(IAnalysisModule module, Func<DateTime>? clock = null)
         {
-            var vm = module.CreateViewModel(new AnalysisContext(dataset, clock));
+            var vm = module.CreateViewModel(new AnalysisContext(null, clock));
             var tab = new AnalysisTabViewModel(module, vm);
             Tabs.Add(tab);
             SelectedTab = tab;
