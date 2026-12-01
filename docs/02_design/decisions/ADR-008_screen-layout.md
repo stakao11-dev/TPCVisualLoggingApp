@@ -4,7 +4,7 @@
 - **決定日**: 2026-11-30
 - **関係者**: Shunsuke
 - **検討メモ**: [2026-11-30_ui-layout.md](../discussions/2026-11-30_ui-layout.md)「使い方の確認」「画面の並べ方」「目盛の調整」「直線精度の 2 つのグラフ」
-- **反映先の仕様**: 未反映（spec 001 に反映する予定）
+- **反映先の仕様**: [specs/001-csv-analysis/spec.md](../../../specs/001-csv-analysis/spec.md)
 - **置き換えた ADR / 置き換えられた ADR**: なし（[ADR-001](ADR-001_phase1-scope.md) の「画面の構成は `/speckit-plan` で決める」のうち、画面の並べ方をここで決める）
 
 ## 背景

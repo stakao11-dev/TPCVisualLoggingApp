@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "spec 001 の草案を作って"。根拠は [ADR-001](../../docs/02_design/decisions/ADR-001_phase1-scope.md)（第 1 段階の範囲と spec の分け方）、[ADR-006](../../docs/02_design/decisions/ADR-006_no-point-limit.md)（点数の上限をなくす）、[ADR-008](../../docs/02_design/decisions/ADR-008_screen-layout.md)（画面の並べ方）、[ADR-010](../../docs/02_design/decisions/ADR-010_multicolumn-csv-import.md)（多列の CSV の読み込み）、[ADR-011](../../docs/02_design/decisions/ADR-011_spec001-tpcexcel-parity.md)（TPC-Excel から引き継ぐ範囲、状態の保存、結果の CSV 出力）、[ADR-012](../../docs/02_design/decisions/ADR-012_ui-language.md)（画面の言語）。
 

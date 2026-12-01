@@ -4,7 +4,7 @@
 - **決定日**: 2026-11-19
 - **関係者**: Shunsuke
 - **検討メモ**: [2026-11-19_phase1-scope.md](../discussions/2026-11-19_phase1-scope.md)
-- **反映先の仕様**: 未反映（spec 001〜003 に反映する予定）
+- **反映先の仕様**: [specs/001-csv-analysis/spec.md](../../../specs/001-csv-analysis/spec.md)（spec 001）。spec 002、003 は未反映
 - **置き換えた ADR / 置き換えられた ADR**: なし
 
 ## 背景

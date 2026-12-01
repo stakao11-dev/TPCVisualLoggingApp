@@ -4,7 +4,7 @@
 - **決定日**: 2026-11-30
 - **関係者**: Shunsuke
 - **検討メモ**: [2026-11-30_tpcexcel-features.md](../discussions/2026-11-30_tpcexcel-features.md)
-- **反映先の仕様**: [specs/001-csv-analysis/spec.md](../../../specs/001-csv-analysis/spec.md)（2026-12-01 時点は Draft）
+- **反映先の仕様**: [specs/001-csv-analysis/spec.md](../../../specs/001-csv-analysis/spec.md)
 - **置き換えた ADR / 置き換えられた ADR**: なし（[ADR-001](ADR-001_phase1-scope.md) の spec 001 の中身を変える。「グラフを印刷・画像保存できる」を外し、解析の状態の保存と、解析の結果の CSV 出力を加える）
 
 ## 背景
