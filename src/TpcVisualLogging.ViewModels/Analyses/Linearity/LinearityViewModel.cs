@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using TpcVisualLogging.Analysis.Common;
 using TpcVisualLogging.Analysis.Linearity;
@@ -173,9 +174,13 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
         private static string JoinLines(string a, string b) =>
             string.IsNullOrEmpty(a) ? b : string.IsNullOrEmpty(b) ? a : a + "\n" + b;
 
-        private void SetInput(ref string field, string? value)
+        /// <summary>
+        /// 入力欄の値を変える。変わった項目の名前は、呼び出したプロパティの名前で画面に知らせる
+        /// （名前を渡さないと "SetInput" で知らせてしまい、画面ができたあとに入れた初期値が出ない。MVP の確認 #9）。
+        /// </summary>
+        private void SetInput(ref string field, string? value, [CallerMemberName] string? propertyName = null)
         {
-            if (SetProperty(ref field, value ?? string.Empty))
+            if (SetProperty(ref field, value ?? string.Empty, propertyName))
             {
                 if (!_filling)
                 {

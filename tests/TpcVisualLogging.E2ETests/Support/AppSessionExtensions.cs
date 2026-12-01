@@ -83,6 +83,13 @@ namespace TpcVisualLogging.E2ETests.Support
             box.AsTextBox().Text = text;
         }
 
+        /// <summary>入力欄の文字を読む。</summary>
+        public static string GetText(this AppSession session, string automationId)
+        {
+            var box = session.Find(automationId) ?? throw new InvalidOperationException("入力欄がない: " + automationId);
+            return box.AsTextBox().Text;
+        }
+
         /// <summary>ボタンを押す。</summary>
         public static void Click(this AppSession session, string automationId)
         {

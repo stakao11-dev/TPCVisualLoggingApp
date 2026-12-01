@@ -41,6 +41,9 @@ namespace TpcVisualLogging.E2ETests
             Assert.That(fileName!.Name, Is.EqualTo("linsmpl1.csv"), "タブに読み込んだファイル名が出る");
             Assert.That(session.Find("Analysis.Preview"), Is.Not.Null, "直線精度では、最初に「解析」を押すまで X-Y の軌跡を出す（FR-010）");
             Assert.That(session.Find("Analysis.InitialGuessNote"), Is.Not.Null, "初期値が目安であることが分かる（FR-029）");
+            Assert.That(session.GetText("Analysis.Settings.StartX"), Is.EqualTo("1"), "読み込んだら初期値が入力欄に出る（FR-029。MVP の確認 #9）");
+            Assert.That(session.GetText("Analysis.Settings.EndY"), Is.EqualTo("400000"));
+            Assert.That(session.GetText("Analysis.Settings.RangeEnd"), Is.EqualTo("1743"));
 
             session.Click("Analysis.Run");
             Assert.That(session.Find("Analysis.Chart.Locus"), Is.Not.Null);

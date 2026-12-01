@@ -121,6 +121,51 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         }
 
         [Test]
+        public async Task OpenCsv_NotifiesInitialGuessToView()
+        {
+            // 空のタブの画面は、データを読み込む前にできている。初期値は値が変わった知らせで画面に出る（MVP の確認 #9）
+            var main = CreateMain();
+            var tab = main.OpenAnalysis(LinearityModule.ModuleId);
+            var changed = new List<string?>();
+            tab.ViewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            await main.OpenCsvAsync(Sample("linsmpl1.csv"));
+
+            Assert.That(changed, Is.SupersetOf(new[]
+            {
+                nameof(LinearityViewModel.StartXText), nameof(LinearityViewModel.StartYText),
+                nameof(LinearityViewModel.EndXText), nameof(LinearityViewModel.EndYText),
+                nameof(LinearityViewModel.RangeStartText), nameof(LinearityViewModel.RangeEndText),
+                nameof(LinearityViewModel.IsInitialGuess),
+            }));
+        }
+
+        /// <summary>3 つの解析の入力欄（名前が Text で終わる、書き込める string のプロパティ）は、変えるとその名前で画面に知らせる。</summary>
+        [TestCase(ServoResponseModule.ModuleId)]
+        [TestCase(CircularityModule.ModuleId)]
+        [TestCase(LinearityModule.ModuleId)]
+        public void InputFields_NotifyWithTheirOwnName(string moduleId)
+        {
+            var main = CreateMain();
+            var vm = main.OpenAnalysis(moduleId).ViewModel;
+            var inputs = vm.GetType().GetProperties()
+                .Where(p => p.PropertyType == typeof(string) && p.Name.EndsWith("Text", StringComparison.Ordinal) && p.CanWrite && p.SetMethod!.IsPublic)
+                .ToList();
+            Assert.That(inputs, Is.Not.Empty);
+
+            foreach (var input in inputs)
+            {
+                var changed = new List<string?>();
+                void Handler(object? s, System.ComponentModel.PropertyChangedEventArgs e) => changed.Add(e.PropertyName);
+                vm.PropertyChanged += Handler;
+                input.SetValue(vm, "12345");
+                vm.PropertyChanged -= Handler;
+
+                Assert.That(changed, Does.Contain(input.Name), input.Name + " を変えたら、その名前で知らせる");
+            }
+        }
+
+        [Test]
         public async Task OpenCsv_IntoTabWithData_KeepsInputSettingsOfOtherAnalyses()
         {
             var main = CreateMain(new FakeConfirm { Answer = true });
