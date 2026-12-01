@@ -38,6 +38,14 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Analysis.SettingsChangedIndicator` | 入力欄がグラフの設定と違うことの印 |
 | `Analysis.Settings.<設定の名前>` | 入力欄（例: `Analysis.Settings.Radius`） |
 | `Analysis.Columns.<列の名前>` | 解析に使う列の選択（例: `Analysis.Columns.X`） |
+| `Analysis.Columns.NeedsSelection` | 「解析に使う列を選んでください」の表示（選んでいない枠があるとき。FR-015） |
+| `Analysis.Columns.<列の名前>.NeedsReview` | 列の役割を直した結果、役割から選ぶ列と違うようになった枠の知らせ（選んである列は変えない） |
+| `Data.ColumnRoles.Open` / `Data.ColumnRoles.Summary` | 列の役割の画面を開くボタン／列の役割の短いまとめ（例: 「9 列」） |
+| `ColumnRolesDialog` | 列の役割の画面（別の画面。1 列 1 行の表。FR-006） |
+| `ColumnRolesDialog.Usage` | この解析が使う列の役割の説明 |
+| `Data.Columns.<列の番号>.Item` / `.Task` / `.Axis` | 列の役割の画面の、項目・タスク・軸（列の番号は 0 始まり。例: `Data.Columns.2.Item`） |
+| `Data.Columns.<列の番号>.UsedAs` | 列の役割の画面の、解析に使っている枠の印（例: 「X に使用」） |
+| `ColumnRolesDialog.OK` / `ColumnRolesDialog.Cancel` | 直した役割を反映する／何も変えずに閉じる |
 | `Analysis.Chart.<グラフの名前>` | グラフ（例: `Analysis.Chart.Main`、`Analysis.Chart.Locus`、`Analysis.Chart.L`） |
 | `Analysis.AppliedSettings` | グラフに出す、計算に使った設定（FR-016a） |
 | `Analysis.ParityNote` | TPC-Excel との違いの注記 |

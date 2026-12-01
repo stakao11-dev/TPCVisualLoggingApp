@@ -11,6 +11,7 @@ using TpcVisualLogging.Data;
 using TpcVisualLogging.Localization;
 using TpcVisualLogging.ViewModels.Charts;
 using TpcVisualLogging.ViewModels.Scales;
+using TpcVisualLogging.ViewModels.Shell;
 
 namespace TpcVisualLogging.ViewModels.Hosting
 {
@@ -33,6 +34,8 @@ namespace TpcVisualLogging.ViewModels.Hosting
         private Dataset? _dataset;
         private ChartModel? _preview;
         private int?[] _selectedColumns;
+        private IReadOnlyList<ColumnOption> _columnOptions = Array.Empty<ColumnOption>();
+        private string _columnRolesSummary = string.Empty;
 
         protected AnalysisViewModelBase(AnalysisContext context, string moduleId, ColumnRequirement columns)
         {
@@ -40,6 +43,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
             ModuleId = moduleId;
             ColumnRequirement = columns ?? throw new ArgumentNullException(nameof(columns));
             _selectedColumns = new int?[columns.Slots.Count];
+            ColumnSlots = columns.Slots.Select((name, i) => new ColumnSlotViewModel(this, i, name)).ToList();
             _scale = new ScaleState();
             _scale.Changed += OnScaleChanged;
             RunCommand = new AsyncRelayCommand(RunAsync, AsyncRelayCommandOptions.AllowConcurrentExecutions);
@@ -80,6 +84,49 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
         /// <summary>枠ごとに選んだ列の番号（0 始まり）。選んでいなければ null。</summary>
         public IReadOnlyList<int?> SelectedColumns => _selectedColumns;
+
+        /// <summary>解析に使う列の枠ごとの選択（画面の Analysis.Columns.&lt;枠の名前&gt;。FR-015）。</summary>
+        public IReadOnlyList<ColumnSlotViewModel> ColumnSlots { get; }
+
+        /// <summary>解析に使える列（10 進の列）の選択肢。</summary>
+        public IReadOnlyList<ColumnOption> ColumnOptions
+        {
+            get => _columnOptions;
+            private set => SetProperty(ref _columnOptions, value);
+        }
+
+        /// <summary>列の役割の短いまとめ（例: 「9 列」「3 列。不明な項目 1」。帯の「列の役割…」の横に出す。MVP の確認 #13）。</summary>
+        public string ColumnRolesSummary
+        {
+            get => _columnRolesSummary;
+            private set => SetProperty(ref _columnRolesSummary, value);
+        }
+
+        /// <summary>
+        /// 列の役割の画面（別の画面。FR-006、MVP の確認 #12〜#14）を作る。直した役割は「OK」のときだけ反映する。データがなければ null。
+        /// </summary>
+        public ColumnRolesViewModel? CreateColumnRolesEditor()
+        {
+            if (_dataset == null)
+            {
+                return null;
+            }
+
+            var usedAs = new Dictionary<int, string>();
+            for (int i = 0; i < _selectedColumns.Length; i++)
+            {
+                if (_selectedColumns[i] is int column && !usedAs.ContainsKey(column))
+                {
+                    usedAs[column] = ColumnRequirement.Slots[i];
+                }
+            }
+
+            string usage = ColumnRequirement.UsageKey == null ? string.Empty : Text.Get(ColumnRequirement.UsageKey);
+            return new ColumnRolesViewModel(_dataset, usedAs, usage, ApplyColumnRoles);
+        }
+
+        /// <summary>データはあるが、解析に使う列を選んでいない枠がある（「列を選んでください」の状態。FR-015）。</summary>
+        public bool NeedsColumnSelection => _dataset != null && _selectedColumns.Any(c => !c.HasValue);
 
         /// <summary>今のグラフの計算に使った列。</summary>
         public IReadOnlyList<int?>? AppliedColumns { get; protected set; }
@@ -229,6 +276,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
             _selectedColumns[slot] = columnIndex;
             OnPropertyChanged(nameof(SelectedColumns));
+            OnColumnSelectionChanged();
             OnInputChanged();
             if (!HasApplied)
             {
@@ -332,9 +380,79 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
             _selectedColumns = selected;
             Dataset = dataset;
+            ColumnOptions = BuildColumnOptions(dataset);
+            ColumnRolesSummary = BuildColumnRolesSummary(dataset);
+            foreach (var slot in ColumnSlots)
+            {
+                slot.NeedsReview = false;
+            }
             OnPropertyChanged(nameof(SelectedColumns));
+            OnColumnSelectionChanged();
             OnDatasetLoaded(dataset);
             Preview = BuildPreview();
+        }
+
+        private static IReadOnlyList<ColumnOption> BuildColumnOptions(Dataset dataset) =>
+            dataset.Columns.Where(c => c.ValueKind == ValueKind.Decimal).Select(c => new ColumnOption(c)).ToList();
+
+        private void OnColumnSelectionChanged()
+        {
+            foreach (var slot in ColumnSlots)
+            {
+                slot.Refresh();
+            }
+
+            OnPropertyChanged(nameof(NeedsColumnSelection));
+        }
+
+        private static string BuildColumnRolesSummary(Dataset dataset)
+        {
+            int unknown = dataset.Columns.Count(c => c.Role.Item == ItemKind.Unknown);
+            return unknown == 0
+                ? Text.Format("ColumnRoles_Summary", dataset.Columns.Count)
+                : Text.Format("ColumnRoles_SummaryUnknown", dataset.Columns.Count, unknown);
+        }
+
+        /// <summary>
+        /// 列の役割の画面の「OK」（FR-006）。役割を直し、利用者が直した印を付ける。
+        /// 選んである列は変えない（MVP の確認 #11）。選択肢は同じ一覧のまま名前だけを変える。
+        /// 役割から選ぶ列が今の列と違うようになった枠には、確かめてほしい印を付ける。まだ選んでいない枠は、直した役割で選ぶ。
+        /// </summary>
+        private void ApplyColumnRoles(IReadOnlyList<(int Index, ColumnRole Role)> changes)
+        {
+            if (_dataset == null || changes.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var (index, role) in changes)
+            {
+                _dataset.Columns[index].SetRole(role, byUser: true);
+            }
+
+            foreach (var option in _columnOptions)
+            {
+                option.RefreshLabel();
+            }
+
+            ColumnRolesSummary = BuildColumnRolesSummary(_dataset);
+            var defaults = ColumnRequirement.SelectDefault(_dataset);
+            for (int i = 0; i < _selectedColumns.Length && i < defaults.Count; i++)
+            {
+                if (!_selectedColumns[i].HasValue)
+                {
+                    if (defaults[i].HasValue && !_selectedColumns.Contains(defaults[i]))
+                    {
+                        SetColumn(i, defaults[i]);
+                    }
+                }
+                else if (defaults[i] != _selectedColumns[i])
+                {
+                    ColumnSlots[i].NeedsReview = true;
+                }
+            }
+
+            OnColumnSelectionChanged();
         }
 
         /// <summary>選んだ 2 つの列の X-Y の軌跡（ShowsLocusPreview の解析だけ）。</summary>
