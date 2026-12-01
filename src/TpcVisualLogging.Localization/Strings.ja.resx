@@ -15,4 +15,31 @@
   <data name="AppTitle" xml:space="preserve">
     <value>TPC Visual Logging</value>
   </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>ファイル</value>
+  </data>
+  <data name="Menu_Analysis" xml:space="preserve">
+    <value>解析</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>ヘルプ</value>
+  </data>
+  <data name="DatasetList_Header" xml:space="preserve">
+    <value>データ</value>
+  </data>
+  <data name="DatasetList_Close" xml:space="preserve">
+    <value>データを閉じる</value>
+  </data>
+  <data name="Tab_Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="MockOnlyBanner" xml:space="preserve">
+    <value>モックで動いています。このビルドはコントローラと通信しません。</value>
+  </data>
+  <data name="NoAnalysisOpen" xml:space="preserve">
+    <value>左の一覧でデータを選び、「解析」メニューから解析を開いてください。</value>
+  </data>
 </root>

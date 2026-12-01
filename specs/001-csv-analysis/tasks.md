@@ -99,28 +99,28 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### 画面の骨組み（ViewModel）
 
-- [ ] T025 [P] `ViewModels/Charts/ChartModel.cs` などのグラフのモデルを作る（data-model §4: `Title`、`AppliedSettingsText`、`ScaleText`、`Series[]`（名前、X・Y の配列、描き方、点の大きさ、色の番号、等間隔か）、`Axes`（名前、範囲、縦横同じ縮尺か、目盛の数値を出すか）、`Notes[]`）。グラフの部品に依存しない（research R14）
-- [ ] T026 [P] `ViewModels/Scales/ScaleState.cs` を作る。軸の名前ごとに (Min, Max) か「自動」、真円精度の `DeviationScale`。範囲を変える API と変更の通知を持つ（マウスと数値の入力、保存は US4 で足す）
-- [ ] T027 `ViewModels/Hosting/IAnalysisModule.cs`、`ViewModels/Hosting/AnalysisContext.cs`、`ViewModels/Hosting/ColumnRequirement.cs` を作る（[contracts/analysis-module.md](contracts/analysis-module.md) の ViewModel の層。`SaveSettings` / `LoadSettings` は US5 で使う）
-- [ ] T028 `UnitTests/ViewModels/AnalysisViewModelBaseTests.cs` を書く。テストの中だけの試しの解析で、data-model §3「状態の移り変わり」（未計算 → 「解析」 → 計算済み・同じ → 入力欄を変える → 違う（印が付き、グラフは前のまま）→ 「解析」 → 同じ、元の値に戻すと同じ）、検査を通らない入力で「解析」を押すと計算せずに誤りを出すこと、計算中にもう一度「解析」を押すと前の計算を取り消すこと、`LastAnalyzedAt` が最後に計算した日時になること
-- [ ] T029 `ViewModels/Hosting/AnalysisViewModelBase.cs` を作り、T028 を通す。入力欄の設定と計算に使った設定（`InputSettings`、`AppliedSettings`）、「解析」のコマンド（別のスレッドで計算し、進み具合と取り消し）、入力欄が違うことの印、グラフのモデル、`ScaleState`、`ParityNotes` を持つ
-- [ ] T030 `UnitTests/ViewModels/AnalysisModuleDiscoveryTests.cs` を書く。テストの中だけの試しの `IAnalysisModule` を足すと、モジュールの一覧（メニュー）に出て、既存のクラスを書き換えずに開けること（原則 III）。2 つのタブを開き、一方の入力欄・計算に使った設定・目盛を変えてから別のタブに切り替えて戻っても、同じ値で表示されること（FR-014）
-- [ ] T031 `ViewModels/Hosting/AnalysisModuleRegistry.cs`（アセンブリの中の `IAnalysisModule` を探して登録し、`Order` で並べる）と `ViewModels/Hosting/AnalysisHostViewModel.cs`（解析のタブの一覧、選んでいるタブ、タブを開く・閉じる。タブを切り替えても ViewModel を作り直さず、設定を保つ。FR-014）を作り、T030 を通す
-- [ ] T032 `ViewModels/Shell/MainViewModel.cs` と `ViewModels/Shell/DatasetListViewModel.cs` を作る。データの一覧（ファイル名で示す。同じ名前があれば ` (2)` などを添える）、データを閉じる、選んだデータで解析を開く（FR-011、FR-012）
+- [X] T025 [P] `ViewModels/Charts/ChartModel.cs` などのグラフのモデルを作る（data-model §4: `Title`、`AppliedSettingsText`、`ScaleText`、`Series[]`（名前、X・Y の配列、描き方、点の大きさ、色の番号、等間隔か）、`Axes`（名前、範囲、縦横同じ縮尺か、目盛の数値を出すか）、`Notes[]`）。グラフの部品に依存しない（research R14）
+- [X] T026 [P] `ViewModels/Scales/ScaleState.cs` を作る。軸の名前ごとに (Min, Max) か「自動」、真円精度の `DeviationScale`。範囲を変える API と変更の通知を持つ（マウスと数値の入力、保存は US4 で足す）
+- [X] T027 `ViewModels/Hosting/IAnalysisModule.cs`、`ViewModels/Hosting/AnalysisContext.cs`、`ViewModels/Hosting/ColumnRequirement.cs` を作る（[contracts/analysis-module.md](contracts/analysis-module.md) の ViewModel の層。`SaveSettings` / `LoadSettings` は US5 で使う）
+- [X] T028 `UnitTests/ViewModels/AnalysisViewModelBaseTests.cs` を書く。テストの中だけの試しの解析で、data-model §3「状態の移り変わり」（未計算 → 「解析」 → 計算済み・同じ → 入力欄を変える → 違う（印が付き、グラフは前のまま）→ 「解析」 → 同じ、元の値に戻すと同じ）、検査を通らない入力で「解析」を押すと計算せずに誤りを出すこと、計算中にもう一度「解析」を押すと前の計算を取り消すこと、`LastAnalyzedAt` が最後に計算した日時になること
+- [X] T029 `ViewModels/Hosting/AnalysisViewModelBase.cs` を作り、T028 を通す。入力欄の設定と計算に使った設定（`InputSettings`、`AppliedSettings`）、「解析」のコマンド（別のスレッドで計算し、進み具合と取り消し）、入力欄が違うことの印、グラフのモデル、`ScaleState`、`ParityNotes` を持つ
+- [X] T030 `UnitTests/ViewModels/AnalysisModuleDiscoveryTests.cs` を書く。テストの中だけの試しの `IAnalysisModule` を足すと、モジュールの一覧（メニュー）に出て、既存のクラスを書き換えずに開けること（原則 III）。2 つのタブを開き、一方の入力欄・計算に使った設定・目盛を変えてから別のタブに切り替えて戻っても、同じ値で表示されること（FR-014）
+- [X] T031 `ViewModels/Hosting/AnalysisModuleRegistry.cs`（アセンブリの中の `IAnalysisModule` を探して登録し、`Order` で並べる）と `ViewModels/Hosting/AnalysisHostViewModel.cs`（解析のタブの一覧、選んでいるタブ、タブを開く・閉じる。タブを切り替えても ViewModel を作り直さず、設定を保つ。FR-014）を作り、T030 を通す
+- [X] T032 `ViewModels/Shell/MainViewModel.cs` と `ViewModels/Shell/DatasetListViewModel.cs` を作る。データの一覧（ファイル名で示す。同じ名前があれば ` (2)` などを添える）、データを閉じる、選んだデータで解析を開く（FR-011、FR-012）
 
 ### 画面の骨組み（描画と WPF）
 
-- [ ] T033 `Plotting/ChartRenderer.cs` を作る。グラフのモデルを ScottPlot の `Plot` に描く（等間隔の系列は `Signal`、それ以外は `Scatter`、線・点・破線、縦横同じ縮尺、目盛の数値の非表示、タイトル、凡例、注記、`AppliedSettingsText` と `ScaleText` をグラフの領域の隅に）。画面を出さずに PNG に描く `RenderToPng(ChartModel, width, height)` も持つ
-- [ ] T034 [P] `UnitTests/Support/ImageComparer.cs` を作る。正解の画像（`UnitTests/Baselines/*.png`）と描いた画像を、許容差つきで画素で比べ、食い違ったら実際の画像と差分の画像を `TestResults/` に書く（ADR-013、research R16。正解の画像の置き換えは人が判断する）
-- [ ] T035 `App/Composition/AnalysisViewAttribute.cs` と `App/Composition/Bootstrapper.cs` を作る。起動時に `EncodingSetup` を呼び、`IAnalysisModule` と `[AnalysisView]` の付いた画面を探し、ViewModel の型から画面を選ぶ `DataTemplate` をコードで作る（contracts/analysis-module.md）。言語は、今は Windows の表示言語で決める（`ja` で始まれば `ja`、ほかは英語。PC の設定からの読み込みは US7 で足す）
-- [ ] T036 `App/MainWindow.xaml` を作る。WPF UI の `FluentWindow`。左にデータの一覧、中央に解析のタブ、右に「解析の設定」と「目盛」の帯（ADR-008、FR-012、FR-013）、メニュー（ファイル、設定、ヘルプ）。部品に contracts/ui-automation.md の AutomationId（`MainWindow`、`DatasetList`、`AnalysisTabs`、`Menu.*`）を付ける。`MockOnly` の exe のときだけ `MockOnlyBanner` を常に出す（原則 I、research R12）
-- [ ] T037 `App/Plotting/ChartView.xaml` を作る。`WpfPlot` にグラフのモデルを `ChartRenderer` で描き、グラフのモデルが変わったら描き直す。AutomationId は `Analysis.Chart.<名前>`
+- [X] T033 `Plotting/ChartRenderer.cs` を作る。グラフのモデルを ScottPlot の `Plot` に描く（等間隔の系列は `Signal`、それ以外は `Scatter`、線・点・破線、縦横同じ縮尺、目盛の数値の非表示、タイトル、凡例、注記、`AppliedSettingsText` と `ScaleText` をグラフの領域の隅に）。画面を出さずに PNG に描く `RenderToPng(ChartModel, width, height)` も持つ
+- [X] T034 [P] `UnitTests/Support/ImageComparer.cs` を作る。正解の画像（`UnitTests/Baselines/*.png`）と描いた画像を、許容差つきで画素で比べ、食い違ったら実際の画像と差分の画像を `TestResults/` に書く（ADR-013、research R16。正解の画像の置き換えは人が判断する）
+- [X] T035 `App/Composition/AnalysisViewAttribute.cs` と `App/Composition/Bootstrapper.cs` を作る。起動時に `EncodingSetup` を呼び、`IAnalysisModule` と `[AnalysisView]` の付いた画面を探し、ViewModel の型から画面を選ぶ `DataTemplate` をコードで作る（contracts/analysis-module.md）。言語は、今は Windows の表示言語で決める（`ja` で始まれば `ja`、ほかは英語。PC の設定からの読み込みは US7 で足す）
+- [X] T036 `App/MainWindow.xaml` を作る。WPF UI の `FluentWindow`。左にデータの一覧、中央に解析のタブ、右に「解析の設定」と「目盛」の帯（ADR-008、FR-012、FR-013）、メニュー（ファイル、設定、ヘルプ）。部品に contracts/ui-automation.md の AutomationId（`MainWindow`、`DatasetList`、`AnalysisTabs`、`Menu.*`）を付ける。`MockOnly` の exe のときだけ `MockOnlyBanner` を常に出す（原則 I、research R12）
+- [X] T037 `App/Plotting/ChartView.xaml` を作る。`WpfPlot` にグラフのモデルを `ChartRenderer` で描き、グラフのモデルが変わったら描き直す。AutomationId は `Analysis.Chart.<名前>`
 
 ### E2E の骨組み（原則 I、ADR-005）
 
-- [ ] T038 `E2ETests/Support/MockOnlyGuard.cs` を作る。exe を起動する前に、exe のフォルダ（`artifacts/e2e/`）に `Rt64eccomnt64.dll`、`Rt64eccomnt.dll`、`*.Acquisition.*.dll` がないこと、exe の `AssemblyMetadata("TpcVisualLogging.BuildFlavor")` が `MockOnly` であること（`System.Reflection.Metadata` で exe を起動せずに読む）を確かめ、1 つでも満たさなければ起動しない（research R12）
-- [ ] T039 `E2ETests/Support/AppSession.cs`（`MockOnlyGuard` を通したあとで FlaUI の UIA3 で起動し、AutomationId で部品を探し、終わったら閉じる）と `E2ETests/SmokeTests.cs`（起動して `MainWindow` と `MockOnlyBanner` が出ること）を作る
-- [ ] T040 `UnitTests/Safety/NoCommunicationTests.cs` を書く。src のどのアセンブリも、通信ライブラリの DLL や `*.Acquisition.*` を参照しておらず、`DllImport` もないことを確かめる（FR-049、原則 I）
+- [X] T038 `E2ETests/Support/MockOnlyGuard.cs` を作る。exe を起動する前に、exe のフォルダ（`artifacts/e2e/`）に `Rt64eccomnt64.dll`、`Rt64eccomnt.dll`、`*.Acquisition.*.dll` がないこと、exe の `AssemblyMetadata("TpcVisualLogging.BuildFlavor")` が `MockOnly` であること（`System.Reflection.Metadata` で exe を起動せずに読む）を確かめ、1 つでも満たさなければ起動しない（research R12）
+- [X] T039 `E2ETests/Support/AppSession.cs`（`MockOnlyGuard` を通したあとで FlaUI の UIA3 で起動し、AutomationId で部品を探し、終わったら閉じる）と `E2ETests/SmokeTests.cs`（起動して `MainWindow` と `MockOnlyBanner` が出ること）を作る
+- [X] T040 `UnitTests/Safety/NoCommunicationTests.cs` を書く。src のどのアセンブリも、通信ライブラリの DLL や `*.Acquisition.*` を参照しておらず、`DllImport` もないことを確かめる（FR-049、原則 I）
 
 **Checkpoint**: 2 列の CSV を読み込めて、空の解析のタブを開ける骨組みができた。E2E がモック専用の exe だけを起動する。ここからストーリーに進める
 

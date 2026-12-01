@@ -1,9 +1,9 @@
-using System.Windows;
+using Wpf.Ui.Controls;
 
 namespace TpcVisualLogging.App
 {
-    /// <summary>主の窓。画面の並べ方は T036 で作る（ADR-008）。</summary>
-    public partial class MainWindow : Window
+    /// <summary>主の窓（T036。ADR-008 の案 E）。</summary>
+    public partial class MainWindow : FluentWindow
     {
         public MainWindow()
         {

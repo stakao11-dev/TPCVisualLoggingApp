@@ -15,4 +15,31 @@
   <data name="AppTitle" xml:space="preserve">
     <value>TPC Visual Logging</value>
   </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Menu_Analysis" xml:space="preserve">
+    <value>Analysis</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="DatasetList_Header" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="DatasetList_Close" xml:space="preserve">
+    <value>Close data</value>
+  </data>
+  <data name="Tab_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="MockOnlyBanner" xml:space="preserve">
+    <value>Running with mocks only. This build never communicates with a controller.</value>
+  </data>
+  <data name="NoAnalysisOpen" xml:space="preserve">
+    <value>Select data on the left and open an analysis from the Analysis menu.</value>
+  </data>
 </root>

@@ -1,0 +1,95 @@
+using System;
+using System.IO;
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.UIA3;
+using NUnit.Framework;
+
+namespace TpcVisualLogging.E2ETests.Support
+{
+    /// <summary>
+    /// モック専用の exe を起動して操作する（T039。ADR-013）。起動の前に <see cref="MockOnlyGuard"/> を必ず通す。
+    /// 通常の exe（bin/）は起動しない（constitution 原則 I）。部品は AutomationId で探す（contracts/ui-automation.md）。
+    /// </summary>
+    public sealed class AppSession : IDisposable
+    {
+        private readonly Application _app;
+        private readonly UIA3Automation _automation;
+
+        private AppSession(Application app, UIA3Automation automation, Window window)
+        {
+            _app = app;
+            _automation = automation;
+            MainWindow = window;
+        }
+
+        /// <summary>モック専用の exe の場所（scripts/build.ps1 -Configuration E2E の出力）。</summary>
+        public static string ExePath => Path.Combine(FindRoot(), "artifacts", "e2e", "TPCVisualLoggingApp.exe");
+
+        public Window MainWindow { get; }
+
+        public static AppSession Launch()
+        {
+            var problems = MockOnlyGuard.Check(ExePath);
+            if (problems.Count > 0)
+            {
+                Assert.Fail("モック専用の exe の確認に通らないので起動しない（ADR-005）:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
+            }
+
+            var app = Application.Launch(ExePath);
+            var automation = new UIA3Automation();
+            var window = app.GetMainWindow(automation, TimeSpan.FromSeconds(30))
+                ?? throw new InvalidOperationException("主の窓が出なかった。");
+            return new AppSession(app, automation, window);
+        }
+
+        /// <summary>AutomationId で部品を探す（見つかるまで少し待つ）。</summary>
+        public AutomationElement? Find(string automationId, double timeoutSeconds = 10)
+        {
+            var until = DateTime.UtcNow.AddSeconds(timeoutSeconds);
+            while (true)
+            {
+                var el = MainWindow.FindFirstDescendant(cf => cf.ByAutomationId(automationId));
+                if (el != null || DateTime.UtcNow > until)
+                {
+                    return el;
+                }
+
+                System.Threading.Thread.Sleep(200);
+            }
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                _app.Close();
+                if (!_app.HasExited)
+                {
+                    _app.Kill();
+                }
+            }
+            finally
+            {
+                _app.Dispose();
+                _automation.Dispose();
+            }
+        }
+
+        private static string FindRoot()
+        {
+            var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+            while (dir != null)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "AGENTS.md")))
+                {
+                    return dir.FullName;
+                }
+
+                dir = dir.Parent;
+            }
+
+            throw new InvalidOperationException("リポジトリの根（AGENTS.md のあるフォルダ）が見つからない。");
+        }
+    }
+}

@@ -1,0 +1,7 @@
+<UserControl x:Class="TpcVisualLogging.App.Plotting.ChartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF">
+  <!-- グラフのモデルを ChartRenderer で描く（T037、research R14）。AutomationId は使う側で Analysis.Chart.<名前> を付ける -->
+  <scottplot:WpfPlot x:Name="Plot" />
+</UserControl>

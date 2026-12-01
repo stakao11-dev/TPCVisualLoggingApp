@@ -70,5 +70,8 @@ namespace TpcVisualLogging.Analysis.Common
 
         /// <summary>データの点が足りない。</summary>
         NotEnoughPoints,
+
+        /// <summary>解析に使う列が選ばれていない。</summary>
+        ColumnsNotSelected,
     }
 }
