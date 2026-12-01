@@ -11,7 +11,7 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 | 項目 | 型 | 説明 |
 |---|---|---|
 | Id | Guid | データを見分ける番号。状態のファイルの中でも使う |
-| DisplayName | string | 一覧に出す名前。ファイル名。同じ名前がすでにあれば ` (2)` などを添える（spec の Edge Cases） |
+| DisplayName | string | 画面に出す名前（ファイル名）。データは解析のタブのものなので、ほかのデータと名前が重なっても番号は添えない（ADR-016） |
 | SourceFileName | string | 元のファイル名（パスを除く）。グラフのタイトルと比べるときの見出しに使う（FR-016、FR-034） |
 | SourceFormat | enum | `TwoColumn`（TPC-Excel 形式）、`Ch64`（64ch 形式）、`Ch2`（2ch 形式）、`NoHeaderMultiColumn`（説明行のない 3 列以上） |
 | HeaderLines | string[] | 取り除いた説明行（そのまま。訳さない。FR-046） |
@@ -69,7 +69,8 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 
 | 解析 | 項目 | 型 | 検査 |
 |---|---|---|---|
-| サーボ応答精度 | ControlCycleMs | double | > 0（FR-017。小数を許す） |
+| サーボ応答精度 | ControlCycleMs | double | > 0（FR-017。小数を許す）。計算はいつも ms の値で行う |
+| サーボ応答精度 | ControlCycleUnit | enum（`Ms`、`Us`） | 入力欄の単位（ADR-017）。初めは `Ms`。`Us` のときは入力欄の値 ÷ 1000 を ControlCycleMs にする。グラフに出す設定はこの単位で書く。計算の結果には影響しない |
 | 真円精度 | Radius | double | > 0 |
 | 真円精度 | CenterX, CenterY | double | 数値 |
 | 直線精度 | StartX, StartY, EndX, EndY | double | 始点と終点が同じでない |
@@ -105,10 +106,9 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 
 | 項目 | 型 | 説明 |
 |---|---|---|
-| Datasets | Dataset[] | データの一覧（FR-011） |
-| Analyses | AnalysisInstance[] | 開いている解析のタブ（並び順を持つ） |
+| Analyses | AnalysisInstance[] | 開いている解析のタブ（並び順を持つ）。データはタブが持つ（ADR-016。左のデータの一覧はない） |
 | SelectedAnalysisId | Guid? | 選んでいるタブ |
-| IsWorkspaceDirty | bool | 作業全体の変更があるか（データを開く・閉じる、列の役割の手直し、解析のタブを開く・閉じる）。作業全体を保存したときだけ false に戻る（FR-039a、ADR-014） |
+| IsWorkspaceDirty | bool | 作業全体の変更があるか（解析のタブを開く・閉じる、タブにデータを読み込む・置き換える、列の役割の手直し）。作業全体を保存したときだけ false に戻る（FR-039a、ADR-014） |
 | HasUnsavedChanges | bool（求める値） | `IsWorkspaceDirty` か、どれかの `AnalysisInstance.IsDirty` が true。閉じるとき・作業全体のファイルを開くときの確認に使う |
 | FilePath | string? | 最後に保存・読み込みした作業全体のファイル |
 
@@ -117,8 +117,8 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 | 項目 | 型 | 説明 |
 |---|---|---|
 | Id | Guid | |
-| Kind | string | 解析の Id（`ServoResponse` など） |
-| Primary | AnalysisTarget | 主のデータ |
+| Kind | string | 解析の Id（`ServoResponse` など）。タブを作るときに決まり、変えない（ADR-016） |
+| Primary | AnalysisTarget? | 主のデータ。タブを作った直後（まだ CSV を読み込んでいない）は null |
 | Comparison | ComparisonState? | 比べているとき |
 | Scale | ScaleState | 目盛（比べるときも 1 つだけ。FR-033） |
 | IsDirty | bool | 解析の中の変更があるか（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）。この解析を解析ごとのファイルに保存するか、作業全体を保存すると false に戻る（FR-039a） |

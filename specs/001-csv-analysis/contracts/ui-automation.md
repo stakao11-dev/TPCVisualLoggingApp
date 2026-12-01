@@ -10,7 +10,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 |---|---|
 | `MainWindow` | 主の窓 |
 | `MockOnlyBanner` | 「モックで動いています」の表示（`MockOnly` の exe だけ。原則 I） |
-| `Menu.File.OpenCsv` | CSV を開く |
+| `Menu.File.OpenCsv` | 選んでいるタブに CSV を開く（タブの中の `Analysis.OpenCsv` と同じ。タブがなければ使えない。ADR-016） |
 | `Menu.File.OpenWorkspace` / `Menu.File.OpenAnalysis` | 作業全体のファイル／解析ごとのファイルを開く |
 | `Menu.File.SaveWorkspace` / `Menu.File.SaveAnalysis` | 作業全体を保存／今の解析を解析ごとのファイルに保存 |
 | `Menu.File.ExportResultCsv` | 解析の結果を CSV に書き出す |
@@ -18,7 +18,8 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `TitleBarMinimizeButton` / `TitleBarMaximizeButton` / `TitleBarCloseButton` | タイトルバーの最小化・最大化・閉じるのボタン（WPF UI の TitleBar が付ける名前。タイトルバーそのものは UI Automation に出ない） |
 | `Menu.Settings.Language` | 言語の設定 |
 | `Menu.Help.TpcExcelDifferences` | TPC-Excel との違いの一覧 |
-| `DatasetList` | データの一覧。各行は `Dataset.<表示の順の番号>` |
+| `StartPage` | タブが 1 つもないときの画面（ADR-016） |
+| `StartPage.Open.<解析の Id>` | タブが 1 つもないときの、解析を選ぶボタン（例: `StartPage.Open.Linearity`） |
 | `ImportErrorDialog` | 読み込めない理由の一覧 |
 | `UnsavedChangesDialog` | 保存していない変更の確認（FR-039a） |
 | `UnsavedChangesDialog.Items` | 保存していない解析とデータの一覧 |
@@ -29,7 +30,10 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 
 | AutomationId | 部品 |
 |---|---|
-| `Analysis.Open.<解析の Id>` | 解析を開くメニュー（例: `Analysis.Open.Circularity`） |
+| `Analysis.Open.<解析の Id>` | 解析を選ぶメニュー（空のタブができる。例: `Analysis.Open.Circularity`） |
+| `Analysis.OpenCsv` | タブの中の「CSV を開く」（ADR-016） |
+| `Analysis.Preview` | 真円精度・直線精度で、最初に「解析」を押すまでグラフの場所に出す X-Y の軌跡（FR-010） |
+| `Analysis.Settings.ControlCycleUnit` | サーボ応答精度の制御周期の単位（ms、μs。ADR-017） |
 | `Analysis.Run` | 「解析」ボタン |
 | `Analysis.SettingsChangedIndicator` | 入力欄がグラフの設定と違うことの印 |
 | `Analysis.Settings.<設定の名前>` | 入力欄（例: `Analysis.Settings.Radius`） |
@@ -37,7 +41,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Analysis.Chart.<グラフの名前>` | グラフ（例: `Analysis.Chart.Main`、`Analysis.Chart.Locus`、`Analysis.Chart.L`） |
 | `Analysis.AppliedSettings` | グラフに出す、計算に使った設定（FR-016a） |
 | `Analysis.ParityNote` | TPC-Excel との違いの注記 |
-| `Compare.Start` / `Compare.Stop` | 比べる／やめる |
+| `Compare.OpenCsv` / `Compare.Stop` | 比べるデータを開く（もう 1 つの CSV を開く）／比べるのをやめる |
 | `Compare.Mode.SideBySide` / `Compare.Mode.Overlay` | 並べる／重ねる |
 | `Compare.OverlayUnavailableReason` | 重ねられない理由 |
 | `Scale.<軸の名前>.Min` / `Scale.<軸の名前>.Max` | 目盛の数値の入力 |

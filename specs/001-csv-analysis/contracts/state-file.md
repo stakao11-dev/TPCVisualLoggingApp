@@ -82,7 +82,8 @@ data/
 }
 ```
 
-- 解析の設定（`inputSettings`、`appliedSettings`）の中の項目は、解析ごとに決める（[analysis-module.md](analysis-module.md)）。数値は JSON の数値で、`G17` で書く（R10）。
+- 解析の設定（`inputSettings`、`appliedSettings`）の中の項目は、解析ごとに決める（[analysis-module.md](analysis-module.md)）。サーボ応答精度は `controlCycleMs`（いつも ms の値）と `controlCycleUnit`（入力欄の単位。`"ms"` か `"us"`。ないときは `"ms"`。ADR-017）。
+- `datasets` は、どれかの解析のタブ（`primary` か `comparison.secondary`）が使うデータだけを持つ。データはタブのもの（ADR-016）。まだデータを読み込んでいないタブは、`primary` を `null` にする。数値は JSON の数値で、`G17` で書く（R10）。
 - `comparison` は、比べているときに `{ "secondary": { …primary と同じ形… }, "mode": "SideBySide" | "Overlay" }`。
 - 軸の範囲は `{ "min": -60000, "max": 60000 }` か `"auto"`。
 - 列の役割の `item` は [data-csv.md](data-csv.md) の項目の名前。`Unknown` のときは `unknownItemName` を加える。

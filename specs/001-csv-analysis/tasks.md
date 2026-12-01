@@ -171,6 +171,37 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ---
 
+## Phase 3b: MVP の確認の反映（ADR-016、ADR-017。User Story 1 の作り直し）
+
+**Purpose**: MVP を画面で確かめた結果（[2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md)）のうち、仕様の変更になったものを入れる。#1、#2、#5、#6 は直した（PR #13）。#7 は US4 で作る。
+
+- 解析を先に選び、空のタブにデータを読み込む流れにする（ADR-016。FR-010〜012、015、029、032、039、039a）
+- X-Y の軌跡は、真円精度・直線精度のタブの中で、最初に「解析」を押すまでだけ出す（ADR-016。FR-010）
+- 制御周期を ms と μs のどちらでも入れられるようにする（ADR-017。FR-016a、017、021）
+
+**Independent Test**: 起動 → 解析を選ぶ → タブで CSV を開く → 「解析」の流れで、User Story 1 の受け入れ条件 1〜11 を満たす。V11 との一致（SC-001）は変わらない
+
+### Tests for Phase 3b ⚠️
+
+- [ ] T135 [P] [US1] `UnitTests/ViewModels/AnalysisFirstFlowTests.cs` を書く。解析を選ぶと空のタブ（データなし、`Primary` が null）ができて選ばれること、タブが 1 つもないときは最初の画面を出す状態であること、タブの中の「CSV を開く」で読み込んだデータがそのタブのものになり、タブの見出しが「解析の名前 - ファイル名」になること、読み込んだときにそのタブの解析の決まりで解析に使う列が選ばれること（FR-015）、直線精度では読み込んだときに初期値が入ること（FR-029）、データのあるタブで別の CSV を開くと確かめてから置き換え、置き換えたら入力欄は残りグラフは消えること（直線精度の初期値は入れ直す。spec の Edge Cases）、確かめで「いいえ」なら置き換えないこと、読み込めなかったときはタブのデータが前のままであること
+- [ ] T136 [P] [US1] `UnitTests/ViewModels/LocusPreviewTests.cs` を書く。真円精度・直線精度のタブで、データを読み込んでから最初に「解析」を押すまで X-Y の軌跡のグラフのモデルがあり、「解析」のあとはないこと、サーボ応答精度のタブでは読み込んでもないこと（FR-010。ADR-016）
+- [ ] T137 [P] [US1] `UnitTests/ViewModels/ControlCycleUnitTests.cs` を書く。初めの単位が ms であること、単位を μs にして 625 を入れると計算に 0.625 ms が渡り、結果が 0.625 ms で入れたときと同じになること、グラフに出す設定が「制御周期 625 μs」になること、625 μs で「整数でない制御周期」の注記が出ること、4000 μs（= 4 ms）では出ないこと、単位を変えると入力欄が違う印が付くこと（ADR-017。FR-016a、017、021）
+
+### Implementation for Phase 3b
+
+- [ ] T138 [US1] `ViewModels/Hosting/AnalysisViewModelBase.cs` と `AnalysisContext` を、データなしで作れるように直す（`Dataset` は null 可。`LoadDataset(Dataset)` でデータを入れ、列の既定を選び直し、計算に使った設定と結果とグラフを消す。データがないときの「解析」は誤りにする）。`AnalysisViewModel<,>` の派生に、データを入れたときの処理（直線精度の初期値など）を書ける仮想メソッドを足す
+- [ ] T139 [US1] `ViewModels/Shell/MainViewModel.cs` を直す。`OpenAnalysis(moduleId)` は空のタブを作る。「CSV を開く」は選んでいるタブに読み込む（データがあれば `IConfirmService` で確かめる）。`DatasetListViewModel.cs` と `CloseDatasetCommand` はなくす（ADR-016）。タブが 1 つもないかどうか（最初の画面を出すか）を持つ。`Services.cs` に `IConfirmService`（はい／いいえ）を足す。T135 を通す
+- [ ] T140 [US1] X-Y の軌跡を、データの一覧の下から解析のタブの中へ移す。`IAnalysisModule` に「X-Y の軌跡を出すか」を足し（サーボ応答精度は出さない、真円精度・直線精度は出す）、`AnalysisViewModelBase` が、データを読み込んでから最初に「解析」を押すまで X-Y の軌跡のグラフのモデル（`Preview`）を持つ。`DatasetPreviewViewModel.cs` はこれに使う形に直す。T136 を通す
+- [ ] T141 [US1] `Analysis/ServoResponse` は変えずに、`ViewModels/Analyses/ServoResponse/ServoResponseViewModel.cs` に単位（`ControlCycleUnit`: ms、μs）を足す。計算には ms の値を渡し、グラフに出す設定は選んだ単位で書く。T137 を通す
+- [ ] T142 [US1] 画面を直す。`App/MainWindow.xaml` から左のデータの一覧と X-Y の軌跡をなくし、タブが 1 つもないときに最初の画面（`App/Views/StartPage.xaml`。3 つの解析のボタン `StartPage.Open.<Id>`）を出す。各解析の画面に「CSV を開く」（`Analysis.OpenCsv`）を置き、データがないときは案内を出す。真円精度・直線精度の画面は、`Preview` があるあいだグラフの場所に X-Y の軌跡（`Analysis.Preview`）を出す。サーボ応答精度の画面に単位の選択（`Analysis.Settings.ControlCycleUnit`）を置く。`App/Services/AppDialogs.cs` に `IConfirmService` を実装する
+- [ ] T143 [US1] Phase 3b で使う文字列（最初の画面、タブの中の「CSV を開く」、データがないときの案内、置き換えの確かめ、単位の名前、「制御周期 {0} μs」）を 2 つの resx に足す
+- [ ] T144 [US1] `E2ETests/UserStory1Tests.cs` を新しい流れに直す（起動 → `StartPage.Open.Linearity` → `Analysis.OpenCsv` で `linsmpl1.csv` → `Analysis.Preview` が出る → `Analysis.Run` → 印の出入り）。サーボ応答精度で X-Y の軌跡が出ないことと、単位の選択があることも確かめる。`AppSessionExtensions.OpenCsv` を、タブの中のボタンからも開ける形に直す
+- [ ] T145 [US1] すべてのテスト（単体、E2E）を通し、V11 との一致（SC-001）が変わらないことを確かめる。人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 1 を確かめ直す（原則 I）
+
+**Checkpoint**: MVP を新しい流れで確かめ直した
+
+---
+
 ## Phase 4: User Story 2 - セッティング PC の多列の CSV を読み込み、列の役割を確かめて解析する (Priority: P2)
 
 **Goal**: 64ch 形式・2ch 形式の説明行から列の役割を見分け、利用者が確かめて直し、解析に使う列が自動で選ばれる
@@ -190,7 +221,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [ ] T073 [US2] `Data/Csv/CsvImporter.cs` に、説明行から `SourceFormat`（`Ch64`、`Ch2`、`TwoColumn`、`NoHeaderMultiColumn`）を決め、列ごとに `ValueKind` に従って読む処理を足す（HEX は 8 桁までの 16 進、TIM は `yyyy/MM/dd HH:mm:ss`）。T068、T069 を通す
 - [ ] T074 [US2] `ViewModels/Hosting/ColumnRequirement.cs` と各モジュール（`ServoResponseModule.cs`、`CircularityModule.cs`、`LinearityModule.cs`）に、data-model §2「解析に使う列」の自動で選ぶ規則を書く。T070、T071 を通す
 - [ ] T075 [US2] `ViewModels/Shell/ColumnRolesViewModel.cs` を作る。データの列の一覧（説明行の文字はそのまま。FR-046）、役割の表示と直す操作（項目、タスク、軸）、`Unknown` の列の役割を選ぶ操作（FR-006）
-- [ ] T076 [P] [US2] `App/Views/ColumnRolesView.xaml` を作る（データの一覧で選んだデータの列の一覧と役割の編集）。解析の画面の帯に、解析に使う列を選ぶ部品（`Analysis.Columns.<名前>`）を足す
+- [ ] T076 [P] [US2] `App/Views/ColumnRolesView.xaml` を作る（解析のタブのデータの列の一覧と役割の編集。ADR-016）。解析の画面の帯に、解析に使う列を選ぶ部品（`Analysis.Columns.<名前>`）を足す
 - [ ] T077 [US2] User Story 2 で使う文字列（列の役割の名前、項目の名前、型の名前、「不明な項目」、「列を選んでください」）を 2 つの resx に足す
 - [ ] T078 [US2] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 2 を確かめる
 
@@ -206,9 +237,9 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T079 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を書く。「比べる」で相手のデータを選ぶと `ComparisonState` ができ、主と相手が同じ `ScaleState` を共有し、一方の目盛を変えると両方のグラフのモデルの軸の範囲が変わること（FR-033）、目盛をそろえない設定がないこと、帯の解析の設定が左右別にあり目盛は 1 つ（FR-034）、見出し・凡例にそれぞれのファイル名（FR-034）、比べるのをやめると主の解析に戻ること（受け入れ条件 1〜4、7）。2 つのデータの点の数が違っても、目盛の「自動」が両方を含む範囲になること（spec の Edge Cases）
+- [ ] T079 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を書く。「比べるデータを開く」で相手の CSV を開くと（ADR-016）`ComparisonState` ができ、主と相手が同じ `ScaleState` を共有し、一方の目盛を変えると両方のグラフのモデルの軸の範囲が変わること（FR-033）、目盛をそろえない設定がないこと、帯の解析の設定が左右別にあり目盛は 1 つ（FR-034）、見出し・凡例にそれぞれのファイル名（FR-034）、比べるのをやめると主の解析に戻ること（受け入れ条件 1〜4、7）。2 つのデータの点の数が違っても、目盛の「自動」が両方を含む範囲になること（spec の Edge Cases）
 - [ ] T080 [P] [US3] `UnitTests/ViewModels/OverlayTests.cs` を書く。サーボ応答精度・直線精度で「重ねる」とグラフのモデルに 2 つのデータの系列が見分けのつく描き方と凡例（ファイル名）で入ること。真円精度で、計算に使った半径が同じなら重ねられ、理想円と破線の円は 1 組だけ、ずれ・開始 30° の範囲・スタート点はデータごとに見分けられること。半径が違えば `CanOverlay` が false で理由と 2 つの半径を返し、重ねている途中で一方の半径を変えて「解析」すると `SideBySide` に切り替わって知らせること（受け入れ条件 5、6。FR-032）
-- [ ] T081 [P] [US3] `E2ETests/UserStory3Tests.cs` を書く。2 つのデータを開き、真円精度で `Compare.Start` → 相手を選ぶ → `Compare.Mode.SideBySide` で 2 つのグラフが並ぶこと、データを選ぶ・解析を選ぶ・比べる相手を選ぶの 3 回以内の操作で並べて比べられること（SC-006）、半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること
+- [ ] T081 [P] [US3] `E2ETests/UserStory3Tests.cs` を書く。真円精度を選び、`Analysis.OpenCsv` で 1 つ目、`Compare.OpenCsv` で 2 つ目の CSV を開き、`Compare.Mode.SideBySide` で 2 つのグラフが並ぶこと、解析を選ぶ・CSV を開く・比べるデータを開く・「並べる」を選ぶの 4 回以内の操作で並べて比べられること（SC-006）、半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること
 
 ### Implementation for User Story 3
 
@@ -259,7 +290,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [ ] T097 [P] [US5] `UnitTests/Data/DataCsvWriterTests.cs` を書く。[contracts/data-csv.md](contracts/data-csv.md)「アプリが書くデータの CSV」の形で書いた CSV を `CsvImporter` で読むと、すべての値（`Decimal` は `G17` で往復、`Hex`、`Time`）が同じになること。説明行が日本語でも英語でも読め、日本語の項目名が化けずに列の役割が見分けられること（UTF-8 の BOM で UTF-8 と判定されること。状態のファイルの ZIP から取り出したファイルをそのまま読む場合も含む。FR-041）
 - [ ] T098 [P] [US5] `UnitTests/Persistence/StateFileTests.cs` を書く（[contracts/state-file.md](contracts/state-file.md)）。作業全体（3 つのデータ、真円精度と直線精度のタブ、直線精度で比べている）と解析ごと（比べている直線精度）を保存して読むと、データのすべての値、列の役割（直した印も）、入力欄の設定と計算に使った設定、目盛、比べる組み合わせが同じになること（SC-004、受け入れ条件 1、2）。`formatVersion` を 2 にして知らない項目を足したファイルを開け、新しい版の知らせが出ること、必須でない項目を消したファイルを既定の値で開けること、ZIP でない・`manifest.json` がない・`files` にあるファイルがない・データの CSV が読めない、のそれぞれで開かずに理由を返すこと、`kind` と拡張子が違えば `kind` に従って知らせること、ZIP の中の CSV を取り出して `CsvImporter` で読めること（受け入れ条件 5〜7）
 - [ ] T099 [P] [US5] `UnitTests/ViewModels/WorkspaceSaveLoadTests.cs` を書く。作業全体のファイルを開くと今の作業が置き換わり、解析ごとのファイルを開くと加わること（Id が重なれば振り直す。受け入れ条件 3）、作業全体の中の 1 つの解析を解析ごとのファイルに保存できること（受け入れ条件 4）、英語の画面で保存したファイルを日本語の画面で開けること（逆も。User Story 7 の受け入れ条件 4）
-- [ ] T100 [P] [US5] `UnitTests/ViewModels/UnsavedChangesTests.cs` を書く（FR-039a、ADR-014）。解析の中の変更（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）で `AnalysisInstance.IsDirty` が true になり、その解析を `.tpcva` に保存するか作業全体を保存すると false になること。作業全体の変更（CSV を開く、データを閉じる、列の役割を直す、タブを開く・閉じる）で `IsWorkspaceDirty` が true になり、作業全体の保存でだけ false になること。入力欄を元の値に戻すと変更なしになること。閉じる・作業全体のファイルを開く操作で、`HasUnsavedChanges` が false なら確かめず、true なら確認を求め、「保存して閉じる」（名前がなければ保存先を選ぶ。取り消し・失敗なら閉じない）、「保存しないで閉じる」、「キャンセル」のとおりに動くこと、確認に保存していない解析の名前とデータのファイル名が並ぶこと（受け入れ条件 8〜10）
+- [ ] T100 [P] [US5] `UnitTests/ViewModels/UnsavedChangesTests.cs` を書く（FR-039a、ADR-014）。解析の中の変更（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）で `AnalysisInstance.IsDirty` が true になり、その解析を `.tpcva` に保存するか作業全体を保存すると false になること。作業全体の変更（タブを開く・閉じる、タブに CSV を読み込む・置き換える、列の役割を直す。ADR-016）で `IsWorkspaceDirty` が true になり、作業全体の保存でだけ false になること。入力欄を元の値に戻すと変更なしになること。閉じる・作業全体のファイルを開く操作で、`HasUnsavedChanges` が false なら確かめず、true なら確認を求め、「保存して閉じる」（名前がなければ保存先を選ぶ。取り消し・失敗なら閉じない）、「保存しないで閉じる」、「キャンセル」のとおりに動くこと、確認に保存していない解析の名前とデータのファイル名が並ぶこと（受け入れ条件 8〜10）
 - [ ] T101 [P] [US5] `E2ETests/UserStory5Tests.cs` を書く。CSV を開いて解析の設定を変えたまま主の窓を閉じると `UnsavedChangesDialog` が出て、`UnsavedChangesDialog.Cancel` で閉じないこと
 
 ### Implementation for User Story 5
@@ -311,7 +342,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [ ] T117 [P] [US7] `UnitTests/Localization/ResourceCompletenessTests.cs` を書く。`Strings.resx` と `Strings.ja.resx` のキーが同じで、どの値も空でないこと（SC-007）
 - [ ] T118 [P] [US7] `UnitTests/Persistence/UserSettingsStoreTests.cs` を書く。`settings.json`（[contracts/user-settings.md](contracts/user-settings.md)）の読み書き、`uiLanguage` がないときに Windows の表示言語（`ja` で始まれば日本語、ほかは英語）を使うこと、壊れたファイルを `.bak` に名前を変えること
 - [ ] T119 [P] [US7] `UnitTests/ViewModels/LanguageSettingTests.cs` を書く。言語を変えると設定に書かれ、「次に起動したときから切り替わります」の知らせが出て、今の画面の言語と開いている作業は変わらないこと（受け入れ条件 3。FR-047）
-- [ ] T120 [P] [US7] `E2ETests/LanguageTests.cs` を書く。設定の場所を差し替えて（T122）英語と日本語のそれぞれで起動し、User Story 1 の主な流れ（CSV を開く → 直線精度 → 解析）が AutomationId だけで操作できること、どちらの言語でもファイル名と CSV の説明行が訳されずにそのまま出ること（受け入れ条件 1、2、5。FR-046）
+- [ ] T120 [P] [US7] `E2ETests/LanguageTests.cs` を書く。設定の場所を差し替えて（T122）英語と日本語のそれぞれで起動し、User Story 1 の主な流れ（直線精度を選ぶ → タブで CSV を開く → 解析）が AutomationId だけで操作できること、どちらの言語でもファイル名と CSV の説明行が訳されずにそのまま出ること（受け入れ条件 1、2、5。FR-046）
 
 ### Implementation for User Story 7
 
@@ -355,7 +386,8 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 | ストーリー | 依存 | 理由 |
 |---|---|---|
 | US1（P1） | Foundational | — |
-| US2（P2） | Foundational、US1 の計算と ViewModel（T052〜T058） | 多列から選んだ列で 3 つの解析を動かす。T071 は US1 の結果と比べる |
+| Phase 3b | US1 | MVP の確認の反映。US2 以降は、Phase 3b の流れ（解析を先に選ぶ。ADR-016）の上に作る |
+| US2（P2） | Foundational、US1 の計算と ViewModel（T052〜T058）、Phase 3b | 多列から選んだ列で 3 つの解析を動かす。T071 は US1 の結果と比べる |
 | US3（P2） | US1 | 解析の ViewModel に比べる機能を足す |
 | US4（P3） | US1 | 解析のグラフの目盛を操作する。比べるときの共有（US3）があれば両方に反映されるが、US3 がなくても確かめられる |
 | US5（P3） | US1 | 保存するのは解析の状態。US2〜US4 があれば、それらの状態（列の役割、比べる組み合わせ、目盛）も保存の対象になる。T098 の作業全体の例は US3 を使う |
