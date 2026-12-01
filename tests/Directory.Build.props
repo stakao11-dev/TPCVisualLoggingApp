@@ -1,0 +1,4 @@
+<Project>
+  <!-- tests も src と同じ共通の設定を使う -->
+  <Import Project="$(MSBuildThisFileDirectory)..\src\Directory.Build.props" />
+</Project>

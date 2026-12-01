@@ -1,0 +1,32 @@
+<Project>
+  <!-- すべてのプロジェクト（src と tests）に共通の設定。specs/001-csv-analysis/plan.md「Technical Context」 -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Configurations>Debug;Release;E2E</Configurations>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Company>Techno</Company>
+    <Product>TPCVisualLoggingApp</Product>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <!-- E2E: モック専用の exe を作る構成（constitution 原則 I、ADR-005、research R12）。中身は Debug と同じ -->
+  <PropertyGroup Condition="'$(Configuration)' == 'E2E'">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>portable</DebugType>
+    <Optimize>false</Optimize>
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE;E2E</DefineConstants>
+  </PropertyGroup>
+
+  <!--
+    製品のパッケージの場所（ADR-015）。spec 002 で、自分で書いた構造体をパッケージの宣言と比べるテストに使う。
+    spec 001 では使わない。コマンドラインか環境変数で差し替えられる。
+  -->
+  <PropertyGroup>
+    <TpcRtmc64EcSdkDir Condition="'$(TpcRtmc64EcSdkDir)' == ''">$(MSBuildThisFileDirectory)..\docs\03_reference\rtmc64\sdk\RT64EC_V310A\</TpcRtmc64EcSdkDir>
+  </PropertyGroup>
+</Project>

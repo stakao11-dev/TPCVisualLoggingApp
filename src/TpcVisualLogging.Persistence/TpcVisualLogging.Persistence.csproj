@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 状態のファイル、結果の CSV、PC の設定（contracts/state-file.md、result-csv.md、user-settings.md） -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>TpcVisualLogging.Persistence</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TpcVisualLogging.Data\TpcVisualLogging.Data.csproj" />
+  </ItemGroup>
+</Project>

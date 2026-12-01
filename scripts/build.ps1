@@ -12,10 +12,12 @@
     powershell -ExecutionPolicy Bypass -File scripts/build.ps1
     powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration Release
     powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Solution src/Foo.sln -Platform x64
+    powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration E2E -Platform x64
+    (E2E はモック専用の exe を artifacts/e2e/ に作る構成。constitution 原則 I、ADR-005)
 #>
 param(
     [string]$Solution,
-    [ValidateSet('Debug', 'Release')]
+    [ValidateSet('Debug', 'Release', 'E2E')]
     [string]$Configuration = 'Debug',
     [string]$Platform
 )

@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>TPC Visual Logging</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>ファイル</value>
+  </data>
+  <data name="Menu_Analysis" xml:space="preserve">
+    <value>解析</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Menu_Help" xml:space="preserve">
+    <value>ヘルプ</value>
+  </data>
+  <data name="DatasetList_Header" xml:space="preserve">
+    <value>データ</value>
+  </data>
+  <data name="Tab_Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="MockOnlyBanner" xml:space="preserve">
+    <value>モックで動いています。このビルドはコントローラと通信しません。</value>
+  </data>
+  <data name="Analysis_ServoResponse" xml:space="preserve">
+    <value>サーボ応答精度</value>
+  </data>
+  <data name="Analysis_Circularity" xml:space="preserve">
+    <value>真円精度</value>
+  </data>
+  <data name="Analysis_Linearity" xml:space="preserve">
+    <value>直線精度</value>
+  </data>
+  <data name="Analysis_Run" xml:space="preserve">
+    <value>解析</value>
+  </data>
+  <data name="Analysis_SettingsHeader" xml:space="preserve">
+    <value>解析の設定</value>
+  </data>
+  <data name="Analysis_ScaleHeader" xml:space="preserve">
+    <value>目盛</value>
+  </data>
+  <data name="Analysis_SettingsChanged" xml:space="preserve">
+    <value>入力した値はグラフに反映されていません。「解析」を押すと計算し直します。</value>
+  </data>
+  <data name="Analysis_NotYetAnalyzed" xml:space="preserve">
+    <value>設定を入れて「解析」を押してください。</value>
+  </data>
+  <data name="Analysis_Busy" xml:space="preserve">
+    <value>計算中…</value>
+  </data>
+  <data name="Analysis_ColumnsHeader" xml:space="preserve">
+    <value>解析に使う列</value>
+  </data>
+  <data name="Field_ControlCycleMs" xml:space="preserve">
+    <value>制御周期</value>
+  </data>
+  <data name="Field_Radius" xml:space="preserve">
+    <value>半径</value>
+  </data>
+  <data name="Field_CenterX" xml:space="preserve">
+    <value>X 中心</value>
+  </data>
+  <data name="Field_CenterY" xml:space="preserve">
+    <value>Y 中心</value>
+  </data>
+  <data name="Field_DeviationScale" xml:space="preserve">
+    <value>偏差スケール</value>
+  </data>
+  <data name="Field_StartX" xml:space="preserve">
+    <value>始点 X</value>
+  </data>
+  <data name="Field_StartY" xml:space="preserve">
+    <value>始点 Y</value>
+  </data>
+  <data name="Field_EndX" xml:space="preserve">
+    <value>終点 X</value>
+  </data>
+  <data name="Field_EndY" xml:space="preserve">
+    <value>終点 Y</value>
+  </data>
+  <data name="Field_RangeStart" xml:space="preserve">
+    <value>範囲の開始</value>
+  </data>
+  <data name="Field_RangeEnd" xml:space="preserve">
+    <value>範囲の終了</value>
+  </data>
+  <data name="Field_Line" xml:space="preserve">
+    <value>基準直線</value>
+  </data>
+  <data name="Field_Range" xml:space="preserve">
+    <value>範囲</value>
+  </data>
+  <data name="Field_Columns" xml:space="preserve">
+    <value>解析に使う列</value>
+  </data>
+  <data name="Field_Data" xml:space="preserve">
+    <value>データ</value>
+  </data>
+  <data name="Slot_Series1" xml:space="preserve">
+    <value>第 1 列</value>
+  </data>
+  <data name="Slot_Series2" xml:space="preserve">
+    <value>第 2 列</value>
+  </data>
+  <data name="Slot_X" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="Slot_Y" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="Error_MustBePositive" xml:space="preserve">
+    <value>{0}: 0 より大きい値を入れてください。</value>
+  </data>
+  <data name="Error_NotFinite" xml:space="preserve">
+    <value>{0}: 数値を入れてください。</value>
+  </data>
+  <data name="Error_LineStartEqualsEnd" xml:space="preserve">
+    <value>{0}: 始点と終点が同じです。</value>
+  </data>
+  <data name="Error_RangeOutOfData" xml:space="preserve">
+    <value>{0}: 範囲がデータの外か、開始が終了より後です。</value>
+  </data>
+  <data name="Error_NotEnoughPoints" xml:space="preserve">
+    <value>{0}: データの点が足りません。</value>
+  </data>
+  <data name="Error_ColumnsNotSelected" xml:space="preserve">
+    <value>{0}: 解析に使う列を選んでください。</value>
+  </data>
+  <data name="Parity_ExceedsPointLimit" xml:space="preserve">
+    <value>32,000 点を超えています。TPC-Excel では先頭 32,000 点だけが解析されるので、結果が違います。</value>
+  </data>
+  <data name="Parity_NonIntegerCycle" xml:space="preserve">
+    <value>制御周期が整数の ms ではありません。TPC-Excel ではこの値を扱えません。</value>
+  </data>
+  <data name="Parity_OnAxisPoint" xml:space="preserve">
+    <value>中心から見てちょうど軸の上にある点が {0} 点あります。TPC-Excel ではこれらの点が真右（0°）に描かれます。</value>
+  </data>
+  <data name="Servo_AxisTime" xml:space="preserve">
+    <value>時間 [ms]</value>
+  </data>
+  <data name="Servo_AxisSpeed" xml:space="preserve">
+    <value>速度 [pps]</value>
+  </data>
+  <data name="Servo_QuantizationNote" xml:space="preserve">
+    <value>※量子化誤差 {0} pps</value>
+  </data>
+  <data name="Servo_AppliedSettings" xml:space="preserve">
+    <value>制御周期 {0} ms</value>
+  </data>
+  <data name="Circle_IdealCircle" xml:space="preserve">
+    <value>理想円</value>
+  </data>
+  <data name="Circle_IdealMinus" xml:space="preserve">
+    <value>理想円 − {0}</value>
+  </data>
+  <data name="Circle_IdealPlus" xml:space="preserve">
+    <value>理想円 + {0}</value>
+  </data>
+  <data name="Circle_Data" xml:space="preserve">
+    <value>ロギングデータ</value>
+  </data>
+  <data name="Circle_Start30" xml:space="preserve">
+    <value>開始 30° の範囲</value>
+  </data>
+  <data name="Circle_StartPoint" xml:space="preserve">
+    <value>スタート点</value>
+  </data>
+  <data name="Circle_AppliedSettings" xml:space="preserve">
+    <value>半径 {0}  中心 ({1}, {2})  スケール {3}</value>
+  </data>
+  <data name="Line_Locus" xml:space="preserve">
+    <value>軌跡</value>
+  </data>
+  <data name="Line_SamplingData" xml:space="preserve">
+    <value>サンプリングデータ</value>
+  </data>
+  <data name="Line_IdealLine" xml:space="preserve">
+    <value>理想直線</value>
+  </data>
+  <data name="Line_AxisIndex" xml:space="preserve">
+    <value>点の番号</value>
+  </data>
+  <data name="Line_AxisL" xml:space="preserve">
+    <value>L [pls]</value>
+  </data>
+  <data name="Line_AxisEx" xml:space="preserve">
+    <value>Ex [pls]</value>
+  </data>
+  <data name="Line_AxisEy" xml:space="preserve">
+    <value>Ey [pls]</value>
+  </data>
+  <data name="Line_AppliedSettings" xml:space="preserve">
+    <value>基準直線 ({0}, {1}) → ({2}, {3})  範囲 {4}〜{5}</value>
+  </data>
+  <data name="Line_InitialGuess" xml:space="preserve">
+    <value>初期値は最初と最後の点です。目安なので、指令した直線の値に直してください。</value>
+  </data>
+  <data name="Menu_File_OpenCsv" xml:space="preserve">
+    <value>CSV を開く…</value>
+  </data>
+  <data name="Menu_Help_TpcExcelDifferences" xml:space="preserve">
+    <value>TPC-Excel との違い</value>
+  </data>
+  <data name="FileFilter_Csv" xml:space="preserve">
+    <value>CSV ファイル (*.csv)|*.csv|すべてのファイル (*.*)|*.*</value>
+  </data>
+  <data name="Import_Failed_Title" xml:space="preserve">
+    <value>ファイルを読み込めませんでした</value>
+  </data>
+  <data name="Import_Failed_Intro" xml:space="preserve">
+    <value>次の理由で {0} を読み込みませんでした。データを補ったり、一部だけを読み込んだりはしていません。</value>
+  </data>
+  <data name="Import_ErrorMore" xml:space="preserve">
+    <value>ほか {0} 件</value>
+  </data>
+  <data name="Import_OutOfMemory" xml:space="preserve">
+    <value>メモリが足りないため、このファイルを読み込めませんでした。</value>
+  </data>
+  <data name="Import_Reading" xml:space="preserve">
+    <value>{0} を読み込んでいます…</value>
+  </data>
+  <data name="Import_Error_MissingValue" xml:space="preserve">
+    <value>{0} 行目 {1} 列: 値が空です。</value>
+  </data>
+  <data name="Import_Error_EmptyLine" xml:space="preserve">
+    <value>{0} 行目: データの途中に空の行があります。</value>
+  </data>
+  <data name="Import_Error_ColumnCountMismatch" xml:space="preserve">
+    <value>{0} 行目: 列の数が違います。</value>
+  </data>
+  <data name="Import_Error_NotNumber" xml:space="preserve">
+    <value>{0} 行目 {1} 列: 数値ではありません。</value>
+  </data>
+  <data name="Import_Error_InvalidHex" xml:space="preserve">
+    <value>{0} 行目 {1} 列: 16 進数ではありません。</value>
+  </data>
+  <data name="Import_Error_InvalidTime" xml:space="preserve">
+    <value>{0} 行目 {1} 列: 日時ではありません。</value>
+  </data>
+  <data name="Import_Error_EmptyFile" xml:space="preserve">
+    <value>ファイルが空です。</value>
+  </data>
+  <data name="Import_Error_NoDataRows" xml:space="preserve">
+    <value>データの行がありません。</value>
+  </data>
+  <data name="Import_Error_UnreadableEncoding" xml:space="preserve">
+    <value>文字コードを読めませんでした。Shift_JIS か、BOM 付きの UTF-8 にしてください。</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取り消す</value>
+  </data>
+  <data name="Dialog_Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Preview_Header" xml:space="preserve">
+    <value>X-Y の軌跡</value>
+  </data>
+  <data name="Preview_Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="Column_Unnamed" xml:space="preserve">
+    <value>列 {0}</value>
+  </data>
+  <data name="ParityDiff_Title" xml:space="preserve">
+    <value>TPC-Excel との違い</value>
+  </data>
+  <data name="ParityDiff_Intro" xml:space="preserve">
+    <value>このアプリは TPC-Excel V11 と同じ計算をします。結果が違うのは、次の場合だけです。</value>
+  </data>
+  <data name="ParityDiff_QuirkA" xml:space="preserve">
+    <value>サーボ応答精度: 制御周期に 0.5 ms や 0.25 ms などの小数を入れられます。TPC-Excel は整数の ms しか扱えません。整数の ms なら結果は同じです。</value>
+  </data>
+  <data name="ParityDiff_QuirkB" xml:space="preserve">
+    <value>真円精度: 中心から見てちょうど軸の上にある点を、正しい角度で描きます。TPC-Excel ではこれらの点が真右（0°）に描かれます。</value>
+  </data>
+  <data name="ParityDiff_PointLimit" xml:space="preserve">
+    <value>32,000 点を超えるデータも、すべての点を解析します。TPC-Excel では先頭 32,000 点だけが解析されます。</value>
+  </data>
+  <data name="ParityDiff_MissingValues" xml:space="preserve">
+    <value>データの途中に空の値や空の行がある CSV は読み込まず、その行の番号を知らせます。</value>
+  </data>
+  <data name="ParityDiff_NotIncluded" xml:space="preserve">
+    <value>入れていない機能: グラフの印刷、グラフの画像の保存、グラフのコメント。</value>
+  </data>
+  <data name="Menu_File_Exit" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="StartPage_Title" xml:space="preserve">
+    <value>解析を選んでください</value>
+  </data>
+  <data name="StartPage_Hint" xml:space="preserve">
+    <value>選んだあと、できたタブで解析する CSV を開きます。</value>
+  </data>
+  <data name="Analysis_OpenCsv" xml:space="preserve">
+    <value>CSV を開く…</value>
+  </data>
+  <data name="Analysis_NoData" xml:space="preserve">
+    <value>この解析で使う CSV を開いてください（右の「CSV を開く…」）。</value>
+  </data>
+  <data name="Replace_Title" xml:space="preserve">
+    <value>データの置き換え</value>
+  </data>
+  <data name="Replace_Message" xml:space="preserve">
+    <value>このタブのデータを {0} に置き換えますか？グラフは消え、入力した設定は残ります。</value>
+  </data>
+  <data name="Error_NoData" xml:space="preserve">
+    <value>{0}: 先に CSV を開いてください。</value>
+  </data>
+  <data name="Servo_AppliedSettingsUs" xml:space="preserve">
+    <value>制御周期 {0} μs</value>
+  </data>
+  <data name="Unit_Ms" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Unit_Us" xml:space="preserve">
+    <value>μs</value>
+  </data>
+</root>

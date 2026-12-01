@@ -1,0 +1,24 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="E2E" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="TpcVisualLogging.Data/TpcVisualLogging.Data.csproj" />
+    <Project Path="TpcVisualLogging.Analysis/TpcVisualLogging.Analysis.csproj" />
+    <Project Path="TpcVisualLogging.Persistence/TpcVisualLogging.Persistence.csproj" />
+    <Project Path="TpcVisualLogging.Localization/TpcVisualLogging.Localization.csproj" />
+    <Project Path="TpcVisualLogging.ViewModels/TpcVisualLogging.ViewModels.csproj" />
+    <Project Path="TpcVisualLogging.Plotting/TpcVisualLogging.Plotting.csproj" />
+    <Project Path="TpcVisualLogging.App/TpcVisualLogging.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="../tests/TpcVisualLogging.UnitTests/TpcVisualLogging.UnitTests.csproj" />
+    <Project Path="../tests/TpcVisualLogging.E2ETests/TpcVisualLogging.E2ETests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+  </Folder>
+</Solution>

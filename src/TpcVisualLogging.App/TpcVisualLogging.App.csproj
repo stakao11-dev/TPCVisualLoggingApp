@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WPF の exe（画面だけ）。.NET Framework 4.8、x64（ADR-009） -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>TPCVisualLoggingApp</AssemblyName>
+    <RootNamespace>TpcVisualLogging.App</RootNamespace>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+
+  <!--
+    E2E: モック専用の exe（constitution 原則 I、ADR-005、research R12）。
+    通常の exe の出力先（bin/）と分け、ビルドのときに決まる印（AssemblyMetadata）を入れる。
+    SolutionDir は使わない（プロジェクトを単体でビルドしても同じ場所になるように）。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'E2E'">
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\artifacts\e2e\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'E2E'">
+    <AssemblyMetadata Include="TpcVisualLogging.BuildFlavor" Value="MockOnly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TpcVisualLogging.Data\TpcVisualLogging.Data.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Analysis\TpcVisualLogging.Analysis.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Persistence\TpcVisualLogging.Persistence.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Localization\TpcVisualLogging.Localization.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.ViewModels\TpcVisualLogging.ViewModels.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Plotting\TpcVisualLogging.Plotting.csproj" />
+  </ItemGroup>
+</Project>

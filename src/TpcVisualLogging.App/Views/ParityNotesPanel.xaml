@@ -1,0 +1,12 @@
+<UserControl x:Class="TpcVisualLogging.App.Views.ParityNotesPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- TPC-Excel との違いの注記。グラフの下に出す（FR-044、research R19）。DataContext は AnalysisViewModelBase -->
+  <ItemsControl AutomationProperties.AutomationId="Analysis.ParityNote" ItemsSource="{Binding ParityNoteTexts}">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate>
+        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#9A6700" Margin="0,2,0,0" />
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

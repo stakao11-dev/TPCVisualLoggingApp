@@ -34,7 +34,7 @@ TPC ロギングの CSV（TPC-Excel 形式の 2 列と、セッティング PC �
 
 **Constraints**: 警告はエラーとして扱い（`TreatWarningsAsErrors`）、null 許容の参照型を有効にする（`Nullable`。.NET Standard 2.0 で足りない属性は内部に定義する）。点数の上限なし（ADR-006）。読み込みと計算は画面とは別のスレッドで、進み具合を出し、取り消せる。ファイルに書く数値は地域の設定によらない（FR-048）。コントローラと通信しない（FR-049）
 
-**Scale/Scope**: 解析 3 つ、画面は主の窓 1 つ（左にデータの一覧、中央に解析のタブ、右に設定と目盛の帯。ADR-008）と、いくつかのダイアログ。機能の要求 51 項目
+**Scale/Scope**: 解析 3 つ、画面は主の窓 1 つ（中央に解析のタブ、右に設定と目盛の帯。ADR-008。解析を先に選び、タブにデータを読み込む。ADR-016）と、いくつかのダイアログ。機能の要求 51 項目
 
 ## Constitution Check
 
@@ -95,7 +95,7 @@ src/
 │   └── UserSettings/
 ├── TpcVisualLogging.Localization/           # .NET Standard 2.0。Strings.resx（英語）、Strings.ja.resx
 ├── TpcVisualLogging.ViewModels/             # .NET Standard 2.0。CommunityToolkit.Mvvm
-│   ├── Shell/                               # MainViewModel、データの一覧、メニュー、言語の設定
+│   ├── Shell/                               # MainViewModel、最初の画面、メニュー、言語の設定（データの一覧は ADR-016 でなくした）
 │   ├── Hosting/                             # AnalysisHostViewModel（タブ、比べる、目盛の共有）、IAnalysisModule、AnalysisViewModelBase
 │   ├── Charts/                              # グラフのモデル（R14）
 │   ├── Scales/                              # ScaleState、保存した目盛
@@ -104,7 +104,7 @@ src/
 └── TpcVisualLogging.App/                    # .NET Framework 4.8、x64、WPF。exe の名前は TPCVisualLoggingApp.exe
     ├── App.xaml, MainWindow.xaml            # WPF UI の FluentWindow
     ├── Composition/                         # 起動時の組み立て（モジュールと [AnalysisView] の登録、言語の設定）
-    ├── Views/                               # データの一覧、帯、ダイアログ
+    ├── Views/                               # 最初の画面、帯、ダイアログ
     └── Analyses/                            # 解析ごとの画面（[AnalysisView]）
 
 tests/

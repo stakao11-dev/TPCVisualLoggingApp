@@ -1,0 +1,39 @@
+<UserControl x:Class="TpcVisualLogging.App.Views.AnalysisRunPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
+  <!--
+    どの解析にも共通の「解析」ボタンと状態（FR-013）。DataContext は AnalysisViewModelBase。
+    入力欄の値がグラフの設定と違うあいだは印を出し、ボタンを目立たせる。
+  -->
+  <StackPanel>
+    <Button AutomationProperties.AutomationId="Analysis.Run" Content="{x:Static loc:Strings.Analysis_Run}"
+            Command="{Binding RunCommand}" HorizontalAlignment="Stretch" Margin="0,8,0,4" Padding="8,6">
+      <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsInputDifferentFromApplied}" Value="True">
+              <Setter Property="FontWeight" Value="Bold" />
+              <Setter Property="Background" Value="#FFB900" />
+              <Setter Property="Foreground" Value="Black" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Button.Style>
+    </Button>
+    <TextBlock AutomationProperties.AutomationId="Analysis.SettingsChangedIndicator"
+               Text="{x:Static loc:Strings.Analysis_SettingsChanged}" TextWrapping="Wrap" Foreground="#9A6700" FontWeight="SemiBold"
+               Visibility="{Binding IsInputDifferentFromApplied, Converter={StaticResource BoolToVisibility}}" />
+    <TextBlock Text="{x:Static loc:Strings.Analysis_NotYetAnalyzed}" TextWrapping="Wrap" Foreground="Gray"
+               Visibility="{Binding HasApplied, Converter={StaticResource InverseBoolToVisibility}}" />
+    <TextBlock Text="{x:Static loc:Strings.Analysis_Busy}"
+               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+    <ItemsControl AutomationProperties.AutomationId="Analysis.ValidationMessages" ItemsSource="{Binding ValidationMessages}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#C42B1C" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

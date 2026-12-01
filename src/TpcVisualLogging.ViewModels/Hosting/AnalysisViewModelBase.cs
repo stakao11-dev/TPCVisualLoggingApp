@@ -1,0 +1,490 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TpcVisualLogging.Analysis.Common;
+using TpcVisualLogging.Data;
+using TpcVisualLogging.Localization;
+using TpcVisualLogging.ViewModels.Charts;
+using TpcVisualLogging.ViewModels.Scales;
+
+namespace TpcVisualLogging.ViewModels.Hosting
+{
+    /// <summary>
+    /// どの解析にも共通の ViewModel（contracts/analysis-module.md「ViewModel の層」、data-model §3）。
+    /// 解析のタブ 1 つにあたる。解析を先に選んで、データなしで作り、あとからデータを読み込む（ADR-016）。
+    /// 入力欄の設定と計算に使った設定の 2 つを持ち、「解析」を押したときだけ計算し直す（FR-013）。
+    /// 解析の名前で分岐する処理は、ここに書かない（原則 III）。
+    /// </summary>
+    public abstract class AnalysisViewModelBase : ObservableObject
+    {
+        private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
+        private bool _isInputDifferentFromApplied;
+        private bool _hasApplied;
+        private DateTime? _lastAnalyzedAt;
+        private IReadOnlyList<SettingsError> _validationErrors = Array.Empty<SettingsError>();
+        private ParityNotes _parityNotes = ParityNotes.None;
+        private bool _isBusy;
+        private ScaleState _scale;
+        private Dataset? _dataset;
+        private ChartModel? _preview;
+        private int?[] _selectedColumns;
+
+        protected AnalysisViewModelBase(AnalysisContext context, string moduleId, ColumnRequirement columns)
+        {
+            Context = context ?? throw new ArgumentNullException(nameof(context));
+            ModuleId = moduleId;
+            ColumnRequirement = columns ?? throw new ArgumentNullException(nameof(columns));
+            _selectedColumns = new int?[columns.Slots.Count];
+            _scale = new ScaleState();
+            _scale.Changed += OnScaleChanged;
+            RunCommand = new AsyncRelayCommand(RunAsync, AsyncRelayCommandOptions.AllowConcurrentExecutions);
+            if (context.Dataset != null)
+            {
+                SetDatasetCore(context.Dataset);
+            }
+        }
+
+        public AnalysisContext Context { get; }
+
+        public string ModuleId { get; }
+
+        /// <summary>このタブのデータ。まだ読み込んでいなければ null（ADR-016）。</summary>
+        public Dataset? Dataset
+        {
+            get => _dataset;
+            private set
+            {
+                if (SetProperty(ref _dataset, value))
+                {
+                    OnPropertyChanged(nameof(HasData));
+                    OnPropertyChanged(nameof(ColumnNames));
+                }
+            }
+        }
+
+        /// <summary>データを読み込んだか。</summary>
+        public bool HasData => _dataset != null;
+
+        /// <summary>データの列の名前（説明行の文字はそのまま。訳さない。FR-002、FR-046）。説明行のない列は「列 n」。</summary>
+        public IReadOnlyList<string> ColumnNames =>
+            _dataset == null
+                ? Array.Empty<string>()
+                : (IReadOnlyList<string>)_dataset.Columns.Select(c => c.HeaderText ?? Text.Format("Column_Unnamed", c.Index + 1)).ToList();
+
+        public ColumnRequirement ColumnRequirement { get; }
+
+        /// <summary>枠ごとに選んだ列の番号（0 始まり）。選んでいなければ null。</summary>
+        public IReadOnlyList<int?> SelectedColumns => _selectedColumns;
+
+        /// <summary>今のグラフの計算に使った列。</summary>
+        public IReadOnlyList<int?>? AppliedColumns { get; protected set; }
+
+        /// <summary>目盛。比べるときは、2 つのデータで同じものを共有する（FR-033）。</summary>
+        public ScaleState Scale
+        {
+            get => _scale;
+            set
+            {
+                if (value == null)
+                {
+                    throw new ArgumentNullException(nameof(value));
+                }
+
+                if (ReferenceEquals(_scale, value))
+                {
+                    return;
+                }
+
+                _scale.Changed -= OnScaleChanged;
+                _scale = value;
+                _scale.Changed += OnScaleChanged;
+                OnPropertyChanged();
+                RebuildCharts();
+            }
+        }
+
+        public IReadOnlyList<ChartModel> Charts
+        {
+            get => _charts;
+            protected set => SetProperty(ref _charts, value);
+        }
+
+        /// <summary>
+        /// X-Y の軌跡（FR-010。ADR-016）。<see cref="ShowsLocusPreview"/> の解析だけが、データを読み込んでから
+        /// 最初に「解析」を押すまで持つ。中心・半径・基準直線の見当をつけるため。
+        /// </summary>
+        public ChartModel? Preview
+        {
+            get => _preview;
+            private set => SetProperty(ref _preview, value);
+        }
+
+        /// <summary>入力欄の値が、今のグラフの計算に使った設定と違うか（FR-013 の印）。</summary>
+        public bool IsInputDifferentFromApplied
+        {
+            get => _isInputDifferentFromApplied;
+            private set => SetProperty(ref _isInputDifferentFromApplied, value);
+        }
+
+        /// <summary>一度でも計算したか（データを読み込み直すと false に戻る）。</summary>
+        public bool HasApplied
+        {
+            get => _hasApplied;
+            protected set
+            {
+                if (SetProperty(ref _hasApplied, value) && value)
+                {
+                    Preview = null;
+                }
+            }
+        }
+
+        /// <summary>最後に計算した日時（タイトルに出す。FR-016）。</summary>
+        public DateTime? LastAnalyzedAt
+        {
+            get => _lastAnalyzedAt;
+            protected set => SetProperty(ref _lastAnalyzedAt, value);
+        }
+
+        /// <summary>「解析」を押したときの設定の誤り。</summary>
+        public IReadOnlyList<SettingsError> ValidationErrors
+        {
+            get => _validationErrors;
+            protected set
+            {
+                if (SetProperty(ref _validationErrors, value))
+                {
+                    OnPropertyChanged(nameof(ValidationMessages));
+                }
+            }
+        }
+
+        /// <summary>設定の誤りの文（画面に出す）。</summary>
+        public IReadOnlyList<string> ValidationMessages => _validationErrors.Select(Text.ErrorMessage).ToList();
+
+        /// <summary>TPC-Excel との違い（FR-044）。</summary>
+        public ParityNotes ParityNotes
+        {
+            get => _parityNotes;
+            protected set
+            {
+                if (SetProperty(ref _parityNotes, value))
+                {
+                    OnPropertyChanged(nameof(ParityNoteTexts));
+                }
+            }
+        }
+
+        /// <summary>TPC-Excel との違いの文（解析の画面の下に一度だけ出す。FR-044、research R19）。</summary>
+        public IReadOnlyList<string> ParityNoteTexts => _parityNotes.Notes.Select(Text.ParityText).ToList();
+
+        /// <summary>計算中か。</summary>
+        public bool IsBusy
+        {
+            get => _isBusy;
+            protected set => SetProperty(ref _isBusy, value);
+        }
+
+        /// <summary>「解析」ボタン。</summary>
+        public IAsyncRelayCommand RunCommand { get; }
+
+        /// <summary>
+        /// X-Y の軌跡を出す解析か（真円精度・直線精度は true、サーボ応答精度は false。FR-010）。
+        /// </summary>
+        protected virtual bool ShowsLocusPreview => false;
+
+        /// <summary>
+        /// データを読み込む（置き換える）。列の既定を選び直し、計算に使った設定、結果、グラフを消す。
+        /// 入力欄の値は残す（spec の Edge Cases）。<see cref="OnDatasetLoaded"/> で解析ごとの処理（直線精度の初期値など）を行う。
+        /// </summary>
+        public void LoadDataset(Dataset dataset)
+        {
+            if (dataset == null)
+            {
+                throw new ArgumentNullException(nameof(dataset));
+            }
+
+            ResetResult();
+            SetDatasetCore(dataset);
+            OnInputChanged();
+        }
+
+        /// <summary>枠に列を選ぶ（null で選ばない）。入力欄の変更と同じ扱い。</summary>
+        public void SetColumn(int slot, int? columnIndex)
+        {
+            if (columnIndex.HasValue && (_dataset == null || columnIndex.Value < 0 || columnIndex.Value >= _dataset.Columns.Count))
+            {
+                throw new ArgumentOutOfRangeException(nameof(columnIndex));
+            }
+
+            if (_selectedColumns[slot] == columnIndex)
+            {
+                return;
+            }
+
+            _selectedColumns[slot] = columnIndex;
+            OnPropertyChanged(nameof(SelectedColumns));
+            OnInputChanged();
+            if (!HasApplied)
+            {
+                Preview = BuildPreview();
+            }
+        }
+
+        /// <summary>「解析」。設定を検査し、別のスレッドで計算する。計算中にもう一度呼ぶと、前の計算を取り消す。</summary>
+        public abstract Task RunAsync();
+
+        /// <summary>入力欄が変わったら呼ぶ。グラフは変えず、違いの印だけを更新する。</summary>
+        protected void OnInputChanged() => IsInputDifferentFromApplied = HasApplied && !InputEqualsApplied();
+
+        /// <summary>入力欄の値（列を含む）が、計算に使った値と同じか。</summary>
+        protected abstract bool InputEqualsApplied();
+
+        /// <summary>計算に使った設定と結果から、グラフのモデルを作り直す（目盛が変わったときなど）。</summary>
+        protected abstract void RebuildCharts();
+
+        /// <summary>計算に使った設定と結果を消す（データを読み込み直したとき）。</summary>
+        protected abstract void ResetResult();
+
+        /// <summary>データを読み込んだあとの、解析ごとの処理（直線精度の初期値など）。</summary>
+        protected virtual void OnDatasetLoaded(Dataset dataset)
+        {
+        }
+
+        /// <summary>計算の状態を消す（派生の ResetResult から呼ぶ）。</summary>
+        protected void ClearAppliedState()
+        {
+            AppliedColumns = null;
+            HasApplied = false;
+            LastAnalyzedAt = null;
+            ParityNotes = ParityNotes.None;
+            ValidationErrors = Array.Empty<SettingsError>();
+            Charts = Array.Empty<ChartModel>();
+        }
+
+        /// <summary>選んだ列の値。データがない、選んでいない枠がある、Decimal でない列があれば null。</summary>
+        protected AnalysisInput? BuildInput(IReadOnlyList<int?> columns)
+        {
+            if (_dataset == null)
+            {
+                return null;
+            }
+
+            var series = new double[columns.Count][];
+            for (int i = 0; i < columns.Count; i++)
+            {
+                var index = columns[i];
+                if (!index.HasValue)
+                {
+                    return null;
+                }
+
+                var values = _dataset.Columns[index.Value].Decimals;
+                if (values == null)
+                {
+                    return null;
+                }
+
+                series[i] = values;
+            }
+
+            return new AnalysisInput(series);
+        }
+
+        /// <summary>タイトル（解析の名前、最後に計算した日時、ファイル名。FR-016）。</summary>
+        protected string BuildTitle(string analysisNameKey)
+        {
+            string name = Strings.ResourceManager.GetString(analysisNameKey, CultureInfo.CurrentUICulture) ?? analysisNameKey;
+            string when = LastAnalyzedAt?.ToString("G", CultureInfo.CurrentCulture) ?? string.Empty;
+            return name + "\n" + when + "\n" + (_dataset?.SourceFileName ?? string.Empty);
+        }
+
+        /// <summary>
+        /// 今の目盛の値（グラフの隅に出す。FR-038）。範囲を決めた軸だけを並べる。
+        /// <paramref name="axes"/> は（軸の名前, 画面の名前）の組。
+        /// </summary>
+        protected string BuildScaleText(params (string Axis, string Label)[] axes)
+        {
+            var parts = new List<string>();
+            foreach (var (axis, label) in axes)
+            {
+                if (Scale.Get(axis) is { } r)
+                {
+                    parts.Add(string.Format(CultureInfo.CurrentCulture, "{0}: {1:G6} – {2:G6}", label, r.Min, r.Max));
+                }
+            }
+
+            return string.Join("\n", parts);
+        }
+
+        private void SetDatasetCore(Dataset dataset)
+        {
+            var selected = ColumnRequirement.SelectDefault(dataset).ToArray();
+            if (selected.Length != ColumnRequirement.Slots.Count)
+            {
+                throw new InvalidOperationException("既定の列の数が枠の数と違う。");
+            }
+
+            _selectedColumns = selected;
+            Dataset = dataset;
+            OnPropertyChanged(nameof(SelectedColumns));
+            OnDatasetLoaded(dataset);
+            Preview = BuildPreview();
+        }
+
+        /// <summary>選んだ 2 つの列の X-Y の軌跡（ShowsLocusPreview の解析だけ）。</summary>
+        private ChartModel? BuildPreview()
+        {
+            if (!ShowsLocusPreview || _dataset == null || _selectedColumns.Length < 2 ||
+                !_selectedColumns[0].HasValue || !_selectedColumns[1].HasValue)
+            {
+                return null;
+            }
+
+            var x = _dataset.Columns[_selectedColumns[0]!.Value];
+            var y = _dataset.Columns[_selectedColumns[1]!.Value];
+            if (x.Decimals == null || y.Decimals == null)
+            {
+                return null;
+            }
+
+            var names = ColumnNames;
+            return new ChartModel(
+                "Preview",
+                Text.Get("Preview_Header") + "\n" + _dataset.SourceFileName,
+                new ChartAxis(names[x.Index]),
+                new ChartAxis(names[y.Index]),
+                new[] { new ChartSeries(_dataset.SourceFileName, x.Decimals, y.Decimals, SeriesStyle.Points, 0, markerSize: 2) });
+        }
+
+        private void OnScaleChanged(object? sender, EventArgs e) => RebuildCharts();
+    }
+
+    /// <summary>
+    /// 設定と結果の型を持つ解析の ViewModel。解析ごとの ViewModel はこれを継ぐ。
+    /// TSettings は値で比べられる（Equals を実装した）型にする。
+    /// </summary>
+    public abstract class AnalysisViewModel<TSettings, TResult> : AnalysisViewModelBase
+        where TSettings : class
+        where TResult : class
+    {
+        private CancellationTokenSource? _cts;
+
+        protected AnalysisViewModel(AnalysisContext context, string moduleId, ColumnRequirement columns)
+            : base(context, moduleId, columns)
+        {
+        }
+
+        /// <summary>今のグラフの計算に使った設定（まだ計算していなければ null）。</summary>
+        public TSettings? AppliedSettings { get; private set; }
+
+        /// <summary>今のグラフの計算の結果。</summary>
+        public TResult? Result { get; private set; }
+
+        public override async Task RunAsync()
+        {
+            if (Dataset == null)
+            {
+                ValidationErrors = new[] { new SettingsError("Data", SettingsErrorCode.NoData) };
+                return;
+            }
+
+            var settings = CaptureInputSettings();
+            var columns = SelectedColumns.ToArray();
+            var input = BuildInput(columns);
+            if (input == null)
+            {
+                ValidationErrors = new[] { new SettingsError("Columns", SettingsErrorCode.ColumnsNotSelected) };
+                return;
+            }
+
+            var errors = Validate(settings, input);
+            ValidationErrors = errors;
+            if (errors.Count > 0)
+            {
+                return;
+            }
+
+            _cts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            IsBusy = true;
+            var dataset = Dataset;
+            try
+            {
+                var result = await Task.Run(() => Calculate(settings, input, cts.Token), cts.Token).ConfigureAwait(true);
+                if (cts.IsCancellationRequested || !ReferenceEquals(dataset, Dataset))
+                {
+                    return;
+                }
+
+                AppliedSettings = settings;
+                AppliedColumns = columns;
+                Result = result;
+                LastAnalyzedAt = Context.Clock();
+                HasApplied = true;
+                ParityNotes = GetParityNotes(result);
+                OnResultApplied(settings, result);
+                RebuildCharts();
+                OnInputChanged();
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                // 新しい「解析」で取り消された。結果は使わない
+            }
+            finally
+            {
+                if (ReferenceEquals(_cts, cts))
+                {
+                    IsBusy = false;
+                    _cts = null;
+                }
+
+                cts.Dispose();
+            }
+        }
+
+        /// <summary>入力欄の値を、変わらない設定の値として取り出す。</summary>
+        protected abstract TSettings CaptureInputSettings();
+
+        protected abstract IReadOnlyList<SettingsError> Validate(TSettings settings, AnalysisInput input);
+
+        /// <summary>計算（別のスレッドで呼ばれる）。</summary>
+        protected abstract TResult Calculate(TSettings settings, AnalysisInput input, CancellationToken cancellationToken);
+
+        protected abstract ParityNotes GetParityNotes(TResult result);
+
+        /// <summary>計算に使った設定と結果、今の目盛から、グラフのモデルを作る。</summary>
+        protected abstract IReadOnlyList<ChartModel> BuildCharts(TSettings applied, TResult result);
+
+        /// <summary>結果を使う前の追加の処理（必要な解析だけが上書きする）。</summary>
+        protected virtual void OnResultApplied(TSettings applied, TResult result)
+        {
+        }
+
+        protected override bool InputEqualsApplied() =>
+            AppliedSettings != null && CaptureInputSettings().Equals(AppliedSettings) &&
+            AppliedColumns != null && AppliedColumns.SequenceEqual(SelectedColumns);
+
+        protected override void RebuildCharts()
+        {
+            if (AppliedSettings != null && Result != null && Dataset != null)
+            {
+                Charts = BuildCharts(AppliedSettings, Result);
+            }
+        }
+
+        protected override void ResetResult()
+        {
+            _cts?.Cancel();
+            AppliedSettings = null;
+            Result = null;
+            ClearAppliedState();
+        }
+    }
+}
