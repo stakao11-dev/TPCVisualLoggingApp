@@ -20,7 +20,7 @@ data/
   <Dataset.Id>.csv     データ 1 つにつき 1 つ
 ```
 
-- ファイル名の区切りは `/`。文字コードは、JSON と CSV のどちらも UTF-8（BOM なし）。
+- ファイル名の区切りは `/`。文字コードは、JSON が UTF-8（BOM なし）、CSV が UTF-8（BOM 付き。[data-csv.md](data-csv.md)）。
 - `data/` の CSV は [data-csv.md](data-csv.md) の「アプリが書く CSV」の形。アプリの読み込みでそのまま読める。
 
 ## manifest.json

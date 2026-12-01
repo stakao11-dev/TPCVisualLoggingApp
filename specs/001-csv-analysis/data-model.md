@@ -43,6 +43,14 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 - 位置の項目（指令位置、機械位置、仮想指令位置）だけが、解析に使える。
 - 項目名と Item の対応表は [contracts/data-csv.md](contracts/data-csv.md)。
 
+### IDatasetSource（データを作る入口）
+
+データを作る部品の共通のインターフェイス。spec 001 の実装は `CsvImporter`（CSV の読み込み）だけ。spec 002 の取得も、同じ入口から加える（原則 III「部品どうしはインターフェイスを通してだけやり取りする」）。ViewModel はこのインターフェイスだけを使う。
+
+| メンバー | 説明 |
+|---|---|
+| `LoadAsync(IProgress<double>, CancellationToken)` | `ImportResult`（`Dataset` か、`ImportError` の一覧）を返す。進み具合と取り消し |
+
 ### ImportError（読み込めなかった理由）
 
 | 項目 | 型 | 説明 |

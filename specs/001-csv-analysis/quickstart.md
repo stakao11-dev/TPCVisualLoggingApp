@@ -4,7 +4,7 @@
 
 ## 前提
 
-- Windows 11（x64）、Visual Studio 2026（Community など）と「.NET デスクトップ開発」のワークロード（ADR-007）。
+- Windows 10 / 11（x64）、Visual Studio 2026（Community など）と「.NET デスクトップ開発」のワークロード（ADR-007）。
 - .NET Framework 4.8 の開発者パック。
 - Excel は要らない（constitution「技術的な制約」）。
 - コントローラはつながなくてよい（spec 001 は通信しない。FR-049）。
