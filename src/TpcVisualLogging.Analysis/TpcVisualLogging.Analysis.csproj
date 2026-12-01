@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 解析の純粋な計算（constitution 原則 III）。Data だけに依存する -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>TpcVisualLogging.Analysis</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TpcVisualLogging.Data\TpcVisualLogging.Data.csproj" />
+  </ItemGroup>
+</Project>

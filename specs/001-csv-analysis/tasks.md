@@ -50,18 +50,18 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 **Purpose**: plan.md の構成でソリューションを作り、ビルドが通る状態にする
 
-- [ ] T001 `src/TPCVisualLoggingApp.slnx` と `src/Directory.Build.props` を作る。Directory.Build.props には `LangVersion` latest、`Nullable` enable、`TreatWarningsAsErrors` true、`Deterministic` true（plan の Technical Context）と、パッケージの場所のプロパティ `TpcRtmc64EcSdkDir`（既定は `$(MSBuildThisFileDirectory)..\docs\03_reference\rtmc64\sdk\RT64EC_V310A\`。spec 002 の構造体を比べるテストで使う。ADR-015。spec 001 では使わない）を入れる。.NET Standard 2.0 で null 許容の属性（`NotNullWhen` など）が足りなければ、`Data/` に内部の属性の定義を足す。ソリューションには下の T002〜T010 のプロジェクトと、構成 `Debug`、`Release`、`E2E`、プラットフォーム `x64` を入れる。`scripts/build.ps1` が見つけるソリューションは、リポジトリにこれ 1 つだけにする
-- [ ] T002 [P] `src/TpcVisualLogging.Data/TpcVisualLogging.Data.csproj` を作る（`netstandard2.0`、NuGet: `System.Text.Encoding.CodePages`）
-- [ ] T003 [P] `src/TpcVisualLogging.Analysis/TpcVisualLogging.Analysis.csproj` を作る（`netstandard2.0`、参照: Data だけ）
-- [ ] T004 [P] `src/TpcVisualLogging.Persistence/TpcVisualLogging.Persistence.csproj` を作る（`netstandard2.0`、NuGet: `System.Text.Json`、参照: Data）
-- [ ] T005 [P] `src/TpcVisualLogging.Localization/TpcVisualLogging.Localization.csproj` と、空の `Strings.resx`（英語。既定）、`Strings.ja.resx` を作る（`netstandard2.0`、`Strings` クラスは public で生成する）
-- [ ] T006 [P] `src/TpcVisualLogging.ViewModels/TpcVisualLogging.ViewModels.csproj` を作る（`netstandard2.0`、NuGet: `CommunityToolkit.Mvvm` 8.4.2、参照: Data、Analysis、Persistence、Localization）
-- [ ] T007 [P] `src/TpcVisualLogging.Plotting/TpcVisualLogging.Plotting.csproj` を作る（`netstandard2.0`、NuGet: `ScottPlot` 5.1.59 以降の 5.x、参照: ViewModels。WPF に依存しない）
-- [ ] T008 `src/TpcVisualLogging.App/TpcVisualLogging.App.csproj` を作る（`net48`、`UseWPF`、`PlatformTarget` x64、`AssemblyName` TPCVisualLoggingApp、NuGet: `WPF-UI` 4.3.0、`ScottPlot.WPF`（T007 と同じ版）、参照: すべての src のプロジェクト、`AutoGenerateBindingRedirects` true）。構成 `E2E` では、出力先を `$(MSBuildThisFileDirectory)..\..\artifacts\e2e\` にし（プロジェクトを単体でビルドしても同じ場所になるよう、`SolutionDir` は使わない）、`[assembly: AssemblyMetadata("TpcVisualLogging.BuildFlavor", "MockOnly")]` を入れる（research R12）
-- [ ] T009 [P] `tests/TpcVisualLogging.UnitTests/TpcVisualLogging.UnitTests.csproj` を作る（`net48`、x64、NuGet: `NUnit` 5.0.0、`NUnit3TestAdapter` 6.3.1、`Microsoft.NET.Test.Sdk` 18.12.0、参照: Data、Analysis、Persistence、Localization、ViewModels、Plotting）
-- [ ] T010 [P] `tests/TpcVisualLogging.E2ETests/TpcVisualLogging.E2ETests.csproj` を作る（`net48`、x64、NUnit は T009 と同じ版、`FlaUI.UIA3` 5.0.0、`System.Reflection.Metadata`。App を参照しない）
-- [ ] T011 [P] `.gitignore` に `artifacts/`、`TestResults/`、`bin/`、`obj/`、`.vs/` を足す（すでにあるものは足さない）
-- [ ] T012 `scripts/build.ps1` の `-Configuration` の `ValidateSet` に `E2E` を足し、スクリプトの説明（`.EXAMPLE`）にも E2E の例を足す（`.claude/settings.json` の権限の書き方は変わらないことを確かめる）。そのうえで、`scripts/build.ps1 -Platform x64` と `scripts/build.ps1 -Configuration E2E -Platform x64` で、警告もエラーもなくビルドできることを確かめる。System.Text.Json のバインドのリダイレクトで警告が出たら、research R5 に従って Newtonsoft.Json に替えるかを人に確かめる
+- [X] T001 `src/TPCVisualLoggingApp.slnx` と `src/Directory.Build.props` を作る。Directory.Build.props には `LangVersion` latest、`Nullable` enable、`TreatWarningsAsErrors` true、`Deterministic` true（plan の Technical Context）と、パッケージの場所のプロパティ `TpcRtmc64EcSdkDir`（既定は `$(MSBuildThisFileDirectory)..\docs\03_reference\rtmc64\sdk\RT64EC_V310A\`。spec 002 の構造体を比べるテストで使う。ADR-015。spec 001 では使わない）を入れる。.NET Standard 2.0 で null 許容の属性（`NotNullWhen` など）が足りなければ、`Data/` に内部の属性の定義を足す。ソリューションには下の T002〜T010 のプロジェクトと、構成 `Debug`、`Release`、`E2E`、プラットフォーム `x64` を入れる。`scripts/build.ps1` が見つけるソリューションは、リポジトリにこれ 1 つだけにする
+- [X] T002 [P] `src/TpcVisualLogging.Data/TpcVisualLogging.Data.csproj` を作る（`netstandard2.0`、NuGet: `System.Text.Encoding.CodePages`）
+- [X] T003 [P] `src/TpcVisualLogging.Analysis/TpcVisualLogging.Analysis.csproj` を作る（`netstandard2.0`、参照: Data だけ）
+- [X] T004 [P] `src/TpcVisualLogging.Persistence/TpcVisualLogging.Persistence.csproj` を作る（`netstandard2.0`、NuGet: `System.Text.Json`、参照: Data）
+- [X] T005 [P] `src/TpcVisualLogging.Localization/TpcVisualLogging.Localization.csproj` と、空の `Strings.resx`（英語。既定）、`Strings.ja.resx` を作る（`netstandard2.0`、`Strings` クラスは public で生成する）
+- [X] T006 [P] `src/TpcVisualLogging.ViewModels/TpcVisualLogging.ViewModels.csproj` を作る（`netstandard2.0`、NuGet: `CommunityToolkit.Mvvm` 8.4.2、参照: Data、Analysis、Persistence、Localization）
+- [X] T007 [P] `src/TpcVisualLogging.Plotting/TpcVisualLogging.Plotting.csproj` を作る（`netstandard2.0`、NuGet: `ScottPlot` 5.1.59 以降の 5.x、参照: ViewModels。WPF に依存しない）
+- [X] T008 `src/TpcVisualLogging.App/TpcVisualLogging.App.csproj` を作る（`net48`、`UseWPF`、`PlatformTarget` x64、`AssemblyName` TPCVisualLoggingApp、NuGet: `WPF-UI` 4.3.0、`ScottPlot.WPF`（T007 と同じ版）、参照: すべての src のプロジェクト、`AutoGenerateBindingRedirects` true）。構成 `E2E` では、出力先を `$(MSBuildThisFileDirectory)..\..\artifacts\e2e\` にし（プロジェクトを単体でビルドしても同じ場所になるよう、`SolutionDir` は使わない）、`[assembly: AssemblyMetadata("TpcVisualLogging.BuildFlavor", "MockOnly")]` を入れる（research R12）
+- [X] T009 [P] `tests/TpcVisualLogging.UnitTests/TpcVisualLogging.UnitTests.csproj` を作る（`net48`、x64、NuGet: `NUnit` 5.0.0、`NUnit3TestAdapter` 6.3.1、`Microsoft.NET.Test.Sdk` 18.12.0、参照: Data、Analysis、Persistence、Localization、ViewModels、Plotting）
+- [X] T010 [P] `tests/TpcVisualLogging.E2ETests/TpcVisualLogging.E2ETests.csproj` を作る（`net48`、x64、NUnit は T009 と同じ版、`FlaUI.UIA3` 5.0.0、`System.Reflection.Metadata`。App を参照しない）
+- [X] T011 [P] `.gitignore` に `artifacts/`、`TestResults/`、`bin/`、`obj/`、`.vs/` を足す（すでにあるものは足さない）
+- [X] T012 `scripts/build.ps1` の `-Configuration` の `ValidateSet` に `E2E` を足し、スクリプトの説明（`.EXAMPLE`）にも E2E の例を足す（`.claude/settings.json` の権限の書き方は変わらないことを確かめる）。そのうえで、`scripts/build.ps1 -Platform x64` と `scripts/build.ps1 -Configuration E2E -Platform x64` で、警告もエラーもなくビルドできることを確かめる。System.Text.Json のバインドのリダイレクトで警告が出たら、research R5 に従って Newtonsoft.Json に替えるかを人に確かめる
 
 **Checkpoint**: 空のソリューションがビルドでき、テストのプロジェクトが（テストなしで）動く
 

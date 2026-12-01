@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- グラフのモデル → ScottPlot の Plot（research R14）。WPF に依存せず、画面を出さずに PNG にも描ける -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>TpcVisualLogging.Plotting</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ScottPlot" Version="5.1.59" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TpcVisualLogging.ViewModels\TpcVisualLogging.ViewModels.csproj" />
+  </ItemGroup>
+</Project>

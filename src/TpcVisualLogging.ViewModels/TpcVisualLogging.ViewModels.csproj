@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 画面の動き（MVVM）。画面を出さずに NUnit でテストする（constitution「技術的な制約」、ADR-013 の段 2） -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>TpcVisualLogging.ViewModels</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TpcVisualLogging.Data\TpcVisualLogging.Data.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Analysis\TpcVisualLogging.Analysis.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Persistence\TpcVisualLogging.Persistence.csproj" />
+    <ProjectReference Include="..\TpcVisualLogging.Localization\TpcVisualLogging.Localization.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Window x:Class="TpcVisualLogging.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+        AutomationProperties.AutomationId="MainWindow"
+        Title="{x:Static loc:Strings.AppTitle}"
+        Width="1280" Height="800">
+  <Grid />
+</Window>
