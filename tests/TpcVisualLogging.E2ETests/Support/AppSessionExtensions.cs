@@ -76,6 +76,32 @@ namespace TpcVisualLogging.E2ETests.Support
                 .FirstOrDefault(w => w.Properties.ProcessId.ValueOrDefault == session.ProcessId);
         }
 
+        /// <summary>
+        /// ボタンを押して、自分のプロセスの画面（ダイアログ）が開くのを待つ。ShowDialog で開く画面は Invoke が戻らないので、別のスレッドで押す。
+        /// </summary>
+        public static AutomationElement OpenDialog(this AppSession session, string buttonId, string dialogId)
+        {
+            var button = session.Find(buttonId) ?? throw new InvalidOperationException("ボタンがない: " + buttonId);
+            var invoke = System.Threading.Tasks.Task.Run(() => button.AsButton().Invoke());
+            invoke.Wait(TimeSpan.FromSeconds(2));
+            return WaitFor(() => FindWindow(session, dialogId), 10)
+                ?? throw new InvalidOperationException("画面が出なかった: " + dialogId);
+        }
+
+        /// <summary>自分のプロセスの窓を AutomationId で探す（主の窓の子と、デスクトップの子の両方）。</summary>
+        public static AutomationElement? FindWindow(this AppSession session, string automationId)
+        {
+            var inMain = session.MainWindow.FindFirstChild(cf => cf.ByAutomationId(automationId));
+            if (inMain != null)
+            {
+                return inMain;
+            }
+
+            return session.MainWindow.Automation.GetDesktop()
+                .FindAllChildren(cf => cf.ByAutomationId(automationId))
+                .FirstOrDefault(w => w.Properties.ProcessId.ValueOrDefault == session.ProcessId);
+        }
+
         /// <summary>入力欄に文字を入れる。</summary>
         public static void SetText(this AppSession session, string automationId, string text)
         {

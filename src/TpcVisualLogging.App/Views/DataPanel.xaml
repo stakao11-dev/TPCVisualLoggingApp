@@ -4,7 +4,7 @@
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
   <!--
     解析のタブのデータ（ADR-016）。「CSV を開く」、読み込んだファイル名、解析に使う列の選択（FR-015）、
-    列の一覧と役割は、解析の設定を押し下げないよう帯の最後（ColumnRolesView）に置く。
+    列の役割は別の画面（ColumnRolesDialog）で確かめ・直す。帯には短いまとめとボタンだけを置く。
     DataContext は AnalysisViewModelBase。「CSV を開く」は主の窓の OpenCsvCommand（選んでいるタブ＝このタブに読み込む）
   -->
   <StackPanel>
@@ -23,11 +23,21 @@
           <DataTemplate>
             <StackPanel>
               <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Label}" />
-              <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label"
+              <ComboBox x:Name="SlotCombo" ItemsSource="{Binding Options}" DisplayMemberPath="Label"
                         SelectedValuePath="Index" SelectedValue="{Binding SelectedIndex}"
                         ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"
                         AutomationProperties.AutomationId="{Binding Name, StringFormat=Analysis.Columns.{0}}" />
+              <!-- 列の役割を直した結果、役割から選ぶ列と違うようになった枠（MVP の確認 #11）。選んである列は変えず、色で知らせる -->
+              <TextBlock Text="{x:Static loc:Strings.Analysis_ColumnNeedsReview}" Foreground="#9A5B00" TextWrapping="Wrap" FontSize="11"
+                         AutomationProperties.AutomationId="{Binding Name, StringFormat=Analysis.Columns.{0}.NeedsReview}"
+                         Visibility="{Binding NeedsReview, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding NeedsReview}" Value="True">
+                <Setter TargetName="SlotCombo" Property="BorderBrush" Value="#C47F00" />
+                <Setter TargetName="SlotCombo" Property="BorderThickness" Value="2" />
+              </DataTrigger>
+            </DataTemplate.Triggers>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
@@ -35,6 +45,13 @@
                  Foreground="#C42B1C" TextWrapping="Wrap" Margin="0,4,0,0"
                  Visibility="{Binding NeedsColumnSelection, Converter={StaticResource BoolToVisibility}}" />
 
+      <!-- 列の役割は別の画面（表）で確かめ・直す。帯には短いまとめとボタンだけを置く（MVP の確認 #12、#13） -->
+      <DockPanel Margin="0,8,0,0">
+        <Button DockPanel.Dock="Right" Content="{x:Static loc:Strings.ColumnRoles_Open}" Padding="8,2"
+                AutomationProperties.AutomationId="Data.ColumnRoles.Open" Click="OnOpenColumnRoles" />
+        <TextBlock Text="{Binding ColumnRolesSummary}" Foreground="Gray" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   AutomationProperties.AutomationId="Data.ColumnRoles.Summary" />
+      </DockPanel>
     </StackPanel>
   </StackPanel>
 </UserControl>

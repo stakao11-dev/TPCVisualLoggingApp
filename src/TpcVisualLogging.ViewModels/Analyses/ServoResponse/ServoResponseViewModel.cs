@@ -158,7 +158,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         public int Order => 10;
 
         /// <summary>第 1 列と第 2 列。説明行のないデータでは 1 列目と 2 列目（data-model §2）。役割からの選び方は US2 で足す。</summary>
-        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "Series1", "Series2" }, ColumnRequirement.CommandAndMachineOfSameAxis);
+        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "Series1", "Series2" }, ColumnRequirement.CommandAndMachineOfSameAxis, "ColumnUsage_CommandMachine");
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new ServoResponseViewModel(context, Columns);
     }

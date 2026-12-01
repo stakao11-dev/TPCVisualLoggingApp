@@ -49,7 +49,6 @@
         <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
         <CheckBox AutomationProperties.AutomationId="Scale.Series1Visible" Content="{x:Static loc:Strings.Slot_Series1}" IsChecked="{Binding Series1Visible}" />
         <CheckBox AutomationProperties.AutomationId="Scale.Series2Visible" Content="{x:Static loc:Strings.Slot_Series2}" IsChecked="{Binding Series2Visible}" Margin="0,4,0,0" />
-        <views:ColumnRolesView />
       </StackPanel>
     </ScrollViewer>
   </Grid>

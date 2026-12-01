@@ -8,26 +8,73 @@ using TpcVisualLogging.Data;
 namespace TpcVisualLogging.ViewModels.Shell
 {
     /// <summary>
-    /// 解析のタブのデータの列の一覧と、列の役割の表示・手直し（T075。FR-006、FR-046、ADR-016）。
-    /// 説明行の文字はそのまま出す。役割（項目、タスク、軸）は利用者が直せ、直した列には <see cref="Column.RoleEditedByUser"/> の印が付く。
+    /// 列の役割の画面（T075。FR-006、FR-046。MVP の確認 #12〜#14）。
+    /// 別の画面に、データの列を表の形（1 列 1 行）で並べる。直した値は下書きで持ち、「OK」（<see cref="Apply"/>）のときだけデータに反映する。
+    /// 「キャンセル」なら何も変えない（直している途中で、解析に使う列の選択が動かない。#11）。
     /// </summary>
     public sealed class ColumnRolesViewModel : ObservableObject
     {
-        public ColumnRolesViewModel(Dataset dataset, Action? rolesChanged = null)
+        private readonly Action<IReadOnlyList<(int Index, ColumnRole Role)>> _apply;
+
+        /// <param name="dataset">データ。</param>
+        /// <param name="usedAs">列の番号ごとの、解析に使う列の枠の名前（例: 2 → "X"）。</param>
+        /// <param name="usageText">この解析がどの役割の列を使うかの説明。</param>
+        /// <param name="apply">「OK」で、直した列の役割を渡す先。</param>
+        public ColumnRolesViewModel(Dataset dataset, IReadOnlyDictionary<int, string> usedAs, string usageText,
+            Action<IReadOnlyList<(int Index, ColumnRole Role)>> apply)
         {
             if (dataset == null)
             {
                 throw new ArgumentNullException(nameof(dataset));
             }
 
-            Rows = dataset.Columns.Select(c => new ColumnRoleRowViewModel(c, rolesChanged)).ToList();
+            _apply = apply ?? throw new ArgumentNullException(nameof(apply));
+            UsageText = usageText ?? string.Empty;
+            FileName = dataset.SourceFileName;
+            Rows = dataset.Columns
+                .Select(c => new ColumnRoleRowViewModel(c, usedAs != null && usedAs.TryGetValue(c.Index, out var slot) ? slot : null))
+                .ToList();
+            foreach (var row in Rows)
+            {
+                row.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(ColumnRoleRowViewModel.HasInputError))
+                    {
+                        OnPropertyChanged(nameof(HasInputError));
+                    }
+                };
+            }
         }
 
         public IReadOnlyList<ColumnRoleRowViewModel> Rows { get; }
 
-        /// <summary>役割の項目の選択肢（どの列にも同じ）。</summary>
-        public static IReadOnlyList<ItemOption> ItemOptions { get; } =
-            ((ItemKind[])Enum.GetValues(typeof(ItemKind))).Select(k => new ItemOption(k)).ToList();
+        /// <summary>データのファイル名（画面の見出し）。</summary>
+        public string FileName { get; }
+
+        /// <summary>この解析がどの役割の列を使うかの説明（#14）。</summary>
+        public string UsageText { get; }
+
+        /// <summary>どれかの行のタスクか軸の入力欄が、0 以上の整数でも空でもない。</summary>
+        public bool HasInputError => Rows.Any(r => r.HasInputError);
+
+        /// <summary>
+        /// 「OK」。直した行の役割をデータに反映する。入力欄に誤りがあれば何もせず false を返す（画面は閉じない）。
+        /// </summary>
+        public bool Apply()
+        {
+            if (HasInputError)
+            {
+                return false;
+            }
+
+            var changes = Rows.Where(r => r.IsChanged).Select(r => (r.Index, r.DraftRole)).ToList();
+            if (changes.Count > 0)
+            {
+                _apply(changes);
+            }
+
+            return true;
+        }
     }
 
     /// <summary>項目の選択肢の 1 つ。</summary>
@@ -45,25 +92,30 @@ namespace TpcVisualLogging.ViewModels.Shell
         public override string ToString() => Label;
     }
 
-    /// <summary>列の役割の 1 行。</summary>
+    /// <summary>列の役割の画面の 1 行（下書き）。</summary>
     public sealed class ColumnRoleRowViewModel : ObservableObject
     {
         private readonly Column _column;
-        private readonly Action? _rolesChanged;
+        private ItemKind _item;
         private string _taskText;
         private string _axisText;
         private bool _hasInputError;
 
-        public ColumnRoleRowViewModel(Column column, Action? rolesChanged)
+        public ColumnRoleRowViewModel(Column column, string? usedAsSlot)
         {
             _column = column ?? throw new ArgumentNullException(nameof(column));
-            _rolesChanged = rolesChanged;
+            _item = column.Role.Item;
             _taskText = FormatInt(column.Role.Task);
             _axisText = FormatInt(column.Role.Axis);
+            UsedAs = usedAsSlot == null ? string.Empty : Text.Format("ColumnRoles_UsedAs", SlotLabel(usedAsSlot));
+            ItemOptions = OptionsFor(column.ValueKind, column.Role.Item);
         }
 
         /// <summary>0 始まりの列の番号（AutomationId に使う）。</summary>
         public int Index => _column.Index;
+
+        /// <summary>1 始まりの列の番号（画面に出す）。</summary>
+        public int Number => _column.Index + 1;
 
         /// <summary>列の名前（説明行の文字はそのまま。なければ「列 n」）。</summary>
         public string Name => ColumnRoleText.ColumnName(_column);
@@ -71,35 +123,51 @@ namespace TpcVisualLogging.ViewModels.Shell
         /// <summary>値の型の名前（10 進、16 進、日時）。</summary>
         public string ValueKindText => Text.Get("ValueKind_" + _column.ValueKind);
 
-        public IReadOnlyList<ItemOption> ItemOptions => ColumnRolesViewModel.ItemOptions;
+        /// <summary>項目の選択肢。値の型に合うものだけ（10 進は位置、16 進は軸ステータス、日時は時計。どれも「不明な項目」を含む。#14）。</summary>
+        public IReadOnlyList<ItemOption> ItemOptions { get; }
 
-        /// <summary>役割の項目。変えると、利用者が直した印が付く。</summary>
+        /// <summary>今、解析に使う列として選ばれていれば「X に使用」など。選ばれていなければ空（#14）。</summary>
+        public string UsedAs { get; }
+
+        public bool IsUsed => UsedAs.Length > 0;
+
+        /// <summary>役割の項目（下書き）。</summary>
         public ItemKind Item
         {
-            get => _column.Role.Item;
+            get => _item;
             set
             {
-                if (value == _column.Role.Item)
+                if (SetProperty(ref _item, value))
                 {
-                    return;
+                    OnDraftChanged();
                 }
-
-                Apply(value, ParseOrKeep(_taskText, _column.Role.Task), ParseOrKeep(_axisText, _column.Role.Axis));
             }
         }
 
-        /// <summary>タスクの番号の入力欄（空なら番号なし）。</summary>
+        /// <summary>タスクの番号の入力欄（空なら番号なし。下書き）。</summary>
         public string TaskText
         {
             get => _taskText;
-            set => SetNumber(ref _taskText, value, axis: false);
+            set
+            {
+                if (SetProperty(ref _taskText, value ?? string.Empty))
+                {
+                    OnDraftChanged();
+                }
+            }
         }
 
-        /// <summary>軸の番号の入力欄（空なら番号なし）。</summary>
+        /// <summary>軸の番号の入力欄（空なら番号なし。下書き）。</summary>
         public string AxisText
         {
             get => _axisText;
-            set => SetNumber(ref _axisText, value, axis: true);
+            set
+            {
+                if (SetProperty(ref _axisText, value ?? string.Empty))
+                {
+                    OnDraftChanged();
+                }
+            }
         }
 
         /// <summary>タスクか軸の入力欄が、0 以上の整数でも空でもない。</summary>
@@ -109,49 +177,56 @@ namespace TpcVisualLogging.ViewModels.Shell
             private set => SetProperty(ref _hasInputError, value);
         }
 
-        /// <summary>役割の短い説明（例: 「機械位置 · TASK0 · AX1」、「不明な項目（X）」）。</summary>
-        public string RoleText => ColumnRoleText.Describe(_column.Role);
+        /// <summary>下書きが今の役割と違うか（この画面で直した行。色を変える）。</summary>
+        public bool IsChanged => !HasInputError && !DraftRole.Equals(_column.Role);
 
-        /// <summary>利用者が役割を直したか。</summary>
+        /// <summary>前に利用者が役割を直した列か。</summary>
         public bool RoleEditedByUser => _column.RoleEditedByUser;
 
-        /// <summary>役割が分からない列か（「不明な項目」。目立たせる）。</summary>
-        public bool IsUnknown => _column.Role.Item == ItemKind.Unknown;
+        /// <summary>「不明な項目」か（目立たせる）。</summary>
+        public bool IsUnknown => _item == ItemKind.Unknown;
 
-        private void SetNumber(ref string field, string? value, bool axis)
+        /// <summary>下書きの役割。「不明な項目」のままなら元の項目名を残す。</summary>
+        internal ColumnRole DraftRole
         {
-            if (!SetProperty(ref field, value ?? string.Empty, axis ? nameof(AxisText) : nameof(TaskText)))
+            get
             {
-                return;
+                TryParse(_taskText, out var task);
+                TryParse(_axisText, out var axis);
+                return new ColumnRole(_item, task, axis, _item == ItemKind.Unknown ? _column.Role.UnknownItemName : null);
             }
-
-            var task = TryParse(_taskText, out var t) ? t : (int?)null;
-            var ax = TryParse(_axisText, out var a) ? a : (int?)null;
-            bool ok = TryParse(_taskText, out _) && TryParse(_axisText, out _);
-            HasInputError = !ok;
-            if (!ok)
-            {
-                return;
-            }
-
-            if (task == _column.Role.Task && ax == _column.Role.Axis)
-            {
-                return;
-            }
-
-            Apply(_column.Role.Item, task, ax);
         }
 
-        private void Apply(ItemKind item, int? task, int? axis)
+        private void OnDraftChanged()
         {
-            // 「不明な項目」のままなら元の項目名を残す。ほかの項目にしたら元の名前は持たない
-            var role = new ColumnRole(item, task, axis, item == ItemKind.Unknown ? _column.Role.UnknownItemName : null);
-            _column.SetRole(role, byUser: true);
-            OnPropertyChanged(nameof(Item));
-            OnPropertyChanged(nameof(RoleText));
-            OnPropertyChanged(nameof(RoleEditedByUser));
+            HasInputError = !TryParse(_taskText, out _) || !TryParse(_axisText, out _);
+            OnPropertyChanged(nameof(IsChanged));
             OnPropertyChanged(nameof(IsUnknown));
-            _rolesChanged?.Invoke();
+        }
+
+        private static IReadOnlyList<ItemOption> OptionsFor(ValueKind kind, ItemKind current)
+        {
+            ItemKind[] items = kind switch
+            {
+                ValueKind.Hex => new[] { ItemKind.AxisStatus, ItemKind.Unknown },
+                ValueKind.Time => new[] { ItemKind.Clock, ItemKind.Unknown },
+                _ => new[] { ItemKind.CommandPosition, ItemKind.MachinePosition, ItemKind.VirtualCommandPosition, ItemKind.Unknown },
+            };
+
+            // 説明行で型に合わない項目が付いていた列も、今の項目は選べるようにしておく
+            if (!items.Contains(current))
+            {
+                items = new[] { current }.Concat(items).ToArray();
+            }
+
+            return items.Select(i => new ItemOption(i)).ToList();
+        }
+
+        private static string SlotLabel(string slot)
+        {
+            string key = "Slot_" + slot;
+            string text = Text.Get(key);
+            return text == key ? slot : text;
         }
 
         /// <summary>空は null（番号なし）として読める。0 以上の整数も読める。</summary>
@@ -173,12 +248,10 @@ namespace TpcVisualLogging.ViewModels.Shell
             return false;
         }
 
-        private static int? ParseOrKeep(string text, int? current) => TryParse(text, out var v) ? v : current;
-
         private static string FormatInt(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
-    /// <summary>列と役割の画面の文字（列の選択と列の役割の一覧で共通）。</summary>
+    /// <summary>列と役割の画面の文字（列の選択と列の役割の画面で共通）。</summary>
     public static class ColumnRoleText
     {
         /// <summary>列の名前（説明行の文字はそのまま。訳さない。FR-046）。説明行がなければ「列 n」。</summary>

@@ -363,4 +363,52 @@
   <data name="ColumnRoles_InputError" xml:space="preserve">
     <value>Enter a whole number (0 or more), or leave it empty.</value>
   </data>
+  <data name="ColumnRoles_Open" xml:space="preserve">
+    <value>Column roles...</value>
+  </data>
+  <data name="ColumnRoles_Title" xml:space="preserve">
+    <value>Column roles - {0}</value>
+  </data>
+  <data name="ColumnRoles_Summary" xml:space="preserve">
+    <value>{0} columns</value>
+  </data>
+  <data name="ColumnRoles_SummaryUnknown" xml:space="preserve">
+    <value>{0} columns, {1} unknown</value>
+  </data>
+  <data name="ColumnRoles_UsedAs" xml:space="preserve">
+    <value>Used as {0}</value>
+  </data>
+  <data name="ColumnRoles_Intro" xml:space="preserve">
+    <value>The column roles are used to choose the columns for the analysis automatically. You can also choose the columns directly under "Columns to analyze". Changes are applied when you press OK.</value>
+  </data>
+  <data name="ColumnUsage_MachinePair" xml:space="preserve">
+    <value>This analysis uses the machine positions of two axes (the two smallest axis numbers) as X and Y.</value>
+  </data>
+  <data name="ColumnUsage_CommandMachine" xml:space="preserve">
+    <value>This analysis uses the command position and the machine position of the same axis (the smallest axis number).</value>
+  </data>
+  <data name="ColumnRoles_ColNumber" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="ColumnRoles_ColName" xml:space="preserve">
+    <value>Column (as in the file)</value>
+  </data>
+  <data name="ColumnRoles_ColKind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="ColumnRoles_ColItem" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="ColumnRoles_ColUsed" xml:space="preserve">
+    <value>Analysis</value>
+  </data>
+  <data name="Analysis_ColumnNeedsReview" xml:space="preserve">
+    <value>The column roles were changed. Check that this column is correct.</value>
+  </data>
+  <data name="Dialog_OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

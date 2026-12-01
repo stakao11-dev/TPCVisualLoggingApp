@@ -163,7 +163,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
         public int Order => 20;
 
         /// <summary>X と Y。説明行のないデータでは 1 列目と 2 列目（data-model §2）。役割からの選び方は US2 で足す。</summary>
-        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" }, ColumnRequirement.MachinePositionPair);
+        public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" }, ColumnRequirement.MachinePositionPair, "ColumnUsage_MachinePair");
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new CircularityViewModel(context, Columns);
     }

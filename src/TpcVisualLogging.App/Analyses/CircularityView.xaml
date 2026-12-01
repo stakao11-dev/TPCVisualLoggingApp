@@ -49,7 +49,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <views:ColumnRolesView />
       </StackPanel>
     </ScrollViewer>
   </Grid>

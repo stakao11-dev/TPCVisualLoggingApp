@@ -11,7 +11,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// </summary>
     public sealed class ColumnRequirement
     {
-        public ColumnRequirement(IReadOnlyList<string> slots, Func<Dataset, IReadOnlyList<int?>>? selectDefault = null)
+        public ColumnRequirement(IReadOnlyList<string> slots, Func<Dataset, IReadOnlyList<int?>>? selectDefault = null, string? usageKey = null)
         {
             if (slots == null || slots.Count == 0)
             {
@@ -20,7 +20,11 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
             Slots = slots;
             SelectDefault = selectDefault ?? (d => FirstColumns(d, slots.Count));
+            UsageKey = usageKey;
         }
+
+        /// <summary>この解析がどの役割の列を使うかの説明の Localization のキー（列の役割の画面に出す。MVP の確認 #14）。</summary>
+        public string? UsageKey { get; }
 
         /// <summary>枠の名前（例: "X"、"Y"、"Series1"）。AutomationId の Analysis.Columns.&lt;名前&gt; にも使う。</summary>
         public IReadOnlyList<string> Slots { get; }
