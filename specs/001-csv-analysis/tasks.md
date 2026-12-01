@@ -165,7 +165,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [X] T064 [P] [US1] `App/Views/DatasetPreviewView.xaml`（X-Y の軌跡と、列の名前〔説明行〕の一覧）と `App/Views/ImportErrorDialog.xaml`（`ImportErrorDialog`）を作る
 - [X] T065 [US1] User Story 1 で使う文字列（メニュー、解析の名前、入力欄、ボタン、軸の名前、注記、誤りのメッセージ、TPC-Excel との違いの一覧）を `Localization/Strings.resx` と `Localization/Strings.ja.resx` の両方に足す
 - [X] T066 [US1] T041〜T051 がすべて通ることを確かめる。T015 の記録から、解析ごとに V11 の正解値との最大の差を出し、`specs/001-csv-analysis/research.md` の R1「許容する誤差」に追記する
-- [ ] T067 [US1] 人が通常の exe を起動して、[quickstart.md](quickstart.md)「人が画面で確かめる」の 1 を確かめる（原則 I。AI エージェントは起動しない）。T050 の正解の画像も、このとき人が見て決める
+- [X] T067 [US1] 人が通常の exe を起動して、[quickstart.md](quickstart.md)「人が画面で確かめる」の 1 を確かめる（原則 I。AI エージェントは起動しない）。T050 の正解の画像も、このとき人が見て決める。→ 2026-12-01 Shunsuke が確かめた（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #1〜#8）。T050 の正解の画像は、まだ置いていない
 
 **Checkpoint**: MVP。2 列の CSV で 3 つの解析が TPC-Excel と同じ結果で動く
 
@@ -196,7 +196,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [X] T142 [US1] 画面を直す。`App/MainWindow.xaml` から左のデータの一覧と X-Y の軌跡をなくし、タブが 1 つもないときに最初の画面（`App/Views/StartPage.xaml`。3 つの解析のボタン `StartPage.Open.<Id>`）を出す。各解析の画面に「CSV を開く」（`Analysis.OpenCsv`）を置き、データがないときは案内を出す。真円精度・直線精度の画面は、`Preview` があるあいだグラフの場所に X-Y の軌跡（`Analysis.Preview`）を出す。サーボ応答精度の画面に単位の選択（`Analysis.Settings.ControlCycleUnit`）を置く。`App/Services/AppDialogs.cs` に `IConfirmService` を実装する
 - [X] T143 [US1] Phase 3b で使う文字列（最初の画面、タブの中の「CSV を開く」、データがないときの案内、置き換えの確かめ、単位の名前、「制御周期 {0} μs」）を 2 つの resx に足す
 - [X] T144 [US1] `E2ETests/UserStory1Tests.cs` を新しい流れに直す（起動 → `StartPage.Open.Linearity` → `Analysis.OpenCsv` で `linsmpl1.csv` → `Analysis.Preview` が出る → `Analysis.Run` → 印の出入り）。サーボ応答精度で X-Y の軌跡が出ないことと、単位の選択があることも確かめる。`AppSessionExtensions.OpenCsv` を、タブの中のボタンからも開ける形に直す
-- [ ] T145 [US1] すべてのテスト（単体、E2E）を通し、V11 との一致（SC-001）が変わらないことを確かめる。人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 1 を確かめ直す（原則 I）
+- [X] T145 [US1] すべてのテスト（単体、E2E）を通し、V11 との一致（SC-001）が変わらないことを確かめる。人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 1 を確かめ直す（原則 I）。→ 2026-12-01 Shunsuke が確かめた（同じメモの #9、#10）
 
 **Checkpoint**: MVP を新しい流れで確かめ直した
 
