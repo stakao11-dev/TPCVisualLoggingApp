@@ -126,6 +126,19 @@ namespace TpcVisualLogging.ViewModels.Shell
                 return false;
             }
 
+            var dataset = await ImportAsync(path, fileName).ConfigureAwait(true);
+            if (dataset == null)
+            {
+                return false;
+            }
+
+            tab.ViewModel.LoadDataset(dataset);
+            return true;
+        }
+
+        /// <summary>CSV を読み込む。読み込めなければ理由を知らせて null（FR-009）。</summary>
+        private async Task<Dataset?> ImportAsync(string path, string fileName)
+        {
             _importCts?.Cancel();
             var cts = new CancellationTokenSource();
             _importCts = cts;
@@ -146,21 +159,20 @@ namespace TpcVisualLogging.ViewModels.Shell
                     }
 
                     _messages?.ShowImportErrors(fileName, lines, result.TotalErrorCount);
-                    return false;
+                    return null;
                 }
 
-                tab.ViewModel.LoadDataset(result.Dataset!);
-                return true;
+                return result.Dataset;
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
-                return false;
+                return null;
             }
             catch (OutOfMemoryException)
             {
                 // メモリが足りないときは、黙って止まらずに知らせる（spec の Edge Cases）
                 _messages?.ShowMessage(Text.Get("Import_Failed_Title"), Text.Get("Import_OutOfMemory"));
-                return false;
+                return null;
             }
             finally
             {

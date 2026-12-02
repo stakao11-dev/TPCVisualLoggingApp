@@ -237,20 +237,47 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T079 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を書く。「比べるデータを開く」で相手の CSV を開くと（ADR-016）`ComparisonState` ができ、主と相手が同じ `ScaleState` を共有し、一方の目盛を変えると両方のグラフのモデルの軸の範囲が変わること（FR-033）、目盛をそろえない設定がないこと、帯の解析の設定が左右別にあり目盛は 1 つ（FR-034）、見出し・凡例にそれぞれのファイル名（FR-034）、比べるのをやめると主の解析に戻ること（受け入れ条件 1〜4、7）。2 つのデータの点の数が違っても、目盛の「自動」が両方を含む範囲になること（spec の Edge Cases）
-- [ ] T080 [P] [US3] `UnitTests/ViewModels/OverlayTests.cs` を書く。サーボ応答精度・直線精度で「重ねる」とグラフのモデルに 2 つのデータの系列が見分けのつく描き方と凡例（ファイル名）で入ること。真円精度で、計算に使った半径が同じなら重ねられ、理想円と破線の円は 1 組だけ、ずれ・開始 30° の範囲・スタート点はデータごとに見分けられること。半径が違えば `CanOverlay` が false で理由と 2 つの半径を返し、重ねている途中で一方の半径を変えて「解析」すると `SideBySide` に切り替わって知らせること（受け入れ条件 5、6。FR-032）
-- [ ] T081 [P] [US3] `E2ETests/UserStory3Tests.cs` を書く。真円精度を選び、`Analysis.OpenCsv` で 1 つ目、`Compare.OpenCsv` で 2 つ目の CSV を開き、`Compare.Mode.SideBySide` で 2 つのグラフが並ぶこと、解析を選ぶ・CSV を開く・比べるデータを開く・「並べる」を選ぶの 4 回以内の操作で並べて比べられること（SC-006）、半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること
+- [X] T079 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を書く。「比べるデータを開く」で相手の CSV を開くと（ADR-016）`ComparisonState` ができ、主と相手が同じ `ScaleState` を共有し、一方の目盛を変えると両方のグラフのモデルの軸の範囲が変わること（FR-033）、目盛をそろえない設定がないこと、帯の解析の設定が左右別にあり目盛は 1 つ（FR-034）、見出し・凡例にそれぞれのファイル名（FR-034）、比べるのをやめると主の解析に戻ること（受け入れ条件 1〜4、7）。2 つのデータの点の数が違っても、目盛の「自動」が両方を含む範囲になること（spec の Edge Cases）
+- [X] T080 [P] [US3] `UnitTests/ViewModels/OverlayTests.cs` を書く。サーボ応答精度・直線精度で「重ねる」とグラフのモデルに 2 つのデータの系列が見分けのつく描き方と凡例（ファイル名）で入ること。真円精度で、計算に使った半径が同じなら重ねられ、理想円と破線の円は 1 組だけ、ずれ・開始 30° の範囲・スタート点はデータごとに見分けられること。半径が違えば `CanOverlay` が false で理由と 2 つの半径を返し、重ねている途中で一方の半径を変えて「解析」すると `SideBySide` に切り替わって知らせること（受け入れ条件 5、6。FR-032）
+- [X] T081 [P] [US3] `E2ETests/UserStory3Tests.cs` を書く。真円精度を選び、`Analysis.OpenCsv` で 1 つ目、`Compare.OpenCsv` で 2 つ目の CSV を開き、`Compare.Mode.SideBySide` で 2 つのグラフが並ぶこと、解析を選ぶ・CSV を開く・比べるデータを開く・「並べる」を選ぶの 4 回以内の操作で並べて比べられること（SC-006）、半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること
 
 ### Implementation for User Story 3
 
-- [ ] T082 [US3] `ViewModels/Hosting/ComparisonState.cs` を作り、`AnalysisHostViewModel.cs` に「比べる」「やめる」「並べる／重ねる」を足す。「並べる」は同じモジュールの ViewModel を 2 つ作って `ScaleState` を共有させる（ADR-008。解析ごとに作らない）。`AnalysisViewModelBase.cs` に、相手の `AnalysisTarget` と `CanOverlay(primary, secondary, out reason)` の既定の実装（true）を足す。T079 を通す
-- [ ] T083 [P] [US3] `ServoResponseViewModel.cs` と `LinearityViewModel.cs` に「重ねる」のグラフのモデル（2 つのデータの系列）を足す
-- [ ] T084 [P] [US3] `CircularityViewModel.cs` に「重ねる」のグラフのモデルと、`CanOverlay`（計算に使った半径が同じかどうか。中心は違ってよい）を足す。半径が違うようになったら `SideBySide` に切り替えて知らせる。T080 を通す
-- [ ] T085 [US3] `App/Views/AnalysisHostView.xaml` を作る（解析を 1 つ広く出す、並べるときは左右に 2 つ、見出しにファイル名、帯は解析の設定を左右に並べて目盛は 1 つ）。`Compare.*` の AutomationId を付ける。比べる相手を選ぶ画面（同じ解析で、ほかのデータの一覧）を `App/Views/ComparePickerDialog.xaml` に作る
-- [ ] T086 [US3] User Story 3 で使う文字列（比べる、やめる、並べる、重ねる、重ねられない理由）を 2 つの resx に足す
-- [ ] T087 [US3] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 3 を確かめる
+- [X] T082 [US3] `ViewModels/Hosting/ComparisonState.cs` を作り、`AnalysisHostViewModel.cs` に「比べる」「やめる」「並べる／重ねる」を足す。「並べる」は同じモジュールの ViewModel を 2 つ作って `ScaleState` を共有させる（ADR-008。解析ごとに作らない）。`AnalysisViewModelBase.cs` に、相手の `AnalysisTarget` と `CanOverlay(primary, secondary, out reason)` の既定の実装（true）を足す。T079 を通す
+- [X] T083 [P] [US3] `ServoResponseViewModel.cs` と `LinearityViewModel.cs` に「重ねる」のグラフのモデル（2 つのデータの系列）を足す
+- [X] T084 [P] [US3] `CircularityViewModel.cs` に「重ねる」のグラフのモデルと、`CanOverlay`（計算に使った半径が同じかどうか。中心は違ってよい）を足す。半径が違うようになったら `SideBySide` に切り替えて知らせる。T080 を通す
+- [X] T085 [US3] `App/Views/AnalysisHostView.xaml` を作る（解析を 1 つ広く出す、並べるときは左右に 2 つ、見出しにファイル名、帯は解析の設定を左右に並べて目盛は 1 つ）。`Compare.*` の AutomationId を付ける。比べる相手を選ぶ画面（同じ解析で、ほかのデータの一覧）を `App/Views/ComparePickerDialog.xaml` に作る（→ ADR-016 で、比べる相手はタブの中で CSV をもう 1 つ開いて選ぶ形になったので、作らなかった。解析の画面は、比べるときに組み立て直せるよう、グラフ・解析の設定・目盛の 3 つの部品に分けた。contracts/analysis-module.md「画面の層」）
+- [X] T086 [US3] User Story 3 で使う文字列（比べる、やめる、並べる、重ねる、重ねられない理由）を 2 つの resx に足す
+- [X] T087 [US3] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 3 を確かめる。→ 2026-12-01 Shunsuke が確かめた（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #16、#17。ADR-018 で、比べる相手をほかのタブから選ぶ形と、横軸の起点を合わせる機能に変えた。作り直しは Phase 5b）
 
 **Checkpoint**: 変える前と後を同じ目盛で比べられる
+
+---
+
+## Phase 5b: User Story 3 の作り直し（ADR-018。比べる相手はほかのタブ、横軸の起点を合わせる）
+
+**Goal**: 比べる相手を同じ解析のほかのタブから選ぶ形にし、帯は「左／右」の切り替えにする。横軸のずらし量と、直線精度の「範囲の中の番号」で起点を合わせられるようにする（[ADR-018](../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)、FR-032〜034b、User Story 3 の受け入れ条件 1〜10、SC-006）
+
+**Independent Test**: 同じ解析の 2 つのタブを開いた状態から、相手のタブを選ぶ 1 回の操作で重ねて比べられ、ずらし量で動き始めを合わせられ、相手のタブを閉じると比べるのをやめて知らせる
+
+**残すもの**: PR #16 で作った、重ねたグラフの作り方、目盛の共有、並べるときの自動の範囲のそろえ方（ChartHarmonizer）、画面の部品の分け方（グラフ・解析の設定・目盛）、真円精度の半径の判定
+
+### Tests for Phase 5b ⚠️
+
+- [X] T146 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を作り直す。相手の候補（同じ解析で、データがあり、どの組にも入っていないほかのタブ。候補がなければ知らせる）、相手を選ぶと比べ始め、重ねられるなら `Overlay`・できなければ `SideBySide` で始まること、見出しに相手のファイル名（「⇔」）、相手のタブが比べている間は主の目盛を使い、やめると比べる前の目盛に戻ること、帯の「右」の解析の設定が相手のタブの ViewModel そのものであること、1 つのタブは 1 つの組にだけ入れること、相手のタブを閉じる・データを置き換えると比べるのをやめて知らせること、主のタブを閉じるとやめること（受け入れ条件 1〜3、7、10。FR-032〜034）
+- [X] T147 [P] [US3] `UnitTests/ViewModels/AxisAlignmentTests.cs` を書く。横軸のずらし量で、並べる・重ねるのどちらでも、そのデータの系列の横の値だけがずれ、計算の結果（Result）は変わらないこと、グラフに出す設定にずらし量が出ること（サーボ応答精度は ms、直線精度は点の数）、直線精度の横軸を `RangeIndex` にすると範囲の始まりが 1 になり、比べるときは両方に効くこと（受け入れ条件 8、9。FR-034a、FR-034b）
+- [X] T148 [P] [US3] `E2ETests/UserStory3Tests.cs` を作り直す。真円精度のタブを 2 つ開いてそれぞれに CSV を読み込み、`Compare.Partner` で相手を選ぶ 1 回の操作で比べ始めること（SC-006）、`Compare.Side.Right` で相手の解析の設定を出して半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること、相手のタブを閉じると比べるのをやめること。サーボ応答精度で `Compare.Offset.Right` を入れられること
+
+### Implementation for Phase 5b
+
+- [X] T149 [US3] `ViewModels/Hosting/ComparisonState.cs`、`AnalysisHostViewModel.cs`（`AnalysisTabViewModel`）を作り直す。相手はほかのタブの ViewModel（作らない）。相手の目盛を一時的に主の目盛にし、やめたら戻す。相手の候補、1 つの組にだけ入れる決まり、タブを閉じる・データを置き換えたときにやめて知らせる処理、見出しの「⇔」、比べ方の初め。`MainViewModel.cs` の「比べるデータを開く」（`OpenCompareCsvCommand`、`OpenCompareCsvAsync`）を消す。T146 を通す
+- [X] T150 [US3] 横軸のずらし量を足す。`ComparisonState` がデータごとのずらし量を持ち、`AnalysisViewModelBase` に表示だけのずらし量（`DisplayXOffset`）を渡す。`ServoResponseViewModel.cs`（ms）と `LinearityViewModel.cs`（L・Ex・Ey の点の数）のグラフのモデル（並べる・重ねる）と、グラフに出す設定の文に反映する。T147 を通す
+- [X] T151 [US3] `ScaleState` に直線精度の横軸の選び方（`IndexAxis`）を足し、`LinearityViewModel.cs` のグラフのモデル（並べる・重ねる）と `App/Analyses/LinearityScaleView.xaml`（新しく作る。`Scale.IndexAxis`）に反映する。T147 を通す
+- [X] T152 [US3] `App/Views/AnalysisHostView.xaml` を作り直す。帯の「比べる」に相手の選択（`Compare.Partner`、候補がなければ `Compare.NoPartner`）、比べ方、ずらし量（`Compare.Offset.Left` / `.Right`）、やめる。データと解析の設定は「左／右」の切り替え（`Compare.Side.Left` / `.Right`）で 1 つ分だけ出す。`Compare.OpenCsv` をなくす。T148 を通す
+- [X] T153 [US3] Phase 5b で使う文字列（比べる相手、候補がないときの案内、左／右、ずらし量、範囲の中の番号、相手のタブを閉じた知らせ）を 2 つの resx に足し、使わなくなった文字列（比べるデータを開く、など）を消す
+- [X] T154 [US3] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 3 を確かめ直す。→ 2026-12-02 Shunsuke が確かめた（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #18〜#22。#18〜#20、#22 を直し、#21 は spec 003）
+
+**Checkpoint**: トライを繰り返したタブの中から 2 つを選んで、起点を合わせて重ねられる
 
 ---
 
@@ -288,7 +315,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 ### Tests for User Story 5 ⚠️
 
 - [ ] T097 [P] [US5] `UnitTests/Data/DataCsvWriterTests.cs` を書く。[contracts/data-csv.md](contracts/data-csv.md)「アプリが書くデータの CSV」の形で書いた CSV を `CsvImporter` で読むと、すべての値（`Decimal` は `G17` で往復、`Hex`、`Time`）が同じになること。説明行が日本語でも英語でも読め、日本語の項目名が化けずに列の役割が見分けられること（UTF-8 の BOM で UTF-8 と判定されること。状態のファイルの ZIP から取り出したファイルをそのまま読む場合も含む。FR-041）
-- [ ] T098 [P] [US5] `UnitTests/Persistence/StateFileTests.cs` を書く（[contracts/state-file.md](contracts/state-file.md)）。作業全体（3 つのデータ、真円精度と直線精度のタブ、直線精度で比べている）と解析ごと（比べている直線精度）を保存して読むと、データのすべての値、列の役割（直した印も）、入力欄の設定と計算に使った設定、目盛、比べる組み合わせが同じになること（SC-004、受け入れ条件 1、2）。`formatVersion` を 2 にして知らない項目を足したファイルを開け、新しい版の知らせが出ること、必須でない項目を消したファイルを既定の値で開けること、ZIP でない・`manifest.json` がない・`files` にあるファイルがない・データの CSV が読めない、のそれぞれで開かずに理由を返すこと、`kind` と拡張子が違えば `kind` に従って知らせること、ZIP の中の CSV を取り出して `CsvImporter` で読めること（受け入れ条件 5〜7）
+- [ ] T098 [P] [US5] `UnitTests/Persistence/StateFileTests.cs` を書く（[contracts/state-file.md](contracts/state-file.md)）。比べる組は、主のタブと相手のタブ、比べ方、横軸のずらし量で持つ（ADR-018。比べている主のタブの解析ごとのファイルには、相手の解析とデータも入る）。作業全体（3 つのデータ、真円精度と直線精度のタブ、直線精度で比べている）と解析ごと（比べている直線精度）を保存して読むと、データのすべての値、列の役割（直した印も）、入力欄の設定と計算に使った設定、目盛、比べる組み合わせが同じになること（SC-004、受け入れ条件 1、2）。`formatVersion` を 2 にして知らない項目を足したファイルを開け、新しい版の知らせが出ること、必須でない項目を消したファイルを既定の値で開けること、ZIP でない・`manifest.json` がない・`files` にあるファイルがない・データの CSV が読めない、のそれぞれで開かずに理由を返すこと、`kind` と拡張子が違えば `kind` に従って知らせること、ZIP の中の CSV を取り出して `CsvImporter` で読めること（受け入れ条件 5〜7）
 - [ ] T099 [P] [US5] `UnitTests/ViewModels/WorkspaceSaveLoadTests.cs` を書く。作業全体のファイルを開くと今の作業が置き換わり、解析ごとのファイルを開くと加わること（Id が重なれば振り直す。受け入れ条件 3）、作業全体の中の 1 つの解析を解析ごとのファイルに保存できること（受け入れ条件 4）、英語の画面で保存したファイルを日本語の画面で開けること（逆も。User Story 7 の受け入れ条件 4）
 - [ ] T100 [P] [US5] `UnitTests/ViewModels/UnsavedChangesTests.cs` を書く（FR-039a、ADR-014）。解析の中の変更（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）で `AnalysisInstance.IsDirty` が true になり、その解析を `.tpcva` に保存するか作業全体を保存すると false になること。作業全体の変更（タブを開く・閉じる、タブに CSV を読み込む・置き換える、列の役割を直す。ADR-016）で `IsWorkspaceDirty` が true になり、作業全体の保存でだけ false になること。入力欄を元の値に戻すと変更なしになること。閉じる・作業全体のファイルを開く操作で、`HasUnsavedChanges` が false なら確かめず、true なら確認を求め、「保存して閉じる」（名前がなければ保存先を選ぶ。取り消し・失敗なら閉じない）、「保存しないで閉じる」、「キャンセル」のとおりに動くこと、確認に保存していない解析の名前とデータのファイル名が並ぶこと（受け入れ条件 8〜10）
 - [ ] T101 [P] [US5] `E2ETests/UserStory5Tests.cs` を書く。CSV を開いて解析の設定を変えたまま主の窓を閉じると `UnsavedChangesDialog` が出て、`UnsavedChangesDialog.Cancel` で閉じないこと

@@ -122,13 +122,19 @@ namespace TpcVisualLogging.Plotting
         private static void AddSeries(Plot plot, ChartSeries s)
         {
             var color = Palette.GetColor(s.ColorIndex);
-            if (s.IsEvenlySpaced && s.Style == SeriesStyle.Line)
+            if (s.IsEvenlySpaced && (s.Style == SeriesStyle.Line || s.Style == SeriesStyle.DashedLine))
             {
-                // 等間隔の系列は Signal（間引きを部品が行い、大量の点でも速い）
+                // 等間隔の系列は Signal（間引きを部品が行い、大量の点でも速い）。重ねるときの 2 つ目は破線
                 var sig = plot.Add.Signal(s.Y, s.EvenStepX!.Value);
                 sig.Data.XOffset = s.EvenStartX!.Value;
                 sig.Color = color;
+                sig.LineWidth = s.LineWidth;
                 sig.LegendText = s.Name;
+                if (s.Style == SeriesStyle.DashedLine)
+                {
+                    sig.LinePattern = LinePattern.Dashed;
+                }
+
                 return;
             }
 
@@ -138,7 +144,7 @@ namespace TpcVisualLogging.Plotting
             switch (s.Style)
             {
                 case SeriesStyle.Line:
-                    sc.LineWidth = 1;
+                    sc.LineWidth = s.LineWidth;
                     sc.MarkerSize = 0;
                     break;
                 case SeriesStyle.Points:
@@ -147,7 +153,7 @@ namespace TpcVisualLogging.Plotting
                     sc.MarkerShape = MarkerShape.FilledSquare;
                     break;
                 case SeriesStyle.DashedLine:
-                    sc.LineWidth = 1;
+                    sc.LineWidth = s.LineWidth;
                     sc.MarkerSize = 0;
                     sc.LinePattern = LinePattern.Dashed;
                     break;

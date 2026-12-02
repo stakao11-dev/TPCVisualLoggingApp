@@ -47,22 +47,39 @@ namespace TpcVisualLogging.ViewModels.Charts
 
         /// <summary>注記（量子化誤差、TPC-Excel との違いなど）。</summary>
         public IReadOnlyList<string> Notes { get; }
+
+        /// <summary>軸だけを変えたものを作る。</summary>
+        public ChartModel WithAxes(ChartAxis xAxis, ChartAxis yAxis) =>
+            new ChartModel(Name, Title, xAxis, yAxis, Series, EqualAspect, AppliedSettingsText, ScaleText, Notes);
     }
 
     /// <summary>グラフの軸。</summary>
     public sealed class ChartAxis
     {
-        public ChartAxis(string label, AxisRange? range = null, bool showTickLabels = true)
+        /// <param name="label">軸の名前。</param>
+        /// <param name="range">利用者が目盛で決めた範囲。null なら自動。</param>
+        /// <param name="showTickLabels">目盛の数値を出すか。</param>
+        /// <param name="defaultRange">自動のときの初めの範囲（真円精度の ±7R/6 など）。null ならデータに合わせる。</param>
+        public ChartAxis(string label, AxisRange? range = null, bool showTickLabels = true, AxisRange? defaultRange = null)
         {
             Label = label;
-            Range = range;
+            Range = range ?? defaultRange;
+            IsAuto = range == null;
             ShowTickLabels = showTickLabels;
         }
 
         public string Label { get; }
 
-        /// <summary>範囲。null なら自動。</summary>
+        /// <summary>描く範囲。null ならデータに合わせる。</summary>
         public AxisRange? Range { get; }
+
+        /// <summary>
+        /// 利用者が目盛で範囲を決めていない（自動）か。比べるときは、自動の軸を 2 つのデータの両方が入る範囲にそろえる（spec の Edge Cases）。
+        /// </summary>
+        public bool IsAuto { get; }
+
+        /// <summary>自動の軸の範囲を変えたものを作る（比べるときにそろえるため）。</summary>
+        public ChartAxis WithAutoRange(AxisRange range) => new ChartAxis(Label, null, ShowTickLabels, range);
 
         /// <summary>目盛の数値を出すか（真円精度は出さない。FR-026）。</summary>
         public bool ShowTickLabels { get; }
@@ -88,7 +105,7 @@ namespace TpcVisualLogging.ViewModels.Charts
     public sealed class ChartSeries
     {
         public ChartSeries(string name, double[] x, double[] y, SeriesStyle style, int colorIndex,
-            float markerSize = 3, bool visible = true, double? evenStartX = null, double? evenStepX = null)
+            float markerSize = 3, bool visible = true, double? evenStartX = null, double? evenStepX = null, float lineWidth = 1)
         {
             if (x == null || y == null || x.Length != y.Length)
             {
@@ -104,7 +121,13 @@ namespace TpcVisualLogging.ViewModels.Charts
             Visible = visible;
             EvenStartX = evenStartX;
             EvenStepX = evenStepX;
+            LineWidth = lineWidth;
         }
+
+        /// <summary>
+        /// 線の太さ（線と破線のとき）。重ねたときは、下に描く 1 つ目を太く、上に描く 2 つ目を細くして、重なっても両方が見えるようにする（MVP の確認 #19）。
+        /// </summary>
+        public float LineWidth { get; }
 
         /// <summary>凡例に出す名前。</summary>
         public string Name { get; }

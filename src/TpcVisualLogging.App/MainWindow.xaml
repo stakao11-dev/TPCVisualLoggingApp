@@ -89,8 +89,8 @@
         </TabControl.ItemTemplate>
         <TabControl.ContentTemplate>
           <DataTemplate>
-            <!-- 解析の ViewModel の型から、[AnalysisView] の画面が選ばれる（Bootstrapper） -->
-            <ContentControl Content="{Binding ViewModel}" />
+            <!-- タブの中身（1 つのデータ・並べる・重ねる）。解析ごとの部品は [AnalysisView] の印で選ぶ（Bootstrapper） -->
+            <views:AnalysisHostView />
           </DataTemplate>
         </TabControl.ContentTemplate>
       </TabControl>

@@ -141,11 +141,73 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
                 new ChartModel(
                     "Main",
                     BuildTitle("Analysis_Circularity"),
-                    new ChartAxis("X", Scale.Get(AxisX) ?? initial, showTickLabels: false),
-                    new ChartAxis("Y", Scale.Get(AxisY) ?? initial, showTickLabels: false),
+                    new ChartAxis("X", Scale.Get(AxisX), showTickLabels: false, defaultRange: initial),
+                    new ChartAxis("Y", Scale.Get(AxisY), showTickLabels: false, defaultRange: initial),
                     series,
                     equalAspect: true,
                     appliedSettingsText: Text.Format("Circle_AppliedSettings", r, applied.CenterX, applied.CenterY, scale),
+                    scaleText: BuildScaleText((AxisX, "X"), (AxisY, "Y"))),
+            };
+        }
+
+        /// <summary>計算に使った半径が同じときだけ重ねられる（中心は違ってよい。FR-032）。どちらかがまだ計算していなければ重ねられる。</summary>
+        public override bool CanOverlayWith(AnalysisViewModelBase other, out string reason)
+        {
+            reason = string.Empty;
+            if (other is CircularityViewModel o && AppliedSettings != null && o.AppliedSettings != null &&
+                !AppliedSettings.Radius.Equals(o.AppliedSettings.Radius))
+            {
+                reason = Text.Format("Compare_RadiusDiffers", AppliedSettings.Radius, o.AppliedSettings.Radius);
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 重ねたグラフ（User Story 3 の受け入れ条件 5）。理想円と破線の円は 1 組だけ。ずれ・開始 30° の範囲・スタート点はデータごとに色を変える。
+        /// </summary>
+        protected override IReadOnlyList<ChartModel> BuildOverlay(CircularitySettings applied, CircularityResult result,
+            AnalysisViewModel<CircularitySettings, CircularityResult> other, CircularitySettings otherApplied, CircularityResult otherResult)
+        {
+            double r = applied.Radius;
+            double scale = Scale.DeviationScale ?? DefaultDeviationScale;
+            var (ix, iy) = CircularityCalculator.IdealCircle(r);
+            var (innerX, innerY) = CircularityCalculator.IdealCircle(r - (r / 12));
+            var (outerX, outerY) = CircularityCalculator.IdealCircle(r + (r / 12));
+            var series = new List<ChartSeries>
+            {
+                new ChartSeries(Text.Get("Circle_IdealCircle"), ix, iy, SeriesStyle.Line, 3),
+                new ChartSeries(Text.Format("Circle_IdealMinus", scale), innerX, innerY, SeriesStyle.DashedLine, 7),
+                new ChartSeries(Text.Format("Circle_IdealPlus", scale), outerX, outerY, SeriesStyle.DashedLine, 7),
+            };
+
+            void AddData(AnalysisViewModelBase owner, CircularityResult res, double radius, int dataColor, int startColor)
+            {
+                var (sx, sy) = CircularityCalculator.ScaledPositions(res, radius, scale);
+                int startCount = Math.Min(res.StartRangeCount, sx.Length);
+                series.Add(new ChartSeries(OverlaySeriesName(owner, Text.Get("Circle_Data")), sx, sy, SeriesStyle.Points, dataColor, markerSize: 2));
+                series.Add(new ChartSeries(OverlaySeriesName(owner, Text.Get("Circle_Start30")), sx.Take(startCount).ToArray(), sy.Take(startCount).ToArray(), SeriesStyle.Points, startColor, markerSize: 4));
+                series.Add(new ChartSeries(OverlaySeriesName(owner, Text.Get("Circle_StartPoint")), sx.Take(1).ToArray(), sy.Take(1).ToArray(), SeriesStyle.OpenCircle, startColor, markerSize: 10));
+            }
+
+            AddData(this, result, r, 0, 1);
+            AddData(other, otherResult, otherApplied.Radius, 2, 4);
+
+            var initial = new AxisRange(-(r * 7 / 6), r * 7 / 6);
+            string appliedText =
+                OverlaySeriesName(this, Text.Format("Circle_AppliedSettings", r, applied.CenterX, applied.CenterY, scale)) + "\n" +
+                OverlaySeriesName(other, Text.Format("Circle_AppliedSettings", otherApplied.Radius, otherApplied.CenterX, otherApplied.CenterY, scale));
+            return new[]
+            {
+                new ChartModel(
+                    "Main",
+                    BuildOverlayTitle("Analysis_Circularity", other),
+                    new ChartAxis("X", Scale.Get(AxisX), showTickLabels: false, defaultRange: initial),
+                    new ChartAxis("Y", Scale.Get(AxisY), showTickLabels: false, defaultRange: initial),
+                    series,
+                    equalAspect: true,
+                    appliedSettingsText: appliedText,
                     scaleText: BuildScaleText((AxisX, "X"), (AxisY, "Y"))),
             };
         }

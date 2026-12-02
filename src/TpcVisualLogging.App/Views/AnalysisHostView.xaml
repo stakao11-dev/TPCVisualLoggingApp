@@ -1,0 +1,197 @@
+<UserControl x:Class="TpcVisualLogging.App.Views.AnalysisHostView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
+             xmlns:comp="clr-namespace:TpcVisualLogging.App.Composition"
+             xmlns:views="clr-namespace:TpcVisualLogging.App.Views">
+  <!--
+    解析のタブの中身（T085。ADR-008 の案 E、ADR-016、FR-032〜FR-034）。DataContext は AnalysisTabViewModel。
+    - 1 つのデータ: 解析のグラフを広く出す。
+    - 並べる: 同じ解析のグラフを左右に 2 つ。見出しにそれぞれのファイル名。自動の軸は左右でそろう（ViewModel が行う）。
+    - 重ねる: 解析の ViewModel が作った重ねたグラフを、同じグラフの部品で 1 つ出す。
+    右の帯: 比べているときは「左／右」の切り替えで、データと解析の設定を 1 つ分だけ出す（ADR-018）。
+    比べる（相手のタブを選ぶ、比べ方、横軸のずらし量、やめる）、目盛（1 つだけ）。
+    解析ごとの部品（グラフ、解析の設定、目盛）は [AnalysisView] の印で選ぶ（AnalysisPartSelector）。
+  -->
+  <UserControl.Resources>
+    <comp:AnalysisPartSelector x:Key="ChartsPart" Part="Charts" />
+    <comp:AnalysisPartSelector x:Key="SettingsPart" Part="Settings" />
+    <comp:AnalysisPartSelector x:Key="ScalePart" Part="Scale" />
+    <Style x:Key="SideHeader" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Margin" Value="0,8,0,2" />
+    </Style>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="300" />
+    </Grid.ColumnDefinitions>
+
+    <!-- グラフ -->
+    <DockPanel Grid.Column="0" Margin="0,0,8,0">
+      <StackPanel DockPanel.Dock="Bottom">
+        <views:ParityNotesPanel DataContext="{Binding ViewModel}" />
+        <views:ParityNotesPanel DataContext="{Binding Comparison.Secondary}"
+                                Visibility="{Binding DataContext.IsComparing, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}" />
+      </StackPanel>
+      <Grid>
+        <!-- 1 つのデータ -->
+        <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ChartsPart}"
+                        Visibility="{Binding IsComparing, Converter={StaticResource InverseBoolToVisibility}}" />
+
+        <!-- 並べる -->
+        <!-- 左右の境界は動かせる（MVP の確認 #22） -->
+        <Grid Visibility="{Binding Comparison.IsSideBySide, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+              views:SplitLayout.Key="Compare.SideBySide">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="200" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" MinWidth="200" />
+          </Grid.ColumnDefinitions>
+          <views:AutomationSection Grid.Column="0" Margin="0,0,2,0" AutomationProperties.AutomationId="Compare.Left">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" HorizontalAlignment="Center" FontWeight="SemiBold"
+                         AutomationProperties.AutomationId="Compare.Header.Left"
+                         Text="{Binding ViewModel.Dataset.SourceFileName, StringFormat={x:Static loc:Strings.Compare_Primary}}" />
+              <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ChartsPart}" />
+            </DockPanel>
+          </views:AutomationSection>
+          <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Style="{StaticResource ChartSplitter}"
+                        AutomationProperties.AutomationId="Compare.Splitter" />
+          <views:AutomationSection Grid.Column="2" Margin="2,0,0,0" AutomationProperties.AutomationId="Compare.Right">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" HorizontalAlignment="Center" FontWeight="SemiBold"
+                         AutomationProperties.AutomationId="Compare.Header.Right"
+                         Text="{Binding Comparison.Secondary.Dataset.SourceFileName, StringFormat={x:Static loc:Strings.Compare_Secondary}}" />
+              <ContentControl Content="{Binding Comparison.Secondary}" ContentTemplateSelector="{StaticResource ChartsPart}" />
+            </DockPanel>
+          </views:AutomationSection>
+        </Grid>
+
+        <!-- 重ねる -->
+        <views:AutomationSection AutomationProperties.AutomationId="Compare.Overlay"
+                                 Visibility="{Binding Comparison.IsOverlay, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+          <Grid>
+            <ContentControl Content="{Binding Comparison.Overlay}" ContentTemplateSelector="{StaticResource ChartsPart}" />
+            <TextBlock Text="{x:Static loc:Strings.Compare_OverlayNeedsRun}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+                       Visibility="{Binding Comparison.Overlay.HasApplied, Converter={StaticResource InverseBoolToVisibility}, FallbackValue=Collapsed}" />
+          </Grid>
+        </views:AutomationSection>
+      </Grid>
+    </DockPanel>
+
+    <!-- 右の帯 -->
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="8,0,4,0">
+        <!-- 比べているときは、データと解析の設定を「左／右」で切り替えて 1 つ分だけ出す（FR-034、ADR-018） -->
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                    Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}">
+          <RadioButton AutomationProperties.AutomationId="Compare.Side.Left" Content="{x:Static loc:Strings.Compare_SideLeft}"
+                       IsChecked="{Binding Comparison.IsLeftShown, FallbackValue=True}" Margin="0,0,12,0" />
+          <RadioButton AutomationProperties.AutomationId="Compare.Side.Right" Content="{x:Static loc:Strings.Compare_SideRight}"
+                       IsChecked="{Binding Comparison.IsRightShown, FallbackValue=False}" />
+        </StackPanel>
+
+        <!-- データ（「CSV を開く」はこのタブのデータだけ。右のデータは相手のタブで開き直す） -->
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.DatasetList_Header}" />
+        <Button AutomationProperties.AutomationId="Analysis.OpenCsv" Content="{x:Static loc:Strings.Analysis_OpenCsv}"
+                Command="{Binding DataContext.OpenCsvCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                HorizontalAlignment="Stretch" Padding="8,4"
+                Visibility="{Binding Comparison.IsRightShown, Converter={StaticResource InverseBoolToVisibility}, FallbackValue=Visible}" />
+        <views:DataPanel DataContext="{Binding BandViewModel}" />
+
+        <!-- 解析の設定 -->
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
+        <ContentControl Content="{Binding BandViewModel}" ContentTemplateSelector="{StaticResource SettingsPart}" />
+        <views:AnalysisRunPanel DataContext="{Binding BandViewModel}" />
+
+        <!-- 比べる（FR-032〜FR-034a。このタブにデータを読み込んでから） -->
+        <StackPanel Visibility="{Binding ViewModel.HasData, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Compare_Header}" />
+          <TextBlock AutomationProperties.AutomationId="Compare.StoppedNotice" Text="{Binding CompareNotice}"
+                     TextWrapping="Wrap" Foreground="#0F6CBD" FontWeight="SemiBold" Margin="0,0,0,4"
+                     Visibility="{Binding CompareNotice, Converter={StaticResource NonEmptyToVisibility}}" />
+
+          <!-- 比べていないとき: 相手のタブを選ぶ（1 回の操作。SC-006） -->
+          <StackPanel Visibility="{Binding IsComparing, Converter={StaticResource InverseBoolToVisibility}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Compare_PartnerLabel}" />
+            <ComboBox AutomationProperties.AutomationId="Compare.Partner"
+                      ItemsSource="{Binding PartnerCandidates}" DisplayMemberPath="Header"
+                      SelectedItem="{Binding SelectedPartner}" />
+            <TextBlock AutomationProperties.AutomationId="Compare.NoPartner" Text="{x:Static loc:Strings.Compare_NoPartner}"
+                       TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0"
+                       Visibility="{Binding HasNoPartnerCandidates, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+
+          <!-- 比べているとき -->
+          <StackPanel Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding Partner.ViewModel.Dataset.SourceFileName, StringFormat={x:Static loc:Strings.Compare_ComparingWith}}"
+                       TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+              <RadioButton AutomationProperties.AutomationId="Compare.Mode.Overlay" Content="{x:Static loc:Strings.Compare_Overlay}"
+                           IsChecked="{Binding Comparison.IsOverlay, FallbackValue=False}"
+                           IsEnabled="{Binding Comparison.CanOverlay, FallbackValue=False}" Margin="0,0,12,0" />
+              <RadioButton AutomationProperties.AutomationId="Compare.Mode.SideBySide" Content="{x:Static loc:Strings.Compare_SideBySide}"
+                           IsChecked="{Binding Comparison.IsSideBySide, FallbackValue=False}" />
+            </StackPanel>
+            <TextBlock AutomationProperties.AutomationId="Compare.OverlayUnavailableReason" Text="{Binding Comparison.OverlayUnavailableReason}"
+                       TextWrapping="Wrap" Foreground="#9A5B00" Margin="0,4,0,0"
+                       Visibility="{Binding Comparison.OverlayUnavailableReason, Converter={StaticResource NonEmptyToVisibility}, FallbackValue=Collapsed}" />
+            <TextBlock AutomationProperties.AutomationId="Compare.Notice" Text="{Binding Comparison.Notice}"
+                       TextWrapping="Wrap" Foreground="#0F6CBD" FontWeight="SemiBold" Margin="0,4,0,0"
+                       Visibility="{Binding Comparison.Notice, Converter={StaticResource NonEmptyToVisibility}, FallbackValue=Collapsed}" />
+
+            <!-- 横軸のずらし量（FR-034a。表示だけ。時間や点の番号を横軸に持つ解析だけ） -->
+            <StackPanel Visibility="{Binding Comparison.SupportsXOffset, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+              <TextBlock Style="{StaticResource FieldLabel}">
+                <Run Text="{x:Static loc:Strings.Compare_OffsetHeader}" /><Run Text="{Binding Comparison.XOffsetUnit, Mode=OneWay, StringFormat=（{0}）}" />
+              </TextBlock>
+              <!-- 数値の入力欄（ピッタリ合わせる）と、▲▼・ホイール（マウスで少しずつ。1 刻みは 1 点ぶん。Shift で 10 刻み。MVP の確認 #18） -->
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideLeft}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Left" Margin="0,2" Tag="Left"
+                         PreviewMouseWheel="OnOffsetMouseWheel"
+                         Text="{Binding Comparison.PrimaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
+                <RepeatButton Grid.Row="0" Grid.Column="2" Content="▲" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Left.Up" Command="{Binding Comparison.PrimaryOffsetUpCommand}" />
+                <RepeatButton Grid.Row="0" Grid.Column="3" Content="▼" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Left.Down" Command="{Binding Comparison.PrimaryOffsetDownCommand}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideRight}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Right" Margin="0,2" Tag="Right"
+                         PreviewMouseWheel="OnOffsetMouseWheel"
+                         Text="{Binding Comparison.SecondaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
+                <RepeatButton Grid.Row="1" Grid.Column="2" Content="▲" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Right.Up" Command="{Binding Comparison.SecondaryOffsetUpCommand}" />
+                <RepeatButton Grid.Row="1" Grid.Column="3" Content="▼" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Right.Down" Command="{Binding Comparison.SecondaryOffsetDownCommand}" />
+              </Grid>
+              <TextBlock Text="{x:Static loc:Strings.Compare_OffsetError}" Foreground="#C42B1C" TextWrapping="Wrap"
+                         Visibility="{Binding Comparison.HasOffsetError, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            </StackPanel>
+
+            <Button AutomationProperties.AutomationId="Compare.Stop" Content="{x:Static loc:Strings.Compare_Stop}"
+                    Command="{Binding StopComparingCommand}" HorizontalAlignment="Stretch" Padding="8,2" Margin="0,6,0,0" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- 目盛（比べるときも 1 つだけ。FR-033） -->
+        <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ScalePart}" />
+        <TextBlock Text="{x:Static loc:Strings.Compare_ScaleShared}" Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
+                   Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

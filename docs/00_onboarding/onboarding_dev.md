@@ -250,6 +250,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | [ADR-015](../02_design/decisions/ADR-015_comm-library-deployment.md) | 通信するときは、アプリをパッケージのフォルダに置き、`rt64ecdrv.ini` を読み（読むだけ）、`devlp/Lib-Com/Rt64eccomnt64.dll` を完全なパスで動的に読み込む。宣言は使う関数だけを自分で書き、送信はロギングのコマンドの許可リストのクラス 1 つに集める（原則 I）。通信できないときは CSV の取り込みだけで動く |
 | [ADR-016](../02_design/decisions/ADR-016_analysis-first-flow.md) | 解析を先に選んで空のタブを作り、そのタブにデータを読み込む（TPC-Excel と同じ順）。左のデータの一覧はなくす（ADR-008 の一部を置き換え）。X-Y の軌跡は真円精度・直線精度のタブの中にだけ出す |
 | [ADR-017](../02_design/decisions/ADR-017_control-cycle-unit.md) | 制御周期は ms と μs のどちらでも入れられる（入力欄の横で単位を選ぶ）。中の値と、グラフ・CSV・状態のファイルは ms のまま |
+| [ADR-018](../02_design/decisions/ADR-018_compare-across-tabs.md) | 比べる相手は同じ解析のほかのタブから選ぶ（各タブは 1 つのデータ。ADR-016 の一部を置き換え）。比べるときの帯は「左／右」の切り替え。横軸のずらし量と、直線精度の「範囲の中の番号」で起点を合わせられる（表示だけ） |
 | [backlog.md](../02_design/backlog.md) | 今は入れないが、将来入れたい機能の候補（リアルタイム表示、RTMC64-M3・SLM8000・PLMC-M3EX への対応、保存した目盛の共有） |
 
 ### 03_reference: 製品ごとのマニュアル

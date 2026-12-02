@@ -30,6 +30,16 @@ namespace TpcVisualLogging.ViewModels.Scales
         public override string ToString() => $"[{Min}, {Max}]";
     }
 
+    /// <summary>直線精度の L・Ex・Ey の横軸の選び方（FR-034b、ADR-018）。</summary>
+    public enum IndexAxisMode
+    {
+        /// <summary>点の番号（TPC-Excel と同じ。初め）。</summary>
+        PointNumber,
+
+        /// <summary>範囲の中の番号（範囲の始まりを 1 とする。比べるときに起点を合わせる）。</summary>
+        RangeIndex,
+    }
+
     /// <summary>
     /// 目盛（data-model §3 の ScaleState）。変えても計算し直さない値（FR-013）。
     /// 軸の名前ごとに範囲か「自動」（null）を持つ。真円精度は偏差スケールも持つ。
@@ -39,6 +49,7 @@ namespace TpcVisualLogging.ViewModels.Scales
     {
         private readonly Dictionary<string, AxisRange?> _ranges = new Dictionary<string, AxisRange?>(StringComparer.Ordinal);
         private double? _deviationScale;
+        private IndexAxisMode _indexAxis = IndexAxisMode.PointNumber;
 
         /// <summary>範囲や偏差スケールが変わった。</summary>
         public event EventHandler? Changed;
@@ -59,6 +70,20 @@ namespace TpcVisualLogging.ViewModels.Scales
                 if (_deviationScale != value)
                 {
                     _deviationScale = value;
+                    OnChanged();
+                }
+            }
+        }
+
+        /// <summary>直線精度の L・Ex・Ey の横軸の選び方（表示の選び方なので目盛に持つ。比べるときは両方に効く。FR-034b）。</summary>
+        public IndexAxisMode IndexAxis
+        {
+            get => _indexAxis;
+            set
+            {
+                if (_indexAxis != value)
+                {
+                    _indexAxis = value;
                     OnChanged();
                 }
             }
@@ -102,6 +127,7 @@ namespace TpcVisualLogging.ViewModels.Scales
             }
 
             _deviationScale = other._deviationScale;
+            _indexAxis = other._indexAxis;
             OnChanged();
         }
 

@@ -21,9 +21,12 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// 入力欄の設定と計算に使った設定の 2 つを持ち、「解析」を押したときだけ計算し直す（FR-013）。
     /// 解析の名前で分岐する処理は、ここに書かない（原則 III）。
     /// </summary>
-    public abstract class AnalysisViewModelBase : ObservableObject
+    public abstract class AnalysisViewModelBase : ObservableObject, ILayoutMemory
     {
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
+        private IReadOnlyList<ChartModel> _ownCharts = Array.Empty<ChartModel>();
+        private AnalysisViewModelBase? _comparePeer;
+        private double _displayXOffset;
         private bool _isInputDifferentFromApplied;
         private bool _hasApplied;
         private DateTime? _lastAnalyzedAt;
@@ -155,11 +158,140 @@ namespace TpcVisualLogging.ViewModels.Hosting
             }
         }
 
+        /// <summary>
+        /// グラフのモデル。「並べる」とき（<see cref="ComparePeer"/> があるとき）は、自動の軸を相手のグラフとそろえたもの（FR-033）。
+        /// </summary>
         public IReadOnlyList<ChartModel> Charts
         {
             get => _charts;
-            protected set => SetProperty(ref _charts, value);
+            protected set
+            {
+                _ownCharts = value ?? Array.Empty<ChartModel>();
+                UpdateCharts();
+                _comparePeer?.UpdateCharts();
+            }
         }
+
+        /// <summary>グラフの境界の位置（直線精度の軌跡と L・Ex・Ey など。MVP の確認 #22）。</summary>
+        public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
+
+        /// <summary>この解析だけから作ったグラフのモデル（相手とそろえる前。「重ねる」や相手のそろえ方に使う）。</summary>
+        public IReadOnlyList<ChartModel> OwnCharts => _ownCharts;
+
+        /// <summary>
+        /// 「並べる」の相手（ComparisonState が決める）。あれば、自動の軸を相手とそろえる。比べるのをやめると null。
+        /// </summary>
+        public AnalysisViewModelBase? ComparePeer
+        {
+            get => _comparePeer;
+            internal set
+            {
+                if (ReferenceEquals(_comparePeer, value))
+                {
+                    return;
+                }
+
+                _comparePeer = value;
+                UpdateCharts();
+            }
+        }
+
+        private void UpdateCharts()
+        {
+            var charts = _comparePeer == null ? _ownCharts : ChartHarmonizer.Harmonize(_ownCharts, _comparePeer._ownCharts);
+            SetProperty(ref _charts, charts, nameof(Charts));
+        }
+
+        /// <summary>
+        /// 相手のデータと「重ねる」ことができるか（contracts/analysis-module.md。真円精度は計算に使った半径が同じときだけ。FR-032）。
+        /// できないときは、その理由を <paramref name="reason"/> に入れる。
+        /// </summary>
+        public virtual bool CanOverlayWith(AnalysisViewModelBase other, out string reason)
+        {
+            reason = string.Empty;
+            return true;
+        }
+
+        /// <summary>
+        /// 相手のデータと重ねたグラフのモデル（FR-032。2 つのデータを見分けのつく描き方で、凡例にファイル名）。
+        /// どちらかがまだ計算していなければ空。
+        /// </summary>
+        public virtual IReadOnlyList<ChartModel> BuildOverlayCharts(AnalysisViewModelBase other) => Array.Empty<ChartModel>();
+
+        /// <summary>
+        /// 比べるときに、表示だけの設定（サーボ応答精度の列の表示・非表示など）を相手にそろえる。目盛は ScaleState を共有するので要らない。
+        /// </summary>
+        public virtual void CopyDisplayOptionsFrom(AnalysisViewModelBase other)
+        {
+        }
+
+        /// <summary>
+        /// 比べるときの横軸のずらし量（FR-034a、ADR-018）。表示だけを変え、計算の結果は変えない。比べていないときは 0。
+        /// 単位は <see cref="XOffsetUnit"/>（サーボ応答精度は ms、直線精度は点の数）。
+        /// </summary>
+        public double DisplayXOffset
+        {
+            get => _displayXOffset;
+            internal set
+            {
+                if (SetProperty(ref _displayXOffset, value))
+                {
+                    RebuildCharts();
+                }
+            }
+        }
+
+        /// <summary>横軸のずらし量を使う解析か（時間や点の番号を横軸に持つ解析。真円精度は使わない）。</summary>
+        public virtual bool SupportsXOffset => false;
+
+        /// <summary>横軸のずらし量の単位の名前（画面に出す）。</summary>
+        public virtual string XOffsetUnit => string.Empty;
+
+        /// <summary>
+        /// ずらし量をマウス（▲▼、ホイール）で変えるときの 1 刻み（MVP の確認 #18）。1 点ぶんの横の幅にする。
+        /// </summary>
+        public virtual double XOffsetStep => 1;
+
+        /// <summary>ずらしているときに、グラフに出す設定の文に添える文（FR-016a）。ずらしていなければ空。</summary>
+        protected string OffsetNote(double offset) =>
+            offset == 0 ? string.Empty : " " + Text.Format("Compare_OffsetApplied", offset.ToString("+0.###;-0.###", CultureInfo.CurrentCulture), XOffsetUnit);
+
+        /// <summary>値をずらした写しを作る（ずらし量が 0 なら元の配列）。</summary>
+        protected static double[] Shift(double[] values, double offset)
+        {
+            if (offset == 0)
+            {
+                return values;
+            }
+
+            var result = new double[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                result[i] = values[i] + offset;
+            }
+
+            return result;
+        }
+
+        /// <summary>重ねたグラフのタイトル（解析の名前、2 つのファイル名）。</summary>
+        protected string BuildOverlayTitle(string analysisNameKey, AnalysisViewModelBase other)
+        {
+            string name = Strings.ResourceManager.GetString(analysisNameKey, CultureInfo.CurrentUICulture) ?? analysisNameKey;
+            return name + "\n" + Text.Format("Compare_OverlayFiles", _dataset?.SourceFileName ?? string.Empty, other.Dataset?.SourceFileName ?? string.Empty);
+        }
+
+        /// <summary>
+        /// 重ねたときの線の太さ（MVP の確認 #19、#20）。2 つのデータとも実線にし、色と太さで見分ける。
+        /// 下に描く 1 つ目を太く、上に描く 2 つ目を細くして、重なっても両方が見えるようにする。
+        /// </summary>
+        protected const float OverlayFirstLineWidth = 2.5f;
+
+        /// <summary>重ねたときの 2 つ目のデータの線の太さ（上に描く）。</summary>
+        protected const float OverlaySecondLineWidth = 1f;
+
+        /// <summary>重ねたグラフの凡例の名前（「ファイル名: 系列の名前」）。</summary>
+        protected static string OverlaySeriesName(AnalysisViewModelBase owner, string series) =>
+            Text.Format("Compare_SeriesName", owner.Dataset?.SourceFileName ?? string.Empty, series);
 
         /// <summary>
         /// X-Y の軌跡（FR-010。ADR-016）。<see cref="ShowsLocusPreview"/> の解析だけが、データを読み込んでから
@@ -584,6 +716,25 @@ namespace TpcVisualLogging.ViewModels.Hosting
         protected virtual void OnResultApplied(TSettings applied, TResult result)
         {
         }
+
+        public override IReadOnlyList<ChartModel> BuildOverlayCharts(AnalysisViewModelBase other)
+        {
+            if (other is AnalysisViewModel<TSettings, TResult> o && GetType() == o.GetType() &&
+                AppliedSettings != null && Result != null && Dataset != null &&
+                o.AppliedSettings != null && o.Result != null && o.Dataset != null)
+            {
+                return BuildOverlay(AppliedSettings, Result, o, o.AppliedSettings, o.Result);
+            }
+
+            return Array.Empty<ChartModel>();
+        }
+
+        /// <summary>
+        /// 重ねたグラフのモデルを作る（解析ごとに上書きする）。この解析が 1 つ目、<paramref name="other"/> が 2 つ目。
+        /// 2 つ目は、色と描き方（破線など）を変えて見分けられるようにする。
+        /// </summary>
+        protected virtual IReadOnlyList<ChartModel> BuildOverlay(TSettings applied, TResult result,
+            AnalysisViewModel<TSettings, TResult> other, TSettings otherApplied, TResult otherResult) => Array.Empty<ChartModel>();
 
         protected override bool InputEqualsApplied() =>
             AppliedSettings != null && CaptureInputSettings().Equals(AppliedSettings) &&

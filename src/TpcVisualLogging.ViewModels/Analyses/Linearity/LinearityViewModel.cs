@@ -7,6 +7,7 @@ using TpcVisualLogging.Analysis.Common;
 using TpcVisualLogging.Analysis.Linearity;
 using TpcVisualLogging.ViewModels.Charts;
 using TpcVisualLogging.ViewModels.Hosting;
+using TpcVisualLogging.ViewModels.Scales;
 
 namespace TpcVisualLogging.ViewModels.Analyses.Linearity
 {
@@ -122,21 +123,21 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             var ys = Dataset!.Columns[AppliedColumns![1]!.Value].Decimals!;
             int from = result.RangeStart - 1;
             int count = result.RangeEnd - result.RangeStart + 1;
-            var numbers = Enumerable.Range(result.RangeStart, count).Select(i => (double)i).ToArray();
+            var (numbers, start) = IndexNumbers(result, DisplayXOffset);
 
             string title = BuildTitle("Analysis_Linearity");
-            string appliedText = Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd);
+            string appliedText = Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd) + OffsetNote(DisplayXOffset);
             // TPC-Excel との違いは、解析の画面の下に一度だけ出す（ParityNoteTexts）。4 つのグラフに繰り返さない
             var notes = new List<string>();
-            var index = new ChartAxis(Text.Get("Line_AxisIndex"), Scale.Get(AxisIndex));
-            string indexScale = BuildScaleText((AxisIndex, Text.Get("Line_AxisIndex")));
+            var index = new ChartAxis(IndexAxisLabel, Scale.Get(AxisIndex));
+            string indexScale = BuildScaleText((AxisIndex, IndexAxisLabel));
 
             ChartModel AxisChart(string name, string axisKey, string labelKey, double[] values, int color) => new ChartModel(
                 name,
                 title,
                 index,
                 new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
-                new[] { new ChartSeries(name, numbers, Slice(values, from, count), SeriesStyle.Line, color, evenStartX: result.RangeStart, evenStepX: 1) },
+                new[] { new ChartSeries(name, numbers, Slice(values, from, count), SeriesStyle.Line, color, evenStartX: start, evenStepX: 1) },
                 appliedSettingsText: appliedText,
                 scaleText: JoinLines(indexScale, BuildScaleText((axisKey, Text.Get(labelKey)))),
                 notes: notes);
@@ -164,6 +165,121 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             };
         }
 
+        /// <summary>
+        /// 重ねたグラフ（User Story 3 の受け入れ条件 4）。軌跡と L・Ex・Ey の 4 つのグラフに、2 つのデータを重ねる。
+        /// 2 つのデータとも実線で、色と太さで見分け（1 つ目を太く、2 つ目を細く。MVP の確認 #19）、凡例にファイル名を出す。サンプリングデータは点（#20）。基準直線はデータごとに描く（設定は別に持つ。FR-034）。
+        /// </summary>
+        protected override IReadOnlyList<ChartModel> BuildOverlay(LinearitySettings applied, LinearityResult result,
+            AnalysisViewModel<LinearitySettings, LinearityResult> other, LinearitySettings otherApplied, LinearityResult otherResult)
+        {
+            var o = (LinearityViewModel)other;
+            string title = BuildOverlayTitle("Analysis_Linearity", other);
+            string appliedText =
+                OverlaySeriesName(this, Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd) + OffsetNote(DisplayXOffset)) + "\n" +
+                OverlaySeriesName(other, Text.Format("Line_AppliedSettings", otherApplied.StartX, otherApplied.StartY, otherApplied.EndX, otherApplied.EndY, otherApplied.RangeStart, otherApplied.RangeEnd) + OffsetNote(other.DisplayXOffset));
+            var notes = new List<string>();
+
+            var (numA, startA) = IndexNumbers(result, DisplayXOffset);
+            var (numB, startB) = IndexNumbers(otherResult, other.DisplayXOffset);
+            int fromA = result.RangeStart - 1;
+            int countA = numA.Length;
+            int fromB = otherResult.RangeStart - 1;
+            int countB = numB.Length;
+            var xa = Dataset!.Columns[AppliedColumns![0]!.Value].Decimals!;
+            var ya = Dataset!.Columns[AppliedColumns![1]!.Value].Decimals!;
+            var xb = o.Dataset!.Columns[o.AppliedColumns![0]!.Value].Decimals!;
+            var yb = o.Dataset!.Columns[o.AppliedColumns![1]!.Value].Decimals!;
+
+            var locus = new ChartModel(
+                "Locus",
+                title,
+                new ChartAxis("X", Scale.Get(AxisLocusX)),
+                new ChartAxis("Y", Scale.Get(AxisLocusY)),
+                new[]
+                {
+                    new ChartSeries(OverlaySeriesName(this, Text.Get("Line_SamplingData")), Slice(xa, fromA, countA), Slice(ya, fromA, countA), SeriesStyle.Points, 0, markerSize: 2),
+                    new ChartSeries(OverlaySeriesName(this, Text.Get("Line_IdealLine")), new[] { applied.StartX, applied.EndX }, new[] { applied.StartY, applied.EndY }, SeriesStyle.Line, 3, lineWidth: OverlayFirstLineWidth),
+                    new ChartSeries(OverlaySeriesName(other, Text.Get("Line_SamplingData")), Slice(xb, fromB, countB), Slice(yb, fromB, countB), SeriesStyle.Points, 2, markerSize: 2),
+                    new ChartSeries(OverlaySeriesName(other, Text.Get("Line_IdealLine")), new[] { otherApplied.StartX, otherApplied.EndX }, new[] { otherApplied.StartY, otherApplied.EndY }, SeriesStyle.Line, 4, lineWidth: OverlaySecondLineWidth),
+                },
+                appliedSettingsText: appliedText,
+                scaleText: BuildScaleText((AxisLocusX, "X"), (AxisLocusY, "Y")),
+                notes: notes);
+
+            var index = new ChartAxis(IndexAxisLabel, Scale.Get(AxisIndex));
+            string indexScale = BuildScaleText((AxisIndex, IndexAxisLabel));
+
+            ChartModel AxisChart(string name, string axisKey, string labelKey, double[] a, double[] b) => new ChartModel(
+                name,
+                title,
+                index,
+                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
+                new[]
+                {
+                    new ChartSeries(OverlaySeriesName(this, name), numA, Slice(a, fromA, countA), SeriesStyle.Line, 0, evenStartX: startA, evenStepX: 1, lineWidth: OverlayFirstLineWidth),
+                    new ChartSeries(OverlaySeriesName(other, name), numB, Slice(b, fromB, countB), SeriesStyle.Line, 2, evenStartX: startB, evenStepX: 1, lineWidth: OverlaySecondLineWidth),
+                },
+                appliedSettingsText: appliedText,
+                scaleText: JoinLines(indexScale, BuildScaleText((axisKey, Text.Get(labelKey)))),
+                notes: notes);
+
+            return new[]
+            {
+                locus,
+                AxisChart("L", AxisL, "Line_AxisL", result.L, otherResult.L),
+                AxisChart("Ex", AxisEx, "Line_AxisEx", result.Ex, otherResult.Ex),
+                AxisChart("Ey", AxisEy, "Line_AxisEy", result.Ey, otherResult.Ey),
+            };
+        }
+
+        /// <summary>
+        /// L・Ex・Ey の横軸の値（範囲の点）。点の番号か、範囲の中の番号（範囲の始まりを 1。FR-034b）に、ずらし量（FR-034a）を足す。表示だけ。
+        /// </summary>
+        private (double[] Numbers, double Start) IndexNumbers(LinearityResult r, double offset)
+        {
+            int count = r.RangeEnd - r.RangeStart + 1;
+            double start = (IndexAxis == IndexAxisMode.RangeIndex ? 1 : r.RangeStart) + offset;
+            var numbers = new double[count];
+            for (int i = 0; i < count; i++)
+            {
+                numbers[i] = start + i;
+            }
+
+            return (numbers, start);
+        }
+
+        /// <summary>L・Ex・Ey の横軸の名前（点の番号／範囲の中の番号）。</summary>
+        private string IndexAxisLabel => Text.Get(IndexAxis == IndexAxisMode.RangeIndex ? "Line_AxisRangeIndex" : "Line_AxisIndex");
+
+        /// <summary>
+        /// L・Ex・Ey の横軸の選び方（FR-034b）。目盛（ScaleState）に持つので、比べるときは両方に効く。初めは点の番号。
+        /// </summary>
+        public IndexAxisMode IndexAxis
+        {
+            get => Scale.IndexAxis;
+            set
+            {
+                if (Scale.IndexAxis != value)
+                {
+                    Scale.IndexAxis = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>横軸の選び方の選択肢（画面の選択の部品に使う）。</summary>
+        public IReadOnlyList<IndexAxisOption> IndexAxisOptions { get; } = new[]
+        {
+            new IndexAxisOption(IndexAxisMode.PointNumber, Text.Get("Line_IndexPointNumber")),
+            new IndexAxisOption(IndexAxisMode.RangeIndex, Text.Get("Line_IndexRangeIndex")),
+        };
+
+        /// <summary>L・Ex・Ey の横軸（点の番号）をずらせる（FR-034a）。</summary>
+        public override bool SupportsXOffset => true;
+
+        /// <summary>ずらし量は点の数で入れる。</summary>
+        public override string XOffsetUnit => Text.Get("Compare_OffsetUnitPoints");
+
         private static double[] Slice(double[] values, int from, int count)
         {
             var result = new double[count];
@@ -190,6 +306,22 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
                 OnInputChanged();
             }
         }
+    }
+
+    /// <summary>L・Ex・Ey の横軸の選び方の選択肢の 1 つ。</summary>
+    public sealed class IndexAxisOption
+    {
+        public IndexAxisOption(IndexAxisMode mode, string label)
+        {
+            Mode = mode;
+            Label = label;
+        }
+
+        public IndexAxisMode Mode { get; }
+
+        public string Label { get; }
+
+        public override string ToString() => Label;
     }
 
     /// <summary>直線精度のモジュール（contracts/analysis-module.md）。</summary>

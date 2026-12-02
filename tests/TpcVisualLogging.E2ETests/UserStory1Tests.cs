@@ -48,6 +48,8 @@ namespace TpcVisualLogging.E2ETests
             session.Click("Analysis.Run");
             Assert.That(session.Find("Analysis.Chart.Locus"), Is.Not.Null);
             Assert.That(session.Find("Analysis.Chart.L"), Is.Not.Null);
+            Assert.That(session.Find("Analysis.Splitter.Locus"), Is.Not.Null, "軌跡と L・Ex・Ey の境界を動かせる（MVP の確認 #22）");
+            Assert.That(session.Find("Analysis.Splitter.L"), Is.Not.Null);
             Assert.That(session.WaitUntilGone("Analysis.Preview", 5), Is.True, "「解析」のあとは X-Y の軌跡ではなくグラフ");
             Assert.That(session.WaitUntilGone("Analysis.SettingsChangedIndicator", 3), Is.True);
 

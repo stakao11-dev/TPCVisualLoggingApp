@@ -411,4 +411,88 @@
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>キャンセル</value>
   </data>
+  <data name="Compare_Header" xml:space="preserve">
+    <value>比べる</value>
+  </data>
+  <data name="Compare_Stop" xml:space="preserve">
+    <value>比べるのをやめる</value>
+  </data>
+  <data name="Compare_SideBySide" xml:space="preserve">
+    <value>並べる</value>
+  </data>
+  <data name="Compare_Overlay" xml:space="preserve">
+    <value>重ねる</value>
+  </data>
+  <data name="Compare_RadiusDiffers" xml:space="preserve">
+    <value>計算に使った半径が違う（{0} と {1}）ため、重ねられません。</value>
+  </data>
+  <data name="Compare_SwitchedToSideBySide" xml:space="preserve">
+    <value>「並べる」に切り替えました。{0}</value>
+  </data>
+  <data name="Compare_SeriesName" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Compare_OverlayFiles" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="Compare_Primary" xml:space="preserve">
+    <value>左: {0}</value>
+  </data>
+  <data name="Compare_Secondary" xml:space="preserve">
+    <value>右: {0}</value>
+  </data>
+  <data name="Compare_OverlayNeedsRun" xml:space="preserve">
+    <value>両方のデータで「解析」を押すと、重ねて描きます。</value>
+  </data>
+  <data name="Compare_ScaleShared" xml:space="preserve">
+    <value>目盛は 2 つのデータで共通です。</value>
+  </data>
+  <data name="Compare_PartnerLabel" xml:space="preserve">
+    <value>比べる相手</value>
+  </data>
+  <data name="Compare_NoPartner" xml:space="preserve">
+    <value>比べるには、同じ解析のタブをもう 1 つ開いて CSV を読み込んでください。</value>
+  </data>
+  <data name="Compare_ComparingWith" xml:space="preserve">
+    <value>比べている相手: {0}</value>
+  </data>
+  <data name="Compare_SideLeft" xml:space="preserve">
+    <value>左</value>
+  </data>
+  <data name="Compare_SideRight" xml:space="preserve">
+    <value>右</value>
+  </data>
+  <data name="Compare_OffsetHeader" xml:space="preserve">
+    <value>横軸のずらし量</value>
+  </data>
+  <data name="Compare_OffsetUnitMs" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Compare_OffsetUnitPoints" xml:space="preserve">
+    <value>点</value>
+  </data>
+  <data name="Compare_OffsetApplied" xml:space="preserve">
+    <value>（ずらし {0} {1}）</value>
+  </data>
+  <data name="Compare_OffsetError" xml:space="preserve">
+    <value>ずらし量には数値を入れてください。</value>
+  </data>
+  <data name="Compare_PartnerClosed" xml:space="preserve">
+    <value>比べていたタブ（{0}）を閉じたため、比べるのをやめました。</value>
+  </data>
+  <data name="Compare_PartnerReplaced" xml:space="preserve">
+    <value>比べていたタブのデータを {0} に置き換えたため、比べるのをやめました。</value>
+  </data>
+  <data name="Line_AxisRangeIndex" xml:space="preserve">
+    <value>範囲の中の番号</value>
+  </data>
+  <data name="Line_IndexAxis" xml:space="preserve">
+    <value>L・Ex・Ey の横軸</value>
+  </data>
+  <data name="Line_IndexPointNumber" xml:space="preserve">
+    <value>点の番号</value>
+  </data>
+  <data name="Line_IndexRangeIndex" xml:space="preserve">
+    <value>範囲の中の番号（範囲の始まりを 1）</value>
+  </data>
 </root>

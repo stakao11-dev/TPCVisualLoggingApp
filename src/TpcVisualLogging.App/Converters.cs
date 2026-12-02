@@ -45,6 +45,16 @@ namespace TpcVisualLogging.App
             throw new NotSupportedException();
     }
 
+    /// <summary>空でない文字なら Visible、空か null なら Collapsed（重ねられない理由などの知らせ）。</summary>
+    public sealed class NonEmptyToVisibilityConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is string s && s.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
     /// <summary>0 なら Visible、それ以外は Collapsed（何も開いていないときの案内など）。</summary>
     public sealed class ZeroToVisibleConverter : IValueConverter
     {
