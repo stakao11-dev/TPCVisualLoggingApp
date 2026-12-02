@@ -7,7 +7,6 @@ using TpcVisualLogging.ViewModels.Analyses.Linearity;
 using TpcVisualLogging.ViewModels.Analyses.ServoResponse;
 using TpcVisualLogging.ViewModels.Charts;
 using TpcVisualLogging.ViewModels.Hosting;
-using TpcVisualLogging.ViewModels.Shell;
 
 namespace TpcVisualLogging.UnitTests.ViewModels
 {
@@ -17,28 +16,19 @@ namespace TpcVisualLogging.UnitTests.ViewModels
     [TestFixture]
     public class OverlayTests
     {
-        private static MainViewModel CreateMain() =>
-            new MainViewModel(
-                AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly),
-                messages: new AnalysisFirstFlowTests.NullMessages(),
-                confirm: new AnalysisFirstFlowTests.FakeConfirm());
-
-        private static string Sample(string file) => Support.RepoPaths.Sample(file);
-
         private static async Task<AnalysisTabViewModel> Open(string moduleId, string first, string second)
         {
-            var main = CreateMain();
-            var tab = main.OpenAnalysis(moduleId);
-            await main.OpenCsvAsync(Sample(first));
-            await main.OpenCompareCsvAsync(Sample(second));
-            return tab;
+            var (_, a, _) = await CompareTestHelper.Compare(moduleId, first, second);
+            return a;
         }
+
+        private static AnalysisViewModelBase Partner(AnalysisTabViewModel tab) => tab.Comparison!.Secondary;
 
         private static async Task<(AnalysisTabViewModel Tab, CircularityViewModel A, CircularityViewModel B)> Circles(double radiusB)
         {
             var tab = await Open(CircularityModule.ModuleId, "cirsmpl1.csv", "cirsmpl2.csv");
             var a = (CircularityViewModel)tab.ViewModel;
-            var b = (CircularityViewModel)tab.Comparison!.Secondary;
+            var b = (CircularityViewModel)Partner(tab);
             a.RadiusText = "50000";
             a.CenterXText = "-210000";
             a.CenterYText = "400000";
@@ -55,7 +45,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         {
             var tab = await Open(LinearityModule.ModuleId, "linsmpl1.csv", "linsmpl2.csv");
             var a = (LinearityViewModel)tab.ViewModel;
-            var b = (LinearityViewModel)tab.Comparison!.Secondary;
+            var b = (LinearityViewModel)Partner(tab);
             a.StartXText = "0";
             a.StartYText = "0";
             a.EndXText = "300000";
@@ -67,7 +57,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             await a.RunAsync();
             await b.RunAsync();
 
-            tab.Comparison.Mode = CompareMode.Overlay;
+            tab.Comparison!.Mode = CompareMode.Overlay;
 
             var charts = tab.Comparison.Overlay.Charts;
             Assert.That(tab.Comparison.Overlay.HasApplied, Is.True);
@@ -89,13 +79,13 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         {
             var tab = await Open(ServoResponseModule.ModuleId, "servosmpl1.csv", "servosmpl2.csv");
             var a = (ServoResponseViewModel)tab.ViewModel;
-            var b = (ServoResponseViewModel)tab.Comparison!.Secondary;
+            var b = (ServoResponseViewModel)Partner(tab);
             a.ControlCycleText = "4";
             b.ControlCycleText = "4";
             await a.RunAsync();
             await b.RunAsync();
 
-            tab.Comparison.Mode = CompareMode.Overlay;
+            tab.Comparison!.Mode = CompareMode.Overlay;
 
             var main = tab.Comparison.Overlay.Charts.Single();
             Assert.That(main.Series, Has.Count.EqualTo(4));
@@ -168,9 +158,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             var tab = await Open(CircularityModule.ModuleId, "cirsmpl1.csv", "cirsmpl2.csv");
             var c = tab.Comparison!;
 
-            c.Mode = CompareMode.Overlay;
-
-            Assert.That(c.Mode, Is.EqualTo(CompareMode.Overlay));
+            Assert.That(c.Mode, Is.EqualTo(CompareMode.Overlay), "重ねられるので重ねるで始まる（FR-032）");
             Assert.That(c.Overlay.HasApplied, Is.False, "両方で「解析」を押すまで重ねたグラフは出さない");
             Assert.That(c.Overlay.Charts, Is.Empty);
         }

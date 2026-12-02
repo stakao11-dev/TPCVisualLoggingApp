@@ -119,10 +119,10 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         {
             var series = new[]
             {
-                new ChartSeries(Text.Get("Slot_Series1"), result.TimeMs, result.Speed1, SeriesStyle.Line, 0,
-                    visible: Series1Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
-                new ChartSeries(Text.Get("Slot_Series2"), result.TimeMs, result.Speed2, SeriesStyle.Line, 1,
-                    visible: Series2Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
+                new ChartSeries(Text.Get("Slot_Series1"), Shift(result.TimeMs, DisplayXOffset), result.Speed1, SeriesStyle.Line, 0,
+                    visible: Series1Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs),
+                new ChartSeries(Text.Get("Slot_Series2"), Shift(result.TimeMs, DisplayXOffset), result.Speed2, SeriesStyle.Line, 1,
+                    visible: Series2Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs),
             };
 
             // TPC-Excel との違いは、解析の画面の下に一度だけ出す（ParityNoteTexts）。グラフの注記には入れない
@@ -137,13 +137,19 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                     new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed)),
                     series,
                     // 計算に使った設定は、選んだ単位で出す（ADR-017）
-                    appliedSettingsText: applied.Unit == ControlCycleUnit.Us
+                    appliedSettingsText: (applied.Unit == ControlCycleUnit.Us
                         ? Text.Format("Servo_AppliedSettingsUs", applied.ControlCycleMs * 1000)
-                        : Text.Format("Servo_AppliedSettings", applied.ControlCycleMs),
+                        : Text.Format("Servo_AppliedSettings", applied.ControlCycleMs)) + OffsetNote(DisplayXOffset),
                     scaleText: BuildScaleText((AxisTime, Text.Get("Servo_AxisTime")), (AxisSpeed, Text.Get("Servo_AxisSpeed"))),
                     notes: notes),
             };
         }
+
+        /// <summary>横軸（時間）をずらせる（FR-034a）。</summary>
+        public override bool SupportsXOffset => true;
+
+        /// <summary>ずらし量は ms で入れる（中の時間と同じ単位）。</summary>
+        public override string XOffsetUnit => Text.Get("Compare_OffsetUnitMs");
 
         /// <summary>列の表示・非表示は、比べるときは主に合わせる（表示だけの設定。FR-019）。</summary>
         public override void CopyDisplayOptionsFrom(AnalysisViewModelBase other)
@@ -164,14 +170,14 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         {
             var series = new[]
             {
-                new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series1")), result.TimeMs, result.Speed1, SeriesStyle.Line, 0,
-                    visible: Series1Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
-                new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series2")), result.TimeMs, result.Speed2, SeriesStyle.Line, 1,
-                    visible: Series2Visible, evenStartX: 0, evenStepX: applied.ControlCycleMs),
-                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series1")), otherResult.TimeMs, otherResult.Speed1, SeriesStyle.DashedLine, 2,
-                    visible: Series1Visible, evenStartX: 0, evenStepX: otherApplied.ControlCycleMs),
-                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series2")), otherResult.TimeMs, otherResult.Speed2, SeriesStyle.DashedLine, 4,
-                    visible: Series2Visible, evenStartX: 0, evenStepX: otherApplied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series1")), Shift(result.TimeMs, DisplayXOffset), result.Speed1, SeriesStyle.Line, 0,
+                    visible: Series1Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series2")), Shift(result.TimeMs, DisplayXOffset), result.Speed2, SeriesStyle.Line, 1,
+                    visible: Series2Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series1")), Shift(otherResult.TimeMs, other.DisplayXOffset), otherResult.Speed1, SeriesStyle.DashedLine, 2,
+                    visible: Series1Visible, evenStartX: other.DisplayXOffset, evenStepX: otherApplied.ControlCycleMs),
+                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series2")), Shift(otherResult.TimeMs, other.DisplayXOffset), otherResult.Speed2, SeriesStyle.DashedLine, 4,
+                    visible: Series2Visible, evenStartX: other.DisplayXOffset, evenStepX: otherApplied.ControlCycleMs),
             };
 
             string Applied(ServoInputSettings s) => s.Unit == ControlCycleUnit.Us
@@ -192,7 +198,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                     new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime)),
                     new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed)),
                     series,
-                    appliedSettingsText: OverlaySeriesName(this, Applied(applied)) + "\n" + OverlaySeriesName(other, Applied(otherApplied)),
+                    appliedSettingsText: OverlaySeriesName(this, Applied(applied) + OffsetNote(DisplayXOffset)) + "\n" + OverlaySeriesName(other, Applied(otherApplied) + OffsetNote(other.DisplayXOffset)),
                     scaleText: BuildScaleText((AxisTime, Text.Get("Servo_AxisTime")), (AxisSpeed, Text.Get("Servo_AxisSpeed"))),
                     notes: notes),
             };

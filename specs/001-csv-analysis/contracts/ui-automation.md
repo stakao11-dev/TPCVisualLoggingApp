@@ -52,6 +52,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Compare.Partner` | 比べる相手のタブを選ぶ部品（同じ解析で、データのあるほかのタブを、タブの見出しで並べる。選ぶと比べ始める。[ADR-018](../../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)） |
 | `Compare.NoPartner` | 比べる相手の候補がないときの知らせ（同じ解析のほかのタブで CSV を開くよう案内する） |
 | `Compare.Stop` | 比べるのをやめる |
+| `Compare.StoppedNotice` | 比べるのをやめた知らせ（相手のタブを閉じた、相手のタブのデータを置き換えた。FR-032） |
 | `Compare.Side.Left` / `Compare.Side.Right` | 帯に出すデータと解析の設定の「左／右」の切り替え（FR-034）。中の部品は 1 つのデータのときと同じ（`Analysis.Settings.<設定の名前>`、`Analysis.Run`、`Analysis.Columns.<列の名前>` など） |
 | `Compare.Offset.Left` / `Compare.Offset.Right` | 横軸のずらし量（FR-034a。サーボ応答精度は ms、直線精度は点の数） |
 | `Scale.IndexAxis` | 直線精度の L・Ex・Ey の横軸の選び方（点の番号／範囲の中の番号。FR-034b） |

@@ -264,17 +264,17 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for Phase 5b ⚠️
 
-- [ ] T146 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を作り直す。相手の候補（同じ解析で、データがあり、どの組にも入っていないほかのタブ。候補がなければ知らせる）、相手を選ぶと比べ始め、重ねられるなら `Overlay`・できなければ `SideBySide` で始まること、見出しに相手のファイル名（「⇔」）、相手のタブが比べている間は主の目盛を使い、やめると比べる前の目盛に戻ること、帯の「右」の解析の設定が相手のタブの ViewModel そのものであること、1 つのタブは 1 つの組にだけ入れること、相手のタブを閉じる・データを置き換えると比べるのをやめて知らせること、主のタブを閉じるとやめること（受け入れ条件 1〜3、7、10。FR-032〜034）
-- [ ] T147 [P] [US3] `UnitTests/ViewModels/AxisAlignmentTests.cs` を書く。横軸のずらし量で、並べる・重ねるのどちらでも、そのデータの系列の横の値だけがずれ、計算の結果（Result）は変わらないこと、グラフに出す設定にずらし量が出ること（サーボ応答精度は ms、直線精度は点の数）、直線精度の横軸を `RangeIndex` にすると範囲の始まりが 1 になり、比べるときは両方に効くこと（受け入れ条件 8、9。FR-034a、FR-034b）
-- [ ] T148 [P] [US3] `E2ETests/UserStory3Tests.cs` を作り直す。真円精度のタブを 2 つ開いてそれぞれに CSV を読み込み、`Compare.Partner` で相手を選ぶ 1 回の操作で比べ始めること（SC-006）、`Compare.Side.Right` で相手の解析の設定を出して半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること、相手のタブを閉じると比べるのをやめること。サーボ応答精度で `Compare.Offset.Right` を入れられること
+- [X] T146 [P] [US3] `UnitTests/ViewModels/ComparisonTests.cs` を作り直す。相手の候補（同じ解析で、データがあり、どの組にも入っていないほかのタブ。候補がなければ知らせる）、相手を選ぶと比べ始め、重ねられるなら `Overlay`・できなければ `SideBySide` で始まること、見出しに相手のファイル名（「⇔」）、相手のタブが比べている間は主の目盛を使い、やめると比べる前の目盛に戻ること、帯の「右」の解析の設定が相手のタブの ViewModel そのものであること、1 つのタブは 1 つの組にだけ入れること、相手のタブを閉じる・データを置き換えると比べるのをやめて知らせること、主のタブを閉じるとやめること（受け入れ条件 1〜3、7、10。FR-032〜034）
+- [X] T147 [P] [US3] `UnitTests/ViewModels/AxisAlignmentTests.cs` を書く。横軸のずらし量で、並べる・重ねるのどちらでも、そのデータの系列の横の値だけがずれ、計算の結果（Result）は変わらないこと、グラフに出す設定にずらし量が出ること（サーボ応答精度は ms、直線精度は点の数）、直線精度の横軸を `RangeIndex` にすると範囲の始まりが 1 になり、比べるときは両方に効くこと（受け入れ条件 8、9。FR-034a、FR-034b）
+- [X] T148 [P] [US3] `E2ETests/UserStory3Tests.cs` を作り直す。真円精度のタブを 2 つ開いてそれぞれに CSV を読み込み、`Compare.Partner` で相手を選ぶ 1 回の操作で比べ始めること（SC-006）、`Compare.Side.Right` で相手の解析の設定を出して半径を違えると `Compare.Mode.Overlay` が使えず `Compare.OverlayUnavailableReason` が出ること、相手のタブを閉じると比べるのをやめること。サーボ応答精度で `Compare.Offset.Right` を入れられること
 
 ### Implementation for Phase 5b
 
-- [ ] T149 [US3] `ViewModels/Hosting/ComparisonState.cs`、`AnalysisHostViewModel.cs`（`AnalysisTabViewModel`）を作り直す。相手はほかのタブの ViewModel（作らない）。相手の目盛を一時的に主の目盛にし、やめたら戻す。相手の候補、1 つの組にだけ入れる決まり、タブを閉じる・データを置き換えたときにやめて知らせる処理、見出しの「⇔」、比べ方の初め。`MainViewModel.cs` の「比べるデータを開く」（`OpenCompareCsvCommand`、`OpenCompareCsvAsync`）を消す。T146 を通す
-- [ ] T150 [US3] 横軸のずらし量を足す。`ComparisonState` がデータごとのずらし量を持ち、`AnalysisViewModelBase` に表示だけのずらし量（`DisplayXOffset`）を渡す。`ServoResponseViewModel.cs`（ms）と `LinearityViewModel.cs`（L・Ex・Ey の点の数）のグラフのモデル（並べる・重ねる）と、グラフに出す設定の文に反映する。T147 を通す
-- [ ] T151 [US3] `ScaleState` に直線精度の横軸の選び方（`IndexAxis`）を足し、`LinearityViewModel.cs` のグラフのモデル（並べる・重ねる）と `App/Analyses/LinearityScaleView.xaml`（新しく作る。`Scale.IndexAxis`）に反映する。T147 を通す
-- [ ] T152 [US3] `App/Views/AnalysisHostView.xaml` を作り直す。帯の「比べる」に相手の選択（`Compare.Partner`、候補がなければ `Compare.NoPartner`）、比べ方、ずらし量（`Compare.Offset.Left` / `.Right`）、やめる。データと解析の設定は「左／右」の切り替え（`Compare.Side.Left` / `.Right`）で 1 つ分だけ出す。`Compare.OpenCsv` をなくす。T148 を通す
-- [ ] T153 [US3] Phase 5b で使う文字列（比べる相手、候補がないときの案内、左／右、ずらし量、範囲の中の番号、相手のタブを閉じた知らせ）を 2 つの resx に足し、使わなくなった文字列（比べるデータを開く、など）を消す
+- [X] T149 [US3] `ViewModels/Hosting/ComparisonState.cs`、`AnalysisHostViewModel.cs`（`AnalysisTabViewModel`）を作り直す。相手はほかのタブの ViewModel（作らない）。相手の目盛を一時的に主の目盛にし、やめたら戻す。相手の候補、1 つの組にだけ入れる決まり、タブを閉じる・データを置き換えたときにやめて知らせる処理、見出しの「⇔」、比べ方の初め。`MainViewModel.cs` の「比べるデータを開く」（`OpenCompareCsvCommand`、`OpenCompareCsvAsync`）を消す。T146 を通す
+- [X] T150 [US3] 横軸のずらし量を足す。`ComparisonState` がデータごとのずらし量を持ち、`AnalysisViewModelBase` に表示だけのずらし量（`DisplayXOffset`）を渡す。`ServoResponseViewModel.cs`（ms）と `LinearityViewModel.cs`（L・Ex・Ey の点の数）のグラフのモデル（並べる・重ねる）と、グラフに出す設定の文に反映する。T147 を通す
+- [X] T151 [US3] `ScaleState` に直線精度の横軸の選び方（`IndexAxis`）を足し、`LinearityViewModel.cs` のグラフのモデル（並べる・重ねる）と `App/Analyses/LinearityScaleView.xaml`（新しく作る。`Scale.IndexAxis`）に反映する。T147 を通す
+- [X] T152 [US3] `App/Views/AnalysisHostView.xaml` を作り直す。帯の「比べる」に相手の選択（`Compare.Partner`、候補がなければ `Compare.NoPartner`）、比べ方、ずらし量（`Compare.Offset.Left` / `.Right`）、やめる。データと解析の設定は「左／右」の切り替え（`Compare.Side.Left` / `.Right`）で 1 つ分だけ出す。`Compare.OpenCsv` をなくす。T148 を通す
+- [X] T153 [US3] Phase 5b で使う文字列（比べる相手、候補がないときの案内、左／右、ずらし量、範囲の中の番号、相手のタブを閉じた知らせ）を 2 つの resx に足し、使わなくなった文字列（比べるデータを開く、など）を消す
 - [ ] T154 [US3] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 3 を確かめ直す
 
 **Checkpoint**: トライを繰り返したタブの中から 2 つを選んで、起点を合わせて重ねられる

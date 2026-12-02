@@ -9,7 +9,8 @@
     - 1 つのデータ: 解析のグラフを広く出す。
     - 並べる: 同じ解析のグラフを左右に 2 つ。見出しにそれぞれのファイル名。自動の軸は左右でそろう（ViewModel が行う）。
     - 重ねる: 解析の ViewModel が作った重ねたグラフを、同じグラフの部品で 1 つ出す。
-    右の帯: データ（主、比べる相手）、比べ方、解析の設定（左右の分を並べる）、目盛（1 つだけ）。
+    右の帯: 比べているときは「左／右」の切り替えで、データと解析の設定を 1 つ分だけ出す（ADR-018）。
+    比べる（相手のタブを選ぶ、比べ方、横軸のずらし量、やめる）、目盛（1 つだけ）。
     解析ごとの部品（グラフ、解析の設定、目盛）は [AnalysisView] の印で選ぶ（AnalysisPartSelector）。
   -->
   <UserControl.Resources>
@@ -80,28 +81,56 @@
     <!-- 右の帯 -->
     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="8,0,4,0">
-        <!-- データ（主） -->
+        <!-- 比べているときは、データと解析の設定を「左／右」で切り替えて 1 つ分だけ出す（FR-034、ADR-018） -->
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                    Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}">
+          <RadioButton AutomationProperties.AutomationId="Compare.Side.Left" Content="{x:Static loc:Strings.Compare_SideLeft}"
+                       IsChecked="{Binding Comparison.IsLeftShown, FallbackValue=True}" Margin="0,0,12,0" />
+          <RadioButton AutomationProperties.AutomationId="Compare.Side.Right" Content="{x:Static loc:Strings.Compare_SideRight}"
+                       IsChecked="{Binding Comparison.IsRightShown, FallbackValue=False}" />
+        </StackPanel>
+
+        <!-- データ（「CSV を開く」はこのタブのデータだけ。右のデータは相手のタブで開き直す） -->
         <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.DatasetList_Header}" />
         <Button AutomationProperties.AutomationId="Analysis.OpenCsv" Content="{x:Static loc:Strings.Analysis_OpenCsv}"
                 Command="{Binding DataContext.OpenCsvCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                HorizontalAlignment="Stretch" Padding="8,4" />
-        <views:AutomationSection AutomationProperties.AutomationId="Compare.Primary.Data">
-          <views:DataPanel DataContext="{Binding ViewModel}" />
-        </views:AutomationSection>
+                HorizontalAlignment="Stretch" Padding="8,4"
+                Visibility="{Binding Comparison.IsRightShown, Converter={StaticResource InverseBoolToVisibility}, FallbackValue=Visible}" />
+        <views:DataPanel DataContext="{Binding BandViewModel}" />
 
-        <!-- 比べる（FR-032。主のデータを読み込んでから） -->
+        <!-- 解析の設定 -->
+        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
+        <ContentControl Content="{Binding BandViewModel}" ContentTemplateSelector="{StaticResource SettingsPart}" />
+        <views:AnalysisRunPanel DataContext="{Binding BandViewModel}" />
+
+        <!-- 比べる（FR-032〜FR-034a。このタブにデータを読み込んでから） -->
         <StackPanel Visibility="{Binding ViewModel.HasData, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Compare_Header}" />
-          <Button AutomationProperties.AutomationId="Compare.OpenCsv" Content="{x:Static loc:Strings.Compare_OpenCsv}"
-                  Command="{Binding DataContext.OpenCompareCsvCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                  HorizontalAlignment="Stretch" Padding="8,4" />
+          <TextBlock AutomationProperties.AutomationId="Compare.StoppedNotice" Text="{Binding CompareNotice}"
+                     TextWrapping="Wrap" Foreground="#0F6CBD" FontWeight="SemiBold" Margin="0,0,0,4"
+                     Visibility="{Binding CompareNotice, Converter={StaticResource NonEmptyToVisibility}}" />
+
+          <!-- 比べていないとき: 相手のタブを選ぶ（1 回の操作。SC-006） -->
+          <StackPanel Visibility="{Binding IsComparing, Converter={StaticResource InverseBoolToVisibility}}">
+            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Compare_PartnerLabel}" />
+            <ComboBox AutomationProperties.AutomationId="Compare.Partner"
+                      ItemsSource="{Binding PartnerCandidates}" DisplayMemberPath="Header"
+                      SelectedItem="{Binding SelectedPartner}" />
+            <TextBlock AutomationProperties.AutomationId="Compare.NoPartner" Text="{x:Static loc:Strings.Compare_NoPartner}"
+                       TextWrapping="Wrap" Foreground="Gray" Margin="0,4,0,0"
+                       Visibility="{Binding HasNoPartnerCandidates, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+
+          <!-- 比べているとき -->
           <StackPanel Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding Partner.ViewModel.Dataset.SourceFileName, StringFormat={x:Static loc:Strings.Compare_ComparingWith}}"
+                       TextTrimming="CharacterEllipsis" />
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <RadioButton AutomationProperties.AutomationId="Compare.Mode.SideBySide" Content="{x:Static loc:Strings.Compare_SideBySide}"
-                           IsChecked="{Binding Comparison.IsSideBySide, FallbackValue=False}" Margin="0,0,12,0" />
               <RadioButton AutomationProperties.AutomationId="Compare.Mode.Overlay" Content="{x:Static loc:Strings.Compare_Overlay}"
                            IsChecked="{Binding Comparison.IsOverlay, FallbackValue=False}"
-                           IsEnabled="{Binding Comparison.CanOverlay, FallbackValue=False}" />
+                           IsEnabled="{Binding Comparison.CanOverlay, FallbackValue=False}" Margin="0,0,12,0" />
+              <RadioButton AutomationProperties.AutomationId="Compare.Mode.SideBySide" Content="{x:Static loc:Strings.Compare_SideBySide}"
+                           IsChecked="{Binding Comparison.IsSideBySide, FallbackValue=False}" />
             </StackPanel>
             <TextBlock AutomationProperties.AutomationId="Compare.OverlayUnavailableReason" Text="{Binding Comparison.OverlayUnavailableReason}"
                        TextWrapping="Wrap" Foreground="#9A5B00" Margin="0,4,0,0"
@@ -109,34 +138,37 @@
             <TextBlock AutomationProperties.AutomationId="Compare.Notice" Text="{Binding Comparison.Notice}"
                        TextWrapping="Wrap" Foreground="#0F6CBD" FontWeight="SemiBold" Margin="0,4,0,0"
                        Visibility="{Binding Comparison.Notice, Converter={StaticResource NonEmptyToVisibility}, FallbackValue=Collapsed}" />
+
+            <!-- 横軸のずらし量（FR-034a。表示だけ。時間や点の番号を横軸に持つ解析だけ） -->
+            <StackPanel Visibility="{Binding Comparison.SupportsXOffset, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Compare_OffsetHeader}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideLeft}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Left" Margin="0,2"
+                         Text="{Binding Comparison.PrimaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Comparison.XOffsetUnit}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideRight}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Right" Margin="0,2"
+                         Text="{Binding Comparison.SecondaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Comparison.XOffsetUnit}" VerticalAlignment="Center" Margin="6,0,0,0" />
+              </Grid>
+              <TextBlock Text="{x:Static loc:Strings.Compare_OffsetError}" Foreground="#C42B1C" TextWrapping="Wrap"
+                         Visibility="{Binding Comparison.HasOffsetError, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            </StackPanel>
+
             <Button AutomationProperties.AutomationId="Compare.Stop" Content="{x:Static loc:Strings.Compare_Stop}"
                     Command="{Binding StopComparingCommand}" HorizontalAlignment="Stretch" Padding="8,2" Margin="0,6,0,0" />
-            <views:AutomationSection AutomationProperties.AutomationId="Compare.Secondary.Data">
-              <views:DataPanel DataContext="{Binding Comparison.Secondary}" />
-            </views:AutomationSection>
           </StackPanel>
         </StackPanel>
-
-        <!-- 解析の設定（比べるときは左右の分を並べる。FR-034） -->
-        <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_SettingsHeader}" />
-        <views:AutomationSection AutomationProperties.AutomationId="Compare.Primary">
-          <StackPanel>
-            <TextBlock Style="{StaticResource SideHeader}"
-                       Text="{Binding ViewModel.Dataset.SourceFileName, StringFormat={x:Static loc:Strings.Compare_Primary}}"
-                       Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}" />
-            <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource SettingsPart}" />
-            <views:AnalysisRunPanel DataContext="{Binding ViewModel}" />
-          </StackPanel>
-        </views:AutomationSection>
-        <views:AutomationSection AutomationProperties.AutomationId="Compare.Secondary"
-                                 Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource SideHeader}"
-                       Text="{Binding Comparison.Secondary.Dataset.SourceFileName, StringFormat={x:Static loc:Strings.Compare_Secondary}}" />
-            <ContentControl Content="{Binding Comparison.Secondary}" ContentTemplateSelector="{StaticResource SettingsPart}" />
-            <views:AnalysisRunPanel DataContext="{Binding Comparison.Secondary}" />
-          </StackPanel>
-        </views:AutomationSection>
 
         <!-- 目盛（比べるときも 1 つだけ。FR-033） -->
         <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ScalePart}" />

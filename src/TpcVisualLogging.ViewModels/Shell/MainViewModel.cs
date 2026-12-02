@@ -55,7 +55,6 @@ namespace TpcVisualLogging.ViewModels.Shell
                 }
             });
             OpenCsvCommand = new AsyncRelayCommand(OpenCsvFromDialogAsync, () => Host.SelectedTab != null);
-            OpenCompareCsvCommand = new AsyncRelayCommand(OpenCompareCsvFromDialogAsync, () => Host.SelectedTab != null);
             CancelImportCommand = new RelayCommand(() => _importCts?.Cancel());
             Host.PropertyChanged += OnHostPropertyChanged;
         }
@@ -74,9 +73,6 @@ namespace TpcVisualLogging.ViewModels.Shell
 
         /// <summary>「CSV を開く」（ファイルを選ぶ画面を出し、選んでいるタブに読み込む）。タブがなければ使えない。</summary>
         public IAsyncRelayCommand OpenCsvCommand { get; }
-
-        /// <summary>「比べるデータを開く」（選んでいるタブの解析で、もう 1 つの CSV と比べる。FR-032、ADR-016）。</summary>
-        public IAsyncRelayCommand OpenCompareCsvCommand { get; }
 
         /// <summary>読み込みを取り消す。</summary>
         public RelayCommand CancelImportCommand { get; }
@@ -137,41 +133,6 @@ namespace TpcVisualLogging.ViewModels.Shell
             }
 
             tab.ViewModel.LoadDataset(dataset);
-            return true;
-        }
-
-        /// <summary>
-        /// 選んでいるタブの解析で、比べるデータとして CSV を読み込む。読み込めたら true（FR-032、ADR-016）。
-        /// タブにまだデータがなければ使えない。比べている途中なら、相手のデータを置き換える前に確かめる。
-        /// </summary>
-        public async Task<bool> OpenCompareCsvAsync(string path)
-        {
-            if (string.IsNullOrEmpty(path))
-            {
-                throw new ArgumentException("ファイルを指定する。", nameof(path));
-            }
-
-            var tab = Host.SelectedTab;
-            if (tab == null || !tab.ViewModel.HasData)
-            {
-                return false;
-            }
-
-            string fileName = Path.GetFileName(path);
-            if (tab.Comparison != null &&
-                _confirm != null &&
-                !_confirm.Confirm(Text.Get("Replace_Title"), Text.Format("Compare_ReplaceMessage", fileName)))
-            {
-                return false;
-            }
-
-            var dataset = await ImportAsync(path, fileName).ConfigureAwait(true);
-            if (dataset == null)
-            {
-                return false;
-            }
-
-            tab.StartComparison(dataset);
             return true;
         }
 
@@ -242,20 +203,6 @@ namespace TpcVisualLogging.ViewModels.Shell
             }
         }
 
-        private async Task OpenCompareCsvFromDialogAsync()
-        {
-            if (Host.SelectedTab?.ViewModel.HasData != true)
-            {
-                return;
-            }
-
-            string? path = _dialogs?.PickCsvToOpen();
-            if (path != null)
-            {
-                await OpenCompareCsvAsync(path).ConfigureAwait(true);
-            }
-        }
-
         private void OnHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(AnalysisHostViewModel.HasNoTabs))
@@ -265,7 +212,6 @@ namespace TpcVisualLogging.ViewModels.Shell
             else if (e.PropertyName == nameof(AnalysisHostViewModel.SelectedTab))
             {
                 OpenCsvCommand.NotifyCanExecuteChanged();
-                OpenCompareCsvCommand.NotifyCanExecuteChanged();
             }
         }
     }

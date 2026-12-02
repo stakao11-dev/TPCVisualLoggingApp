@@ -1,73 +1,35 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using TpcVisualLogging.Data;
 using TpcVisualLogging.Localization;
 
 namespace TpcVisualLogging.ViewModels.Hosting
 {
-    /// <summary>開いている解析のタブ 1 つ。データはタブのもの（ADR-016）。</summary>
+    /// <summary>
+    /// 開いている解析のタブ 1 つ。データはタブのもので、1 つのタブは 1 つのデータだけを持つ（ADR-016、ADR-018）。
+    /// 比べるときは、同じ解析のほかのタブを相手に選ぶ（FR-032）。1 つのタブは 1 つの比べる組にだけ入れる。
+    /// </summary>
     public sealed class AnalysisTabViewModel : ObservableObject
     {
+        private readonly AnalysisHostViewModel? _host;
         private ComparisonState? _comparison;
+        private AnalysisTabViewModel? _partner;
+        private AnalysisTabViewModel? _comparedBy;
+        private string _compareNotice = string.Empty;
 
-        public AnalysisTabViewModel(IAnalysisModule module, AnalysisViewModelBase viewModel)
+        public AnalysisTabViewModel(IAnalysisModule module, AnalysisViewModelBase viewModel, AnalysisHostViewModel? host = null)
         {
             Module = module ?? throw new ArgumentNullException(nameof(module));
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _host = host;
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
             StopComparingCommand = new RelayCommand(StopComparing, () => IsComparing);
         }
-
-        /// <summary>比べているときの組み合わせ（FR-032。比べていなければ null）。</summary>
-        public ComparisonState? Comparison
-        {
-            get => _comparison;
-            private set
-            {
-                var old = _comparison;
-                if (SetProperty(ref _comparison, value))
-                {
-                    old?.Dispose();
-                    OnPropertyChanged(nameof(IsComparing));
-                    StopComparingCommand.NotifyCanExecuteChanged();
-                }
-            }
-        }
-
-        /// <summary>比べているか。</summary>
-        public bool IsComparing => _comparison != null;
-
-        /// <summary>「比べるのをやめる」（主の解析の画面に戻る。User Story 3 の受け入れ条件 7）。</summary>
-        public IRelayCommand StopComparingCommand { get; }
-
-        /// <summary>
-        /// 比べる相手のデータを入れる（FR-032。ADR-016 の「比べるデータを開く」）。
-        /// 比べていなければ、同じモジュールで相手の解析を作って「並べる」で始める（ADR-008）。比べていれば、相手のデータを置き換える。
-        /// </summary>
-        public ComparisonState StartComparison(Dataset dataset)
-        {
-            if (dataset == null)
-            {
-                throw new ArgumentNullException(nameof(dataset));
-            }
-
-            if (_comparison != null)
-            {
-                _comparison.Secondary.LoadDataset(dataset);
-                return _comparison;
-            }
-
-            var secondary = Module.CreateViewModel(new AnalysisContext(dataset, ViewModel.Context.Clock));
-            Comparison = new ComparisonState(ViewModel, secondary);
-            return Comparison;
-        }
-
-        /// <summary>比べるのをやめる。主の解析と目盛はそのまま残る。</summary>
-        public void StopComparing() => Comparison = null;
 
         public Guid Id { get; } = Guid.NewGuid();
 
@@ -76,13 +38,189 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>解析の ViewModel。タブを切り替えても作り直さない（FR-014）。</summary>
         public AnalysisViewModelBase ViewModel { get; }
 
-        /// <summary>タブの見出し（解析の名前と、読み込んだデータのファイル名。ADR-016）。</summary>
+        /// <summary>
+        /// タブの見出し（解析の名前と、読み込んだデータのファイル名。ADR-016）。
+        /// 比べているときは相手のファイル名を添える（例: 「サーボ応答精度 - a.csv ⇔ b.csv」。FR-032）。
+        /// </summary>
         public string Header
         {
             get
             {
                 string name = Strings.ResourceManager.GetString(Module.DisplayNameKey, CultureInfo.CurrentUICulture) ?? Module.DisplayNameKey;
-                return ViewModel.Dataset == null ? name : name + " - " + ViewModel.Dataset.SourceFileName;
+                if (ViewModel.Dataset == null)
+                {
+                    return name;
+                }
+
+                string header = name + " - " + ViewModel.Dataset.SourceFileName;
+                if (_partner?.ViewModel.Dataset is { } partnerData)
+                {
+                    header += " ⇔ " + partnerData.SourceFileName;
+                }
+
+                return header;
+            }
+        }
+
+        /// <summary>このタブが主の、比べる組（比べていなければ null）。</summary>
+        public ComparisonState? Comparison
+        {
+            get => _comparison;
+            private set
+            {
+                if (SetProperty(ref _comparison, value))
+                {
+                    OnPropertyChanged(nameof(IsComparing));
+                    OnPropertyChanged(nameof(BandViewModel));
+                    OnPropertyChanged(nameof(Header));
+                    StopComparingCommand.NotifyCanExecuteChanged();
+                }
+            }
+        }
+
+        /// <summary>このタブが主として比べているか。</summary>
+        public bool IsComparing => _comparison != null;
+
+        /// <summary>比べている相手のタブ（このタブが主のとき）。</summary>
+        public AnalysisTabViewModel? Partner => _partner;
+
+        /// <summary>このタブがほかのタブの比べる相手になっているときの、主のタブ（data-model §3 の ComparedBy）。</summary>
+        public AnalysisTabViewModel? ComparedBy
+        {
+            get => _comparedBy;
+            private set => SetProperty(ref _comparedBy, value);
+        }
+
+        /// <summary>帯に出す解析（比べていなければこのタブ、比べていれば「左／右」で選んだほう。FR-034）。</summary>
+        public AnalysisViewModelBase BandViewModel => _comparison?.BandViewModel ?? ViewModel;
+
+        /// <summary>
+        /// 比べる相手の候補（FR-032、ADR-018）。同じ解析で、データを読み込んでいて、どの組にも入っていないほかのタブ。
+        /// このタブにデータがないとき、このタブがすでに組に入っているときは空。
+        /// </summary>
+        public IReadOnlyList<AnalysisTabViewModel> PartnerCandidates =>
+            _host == null || !ViewModel.HasData || _comparison != null || _comparedBy != null
+                ? Array.Empty<AnalysisTabViewModel>()
+                : _host.Tabs.Where(IsPossiblePartner).ToList();
+
+        /// <summary>比べる相手の候補がない（同じ解析のほかのタブで CSV を開くよう知らせる。spec の Edge Cases）。</summary>
+        public bool HasNoPartnerCandidates => ViewModel.HasData && _comparison == null && _comparedBy == null && PartnerCandidates.Count == 0;
+
+        /// <summary>比べる相手のタブ。選ぶと比べ始める（1 回の操作。SC-006）。比べていなければ null。</summary>
+        public AnalysisTabViewModel? SelectedPartner
+        {
+            get => _partner;
+            set
+            {
+                if (value == null || ReferenceEquals(value, _partner))
+                {
+                    return;
+                }
+
+                StartComparison(value);
+            }
+        }
+
+        /// <summary>比べるのをやめた理由などの知らせ（相手のタブを閉じた、データを置き換えた。FR-032）。</summary>
+        public string CompareNotice
+        {
+            get => _compareNotice;
+            private set => SetProperty(ref _compareNotice, value);
+        }
+
+        /// <summary>「比べるのをやめる」（主の解析の画面に戻る。User Story 3 の受け入れ条件 7）。</summary>
+        public IRelayCommand StopComparingCommand { get; }
+
+        /// <summary>
+        /// ほかのタブを相手に比べ始める（FR-032、ADR-018）。相手は候補の中のタブでなければならない。
+        /// </summary>
+        public ComparisonState StartComparison(AnalysisTabViewModel partner)
+        {
+            if (partner == null)
+            {
+                throw new ArgumentNullException(nameof(partner));
+            }
+
+            if (!PartnerCandidates.Contains(partner))
+            {
+                throw new InvalidOperationException("比べる相手にできないタブ（同じ解析で、データがあり、どの組にも入っていないほかのタブだけ）。");
+            }
+
+            var comparison = new ComparisonState(ViewModel, partner.ViewModel);
+            comparison.PropertyChanged += OnComparisonPropertyChanged;
+            comparison.SecondaryDatasetReplaced += OnPartnerDatasetReplaced;
+            _partner = partner;
+            partner.ComparedBy = this;
+            CompareNotice = string.Empty;
+            Comparison = comparison;
+            OnPropertyChanged(nameof(Partner));
+            OnPropertyChanged(nameof(SelectedPartner));
+            _host?.RefreshPartnerCandidates();
+            return comparison;
+        }
+
+        /// <summary>比べるのをやめる。主の解析と目盛はそのまま残り、相手のタブは比べる前の目盛に戻る。</summary>
+        public void StopComparing() => Stop(null);
+
+        /// <summary>候補が変わったことを画面に知らせる（タブの出入り、データの読み込み、組の出入りのとき）。</summary>
+        internal void RefreshPartnerCandidates()
+        {
+            OnPropertyChanged(nameof(PartnerCandidates));
+            OnPropertyChanged(nameof(HasNoPartnerCandidates));
+        }
+
+        /// <summary>相手のタブが閉じられた。</summary>
+        internal void OnPartnerClosed(AnalysisTabViewModel partner)
+        {
+            if (ReferenceEquals(partner, _partner))
+            {
+                Stop(Text.Format("Compare_PartnerClosed", partner.ViewModel.Dataset?.SourceFileName ?? string.Empty));
+            }
+        }
+
+        private void Stop(string? notice)
+        {
+            var comparison = _comparison;
+            if (comparison == null)
+            {
+                return;
+            }
+
+            comparison.PropertyChanged -= OnComparisonPropertyChanged;
+            comparison.SecondaryDatasetReplaced -= OnPartnerDatasetReplaced;
+            comparison.Dispose();
+            if (_partner != null)
+            {
+                _partner.ComparedBy = null;
+                _partner.OnPropertyChanged(nameof(Header));
+            }
+
+            _partner = null;
+            Comparison = null;
+            CompareNotice = notice ?? string.Empty;
+            OnPropertyChanged(nameof(Partner));
+            OnPropertyChanged(nameof(SelectedPartner));
+            _host?.RefreshPartnerCandidates();
+        }
+
+        private bool IsPossiblePartner(AnalysisTabViewModel other) =>
+            !ReferenceEquals(other, this) &&
+            other.Module.Id == Module.Id &&
+            other.ViewModel.HasData &&
+            other._comparison == null &&
+            other._comparedBy == null;
+
+        private void OnPartnerDatasetReplaced(object? sender, EventArgs e)
+        {
+            string name = _partner?.ViewModel.Dataset?.SourceFileName ?? string.Empty;
+            Stop(Text.Format("Compare_PartnerReplaced", name));
+        }
+
+        private void OnComparisonPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ComparisonState.BandViewModel))
+            {
+                OnPropertyChanged(nameof(BandViewModel));
             }
         }
 
@@ -91,13 +229,15 @@ namespace TpcVisualLogging.ViewModels.Hosting
             if (e.PropertyName == nameof(AnalysisViewModelBase.Dataset))
             {
                 OnPropertyChanged(nameof(Header));
+                _comparedBy?.OnPropertyChanged(nameof(Header));
+                _host?.RefreshPartnerCandidates();
             }
         }
     }
 
     /// <summary>
     /// 解析のタブ（ADR-008 の案 E、ADR-016。中央に 1 つの解析を広く出し、タブで切り替える。FR-011、FR-012）。
-    /// 違う解析を並べて出す機能は持たない。
+    /// 違う解析を並べて出す機能は持たない。比べる組は、同じ解析の 2 つのタブで作る（ADR-018）。
     /// </summary>
     public sealed class AnalysisHostViewModel : ObservableObject
     {
@@ -105,7 +245,11 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
         public AnalysisHostViewModel()
         {
-            Tabs.CollectionChanged += (_, __) => OnPropertyChanged(nameof(HasNoTabs));
+            Tabs.CollectionChanged += (_, __) =>
+            {
+                OnPropertyChanged(nameof(HasNoTabs));
+                RefreshPartnerCandidates();
+            };
         }
 
         public ObservableCollection<AnalysisTabViewModel> Tabs { get; } = new ObservableCollection<AnalysisTabViewModel>();
@@ -123,12 +267,16 @@ namespace TpcVisualLogging.ViewModels.Hosting
         public AnalysisTabViewModel Open(IAnalysisModule module, Func<DateTime>? clock = null)
         {
             var vm = module.CreateViewModel(new AnalysisContext(null, clock));
-            var tab = new AnalysisTabViewModel(module, vm);
+            var tab = new AnalysisTabViewModel(module, vm, this);
             Tabs.Add(tab);
             SelectedTab = tab;
             return tab;
         }
 
+        /// <summary>
+        /// タブを閉じる。比べている主のタブなら比べるのをやめ（相手は比べる前の目盛に戻る）、
+        /// 比べる相手のタブなら、主のタブで比べるのをやめて知らせる（FR-032）。
+        /// </summary>
         public void Close(AnalysisTabViewModel tab)
         {
             int index = Tabs.IndexOf(tab);
@@ -137,10 +285,22 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 return;
             }
 
+            tab.StopComparing();
+            tab.ComparedBy?.OnPartnerClosed(tab);
+
             Tabs.RemoveAt(index);
             if (ReferenceEquals(SelectedTab, tab))
             {
                 SelectedTab = Tabs.Count == 0 ? null : Tabs[Math.Min(index, Tabs.Count - 1)];
+            }
+        }
+
+        /// <summary>すべてのタブの、比べる相手の候補を画面に知らせ直す。</summary>
+        internal void RefreshPartnerCandidates()
+        {
+            foreach (var tab in Tabs)
+            {
+                tab.RefreshPartnerCandidates();
             }
         }
     }

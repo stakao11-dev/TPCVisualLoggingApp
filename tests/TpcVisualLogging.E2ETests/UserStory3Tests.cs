@@ -1,14 +1,17 @@
 using System;
 using System.IO;
+using System.Linq;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
 using NUnit.Framework;
 using TpcVisualLogging.E2ETests.Support;
 
 namespace TpcVisualLogging.E2ETests
 {
     /// <summary>
-    /// User Story 3 の主な流れ（T081。受け入れ条件 1、6、7。SC-006。quickstart.md「人が画面で確かめる」の 3）。モック専用の exe だけを起動する（ADR-005）。
-    /// 真円精度を選ぶ → CSV を開く → 比べるデータを開く → 並べる（4 回の操作）。半径を違えると重ねられない理由が出る。
+    /// User Story 3 の主な流れ（T081、T148。受け入れ条件 1、3、6、7、8、10。SC-006。ADR-018。quickstart.md「人が画面で確かめる」の 3）。
+    /// モック専用の exe だけを起動する（ADR-005）。
+    /// 同じ解析のタブを 2 つ開いて読み込み → 一方のタブで相手を選ぶ（1 回の操作）→ 比べる。相手のタブを閉じると比べるのをやめる。
     /// </summary>
     [TestFixture]
     [Apartment(System.Threading.ApartmentState.STA)]
@@ -25,61 +28,118 @@ namespace TpcVisualLogging.E2ETests
             return Path.Combine(dir!.FullName, "docs", "03_reference", "tpcexcel", "source", "Tpc-Excel2024_V11", "sampl-data", file);
         }
 
-        private static AutomationElement In(AppSession session, string sectionId, string automationId)
+        private static AutomationElement[] TabItems(AppSession session) =>
+            (session.Find("AnalysisTabs") ?? throw new InvalidOperationException("タブがない"))
+                .FindAllChildren(cf => cf.ByControlType(ControlType.TabItem));
+
+        /// <summary>タブの見出しの文字（見出しはテンプレートの中の文字の部品なので、そこから読む）。</summary>
+        private static string TabHeader(AppSession session, int index) =>
+            string.Join(" ", TabItems(session)[index].FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Select(t => t.Name));
+
+        private static void SelectTab(AppSession session, int index)
         {
-            var section = session.Find(sectionId) ?? throw new InvalidOperationException("部品がない: " + sectionId);
-            return AppSessionExtensions.WaitFor(() => section.FindFirstDescendant(cf => cf.ByAutomationId(automationId)))
-                ?? throw new InvalidOperationException("部品がない: " + sectionId + " / " + automationId);
+            TabItems(session)[index].Patterns.SelectionItem.Pattern.Select();
+            System.Threading.Thread.Sleep(300);
         }
 
-        private static void Analyze(AppSession session, string side, string radius, string centerX, string centerY)
+        /// <summary>解析を選んでタブを作り、CSV を読み込む（1 つ目は最初の画面、2 つ目からは「解析」メニュー）。</summary>
+        private static void OpenTab(AppSession session, string moduleId, string file, bool first)
         {
-            In(session, side, "Analysis.Settings.Radius").AsTextBox().Text = radius;
-            In(session, side, "Analysis.Settings.CenterX").AsTextBox().Text = centerX;
-            In(session, side, "Analysis.Settings.CenterY").AsTextBox().Text = centerY;
-            In(session, side, "Analysis.Run").AsButton().Invoke();
+            if (first)
+            {
+                session.Click("StartPage.Open." + moduleId);
+            }
+            else
+            {
+                session.ClickMenu("Menu.Analysis", "Analysis.Open." + moduleId);
+            }
+
+            session.OpenCsv(Sample(file));
         }
+
+        private static void AnalyzeCircle(AppSession session, string radius, string centerX, string centerY)
+        {
+            session.SetText("Analysis.Settings.Radius", radius);
+            session.SetText("Analysis.Settings.CenterX", centerX);
+            session.SetText("Analysis.Settings.CenterY", centerY);
+            session.Click("Analysis.Run");
+        }
+
+        private static void Select(AppSession session, string automationId) =>
+            (session.Find(automationId) ?? throw new InvalidOperationException("部品がない: " + automationId))
+                .Patterns.SelectionItem.Pattern.Select();
 
         [Test]
-        public void Circularity_CompareSideBySide_InFourOperations_ThenOverlayNeedsSameRadius()
+        public void Circularity_CompareWithOtherTab_ThenStopWhenPartnerIsClosed()
         {
             using var session = AppSession.Launch();
 
-            // 1. 解析を選ぶ 2. CSV を開く 3. 比べるデータを開く 4. 並べる（SC-006）
-            session.Click("StartPage.Open.Circularity");
-            session.OpenCsv(Sample("cirsmpl1.csv"));
-            session.OpenCsv(Sample("cirsmpl2.csv"), "Compare.OpenCsv");
-            var sideBySide = session.Find("Compare.Mode.SideBySide") ?? throw new InvalidOperationException("並べるがない");
-            sideBySide.Patterns.SelectionItem.Pattern.Select();
+            OpenTab(session, "Circularity", "cirsmpl1.csv", first: true);
+            AnalyzeCircle(session, "50000", "-210000", "400000");
+            Assert.That(session.Find("Compare.NoPartner"), Is.Not.Null, "同じ解析のほかのタブがないと、開くよう知らせる");
 
-            Assert.That(session.Find("Compare.Left"), Is.Not.Null, "左右に 2 つ並ぶ（受け入れ条件 1）");
-            Assert.That(session.Find("Compare.Right"), Is.Not.Null);
-            Assert.That(session.Find("Compare.Header.Left")!.Name, Does.Contain("cirsmpl1.csv"), "見出しにファイル名（FR-034）");
+            OpenTab(session, "Circularity", "cirsmpl2.csv", first: false);
+            AnalyzeCircle(session, "40000", "750000", "800000");
+
+            // 1 つ目のタブで、相手のタブを選ぶ（1 回の操作。SC-006）
+            SelectTab(session, 0);
+            var partner = (session.Find("Compare.Partner") ?? throw new InvalidOperationException("相手の選択がない")).AsComboBox();
+            partner.Expand();
+            partner.Select(0);
+            partner.Collapse();
+
+            Assert.That(AppSessionExtensions.WaitFor(() => TabHeader(session, 0).Contains("⇔") ? new object() : null, 5), Is.Not.Null,
+                "見出しに相手のファイル名が添えられる（受け入れ条件 1）");
+            Assert.That(session.Find("Compare.Left"), Is.Not.Null, "半径が違うので並べるで始まる");
             Assert.That(session.Find("Compare.Header.Right")!.Name, Does.Contain("cirsmpl2.csv"));
-
-            // 解析の設定は左右別。半径を違える
-            Analyze(session, "Compare.Primary", "50000", "-210000", "400000");
-            Analyze(session, "Compare.Secondary", "40000", "750000", "800000");
-            Assert.That(In(session, "Compare.Left", "Analysis.Chart.Main"), Is.Not.Null);
-            Assert.That(In(session, "Compare.Right", "Analysis.Chart.Main"), Is.Not.Null);
-
             var overlay = session.Find("Compare.Mode.Overlay")!;
-            Assert.That(AppSessionExtensions.WaitFor(() => overlay.IsEnabled ? null : new object(), 5), Is.Not.Null,
-                "半径が違うと「重ねる」は選べない（受け入れ条件 6）");
-            var reason = session.Find("Compare.OverlayUnavailableReason");
-            Assert.That(reason, Is.Not.Null);
-            Assert.That(reason!.Name, Does.Contain("50000").And.Contain("40000"), "理由と 2 つの半径");
+            Assert.That(overlay.IsEnabled, Is.False, "半径が違うと重ねられない（受け入れ条件 6）");
+            Assert.That(session.Find("Compare.OverlayUnavailableReason")!.Name, Does.Contain("50000").And.Contain("40000"));
 
-            // 半径をそろえると重ねられる
-            Analyze(session, "Compare.Secondary", "50000", "750000", "800000");
+            // 帯の「右」で相手の解析の設定を出し、半径をそろえる（受け入れ条件 3）
+            Select(session, "Compare.Side.Right");
+            Assert.That(AppSessionExtensions.WaitFor(() => session.GetText("Analysis.Settings.Radius") == "40000" ? new object() : null, 5), Is.Not.Null,
+                "右は相手のタブの解析の設定");
+            AnalyzeCircle(session, "50000", "750000", "800000");
             Assert.That(AppSessionExtensions.WaitFor(() => overlay.IsEnabled ? new object() : null, 5), Is.Not.Null);
-            overlay.Patterns.SelectionItem.Pattern.Select();
-            Assert.That(In(session, "Compare.Overlay", "Analysis.Chart.Main"), Is.Not.Null, "1 つのグラフに重ねる");
+            Select(session, "Compare.Mode.Overlay");
+            Assert.That(session.Find("Compare.Overlay"), Is.Not.Null, "1 つのグラフに重ねる");
 
-            // 比べるのをやめると元の画面に戻る（受け入れ条件 7）
-            session.Click("Compare.Stop");
+            // 相手のタブを閉じると、比べるのをやめて知らせる（受け入れ条件 10）
+            var close = TabItems(session)[1].FindFirstDescendant(cf => cf.ByControlType(ControlType.Button));
+            close!.AsButton().Invoke();
+            Assert.That(session.Find("Compare.StoppedNotice", 5), Is.Not.Null);
             Assert.That(session.WaitUntilGone("Compare.Right", 5), Is.True);
+            Assert.That(TabItems(session), Has.Length.EqualTo(1));
+        }
+
+        [Test]
+        public void ServoResponse_OverlayAndShiftPartner()
+        {
+            using var session = AppSession.Launch();
+
+            OpenTab(session, "ServoResponse", "servosmpl1.csv", first: true);
+            session.SetText("Analysis.Settings.ControlCycleMs", "4");
+            session.Click("Analysis.Run");
+            OpenTab(session, "ServoResponse", "servosmpl2.csv", first: false);
+            session.SetText("Analysis.Settings.ControlCycleMs", "4");
+            session.Click("Analysis.Run");
+
+            SelectTab(session, 1);
+            var partner = session.Find("Compare.Partner")!.AsComboBox();
+            partner.Expand();
+            partner.Select(0);
+            partner.Collapse();
+
+            Assert.That(session.Find("Compare.Overlay"), Is.Not.Null, "重ねられるので重ねるで始まる（FR-032）");
             Assert.That(session.Find("Analysis.Chart.Main"), Is.Not.Null);
+
+            // 横軸のずらし量（受け入れ条件 8）
+            session.SetText("Compare.Offset.Right", "-100");
+            Assert.That(session.GetText("Compare.Offset.Right"), Is.EqualTo("-100"));
+
+            session.Click("Compare.Stop");
+            Assert.That(session.WaitUntilGone("Compare.Overlay", 5), Is.True, "比べるのをやめると元の画面に戻る（受け入れ条件 7）");
         }
     }
 }

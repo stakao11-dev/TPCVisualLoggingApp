@@ -26,6 +26,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
         private IReadOnlyList<ChartModel> _ownCharts = Array.Empty<ChartModel>();
         private AnalysisViewModelBase? _comparePeer;
+        private double _displayXOffset;
         private bool _isInputDifferentFromApplied;
         private bool _hasApplied;
         private DateTime? _lastAnalyzedAt;
@@ -219,6 +220,49 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// </summary>
         public virtual void CopyDisplayOptionsFrom(AnalysisViewModelBase other)
         {
+        }
+
+        /// <summary>
+        /// 比べるときの横軸のずらし量（FR-034a、ADR-018）。表示だけを変え、計算の結果は変えない。比べていないときは 0。
+        /// 単位は <see cref="XOffsetUnit"/>（サーボ応答精度は ms、直線精度は点の数）。
+        /// </summary>
+        public double DisplayXOffset
+        {
+            get => _displayXOffset;
+            internal set
+            {
+                if (SetProperty(ref _displayXOffset, value))
+                {
+                    RebuildCharts();
+                }
+            }
+        }
+
+        /// <summary>横軸のずらし量を使う解析か（時間や点の番号を横軸に持つ解析。真円精度は使わない）。</summary>
+        public virtual bool SupportsXOffset => false;
+
+        /// <summary>横軸のずらし量の単位の名前（画面に出す）。</summary>
+        public virtual string XOffsetUnit => string.Empty;
+
+        /// <summary>ずらしているときに、グラフに出す設定の文に添える文（FR-016a）。ずらしていなければ空。</summary>
+        protected string OffsetNote(double offset) =>
+            offset == 0 ? string.Empty : " " + Text.Format("Compare_OffsetApplied", offset.ToString("+0.###;-0.###", CultureInfo.CurrentCulture), XOffsetUnit);
+
+        /// <summary>値をずらした写しを作る（ずらし量が 0 なら元の配列）。</summary>
+        protected static double[] Shift(double[] values, double offset)
+        {
+            if (offset == 0)
+            {
+                return values;
+            }
+
+            var result = new double[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                result[i] = values[i] + offset;
+            }
+
+            return result;
         }
 
         /// <summary>重ねたグラフのタイトル（解析の名前、2 つのファイル名）。</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TpcVisualLogging.ViewModels.Charts;
+using TpcVisualLogging.ViewModels.Scales;
 
 namespace TpcVisualLogging.ViewModels.Hosting
 {
@@ -17,16 +18,25 @@ namespace TpcVisualLogging.ViewModels.Hosting
     }
 
     /// <summary>
-    /// 比べる組み合わせ（T082。data-model §3、FR-032〜FR-034、ADR-008、ADR-016）。
-    /// 主（タブの解析）と相手（同じモジュールで作ったもう 1 つの解析）は、1 つの <see cref="Scales.ScaleState"/> を共有する（FR-033）。
+    /// 比べる組み合わせ（T082、T149。data-model §3、FR-032〜FR-034b、ADR-008、ADR-018）。
+    /// 主（このタブの解析）と相手（同じ解析のほかのタブの解析そのもの）を比べる。相手は作らない。
+    /// 比べている間は、相手も主の <see cref="ScaleState"/> を使い（FR-033）、やめたら相手は比べる前の目盛に戻る。
     /// 解析の設定は主と相手で別に持つ（FR-034）。「重ねる」のグラフは解析の ViewModel が作る（ADR-008）。
+    /// 横軸のずらし量（FR-034a）は表示だけを変え、計算の結果は変えない。
     /// </summary>
     public sealed class ComparisonState : ObservableObject, IDisposable
     {
-        private CompareMode _mode = CompareMode.SideBySide;
+        private readonly ScaleState _secondaryOwnScale;
+        private CompareMode _mode;
         private bool _canOverlay = true;
         private string _overlayUnavailableReason = string.Empty;
         private string _notice = string.Empty;
+        private bool _isRightShown;
+        private string _primaryOffsetText = "0";
+        private string _secondaryOffsetText = "0";
+        private double _primaryOffset;
+        private double _secondaryOffset;
+        private bool _hasOffsetError;
         private bool _disposed;
 
         public ComparisonState(AnalysisViewModelBase primary, AnalysisViewModelBase secondary)
@@ -38,20 +48,35 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 throw new ArgumentException("比べるのは同じ解析どうし。", nameof(secondary));
             }
 
-            // 目盛は 1 つだけ（FR-033。そろえない設定はない）
+            if (ReferenceEquals(primary, secondary))
+            {
+                throw new ArgumentException("自分とは比べない。", nameof(secondary));
+            }
+
+            // 目盛は 1 つだけ（FR-033。そろえない設定はない）。相手の目盛は、やめたときに戻す
+            _secondaryOwnScale = Secondary.Scale;
             Secondary.Scale = Primary.Scale;
             Secondary.CopyDisplayOptionsFrom(Primary);
             Overlay = new OverlayChartsViewModel(primary.GetType());
+
+            // 主な使い方は重ねること。重ねられるなら重ねるで始め、重ねられなければ並べる（FR-032）
+            bool can = Primary.CanOverlayWith(Secondary, out string reason);
+            _canOverlay = can;
+            _overlayUnavailableReason = can ? string.Empty : reason;
+            _mode = can ? CompareMode.Overlay : CompareMode.SideBySide;
+
             Primary.PropertyChanged += OnPrimaryChanged;
-            Secondary.PropertyChanged += OnAnyChanged;
-            Update();
+            Secondary.PropertyChanged += OnSecondaryChanged;
             OnModeChanged();
         }
 
-        /// <summary>タブの解析（左）。</summary>
+        /// <summary>相手のタブのデータが置き換えられた（比べるのをやめる。FR-032）。</summary>
+        public event EventHandler? SecondaryDatasetReplaced;
+
+        /// <summary>主のタブの解析（左）。</summary>
         public AnalysisViewModelBase Primary { get; }
 
-        /// <summary>比べる相手（右）。設定は主とは別に持つ。</summary>
+        /// <summary>相手のタブの解析（右）。相手のタブの解析そのもので、設定は主とは別に持つ。</summary>
         public AnalysisViewModelBase Secondary { get; }
 
         /// <summary>「重ねる」のグラフ（解析の画面のグラフの部品で描く）。</summary>
@@ -125,6 +150,89 @@ namespace TpcVisualLogging.ViewModels.Hosting
             private set => SetProperty(ref _notice, value);
         }
 
+        /// <summary>帯に左（主）のデータと解析の設定を出しているか（FR-034）。</summary>
+        public bool IsLeftShown
+        {
+            get => !_isRightShown;
+            set
+            {
+                if (value)
+                {
+                    IsRightShown = false;
+                }
+            }
+        }
+
+        /// <summary>帯に右（相手）のデータと解析の設定を出しているか（FR-034）。</summary>
+        public bool IsRightShown
+        {
+            get => _isRightShown;
+            set
+            {
+                if (SetProperty(ref _isRightShown, value))
+                {
+                    OnPropertyChanged(nameof(IsLeftShown));
+                    OnPropertyChanged(nameof(BandViewModel));
+                }
+            }
+        }
+
+        /// <summary>帯に出す解析（左なら主、右なら相手）。</summary>
+        public AnalysisViewModelBase BandViewModel => _isRightShown ? Secondary : Primary;
+
+        /// <summary>左（主）の横軸のずらし量の入力欄（FR-034a）。空は 0。</summary>
+        public string PrimaryOffsetText
+        {
+            get => _primaryOffsetText;
+            set
+            {
+                if (SetProperty(ref _primaryOffsetText, value ?? string.Empty))
+                {
+                    ApplyOffsets();
+                }
+            }
+        }
+
+        /// <summary>右（相手）の横軸のずらし量の入力欄（FR-034a）。空は 0。</summary>
+        public string SecondaryOffsetText
+        {
+            get => _secondaryOffsetText;
+            set
+            {
+                if (SetProperty(ref _secondaryOffsetText, value ?? string.Empty))
+                {
+                    ApplyOffsets();
+                }
+            }
+        }
+
+        /// <summary>左（主）の横軸のずらし量（表示だけ）。</summary>
+        public double PrimaryOffset
+        {
+            get => _primaryOffset;
+            private set => SetProperty(ref _primaryOffset, value);
+        }
+
+        /// <summary>右（相手）の横軸のずらし量（表示だけ）。</summary>
+        public double SecondaryOffset
+        {
+            get => _secondaryOffset;
+            private set => SetProperty(ref _secondaryOffset, value);
+        }
+
+        /// <summary>ずらし量の入力欄に数値でない値がある（その欄は前の値のまま）。</summary>
+        public bool HasOffsetError
+        {
+            get => _hasOffsetError;
+            private set => SetProperty(ref _hasOffsetError, value);
+        }
+
+        /// <summary>この解析が横軸のずらし量を使うか（真円精度は使わない）。</summary>
+        public bool SupportsXOffset => Primary.SupportsXOffset;
+
+        /// <summary>ずらし量の単位（ms、点）。</summary>
+        public string XOffsetUnit => Primary.XOffsetUnit;
+
         public void Dispose()
         {
             if (_disposed)
@@ -134,20 +242,74 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
             _disposed = true;
             Primary.PropertyChanged -= OnPrimaryChanged;
-            Secondary.PropertyChanged -= OnAnyChanged;
+            Secondary.PropertyChanged -= OnSecondaryChanged;
             Primary.ComparePeer = null;
             Secondary.ComparePeer = null;
+            Primary.DisplayXOffset = 0;
+            Secondary.DisplayXOffset = 0;
+
+            // 相手のタブは、比べる前の目盛に戻る（FR-033）
+            Secondary.Scale = _secondaryOwnScale;
+        }
+
+        private void ApplyOffsets()
+        {
+            bool okA = TryParseOffset(_primaryOffsetText, out double a);
+            bool okB = TryParseOffset(_secondaryOffsetText, out double b);
+            HasOffsetError = !okA || !okB;
+            if (okA)
+            {
+                PrimaryOffset = a;
+                Primary.DisplayXOffset = SupportsXOffset ? a : 0;
+            }
+
+            if (okB)
+            {
+                SecondaryOffset = b;
+                Secondary.DisplayXOffset = SupportsXOffset ? b : 0;
+            }
+
+            UpdateOverlay();
+        }
+
+        private static bool TryParseOffset(string text, out double value)
+        {
+            string t = (text ?? string.Empty).Trim();
+            if (t.Length == 0)
+            {
+                value = 0;
+                return true;
+            }
+
+            value = Text.ParseNumber(t);
+            return !double.IsNaN(value) && !double.IsInfinity(value);
         }
 
         private void OnPrimaryChanged(object? sender, PropertyChangedEventArgs e)
         {
             // 表示だけの設定（サーボ応答精度の列の表示・非表示など）は、主に合わせる
             Secondary.CopyDisplayOptionsFrom(Primary);
-            OnAnyChanged(sender, e);
+            OnAnyChanged(e);
         }
 
-        private void OnAnyChanged(object? sender, PropertyChangedEventArgs e)
+        private void OnSecondaryChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(AnalysisViewModelBase.Dataset))
+            {
+                SecondaryDatasetReplaced?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            OnAnyChanged(e);
+        }
+
+        private void OnAnyChanged(PropertyChangedEventArgs e)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
             if (e.PropertyName == nameof(AnalysisViewModelBase.Charts) ||
                 e.PropertyName == nameof(AnalysisViewModelBase.HasApplied) ||
                 e.PropertyName == nameof(AnalysisViewModelBase.Dataset))
@@ -170,6 +332,11 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 return;
             }
 
+            UpdateOverlay();
+        }
+
+        private void UpdateOverlay()
+        {
             if (_mode == CompareMode.Overlay)
             {
                 Overlay.Update(Primary.BuildOverlayCharts(Secondary), Primary.HasApplied && Secondary.HasApplied);
@@ -185,10 +352,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
             bool sideBySide = _mode == CompareMode.SideBySide;
             Primary.ComparePeer = sideBySide ? Secondary : null;
             Secondary.ComparePeer = sideBySide ? Primary : null;
-            if (!sideBySide)
-            {
-                Overlay.Update(Primary.BuildOverlayCharts(Secondary), Primary.HasApplied && Secondary.HasApplied);
-            }
+            UpdateOverlay();
         }
     }
 
