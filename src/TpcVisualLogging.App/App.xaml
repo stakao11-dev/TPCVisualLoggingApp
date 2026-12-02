@@ -17,6 +17,13 @@
       <local:NotNullToVisibilityConverter x:Key="NotNullToVisibility" />
       <local:UnitNameConverter x:Key="UnitName" />
       <local:NonEmptyToVisibilityConverter x:Key="NonEmptyToVisibility" />
+      <!-- グラフの境界（つかんで動かし、ダブルクリックで元に戻す。MVP の確認 #22） -->
+      <Style x:Key="ChartSplitter" TargetType="GridSplitter">
+        <Setter Property="Background" Value="#33808080" />
+        <Setter Property="ShowsPreview" Value="False" />
+        <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+        <Setter Property="Focusable" Value="False" />
+      </Style>
       <Style x:Key="BandHeader" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="14" />

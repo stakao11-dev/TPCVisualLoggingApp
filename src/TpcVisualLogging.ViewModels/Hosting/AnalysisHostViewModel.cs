@@ -14,7 +14,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// 開いている解析のタブ 1 つ。データはタブのもので、1 つのタブは 1 つのデータだけを持つ（ADR-016、ADR-018）。
     /// 比べるときは、同じ解析のほかのタブを相手に選ぶ（FR-032）。1 つのタブは 1 つの比べる組にだけ入れる。
     /// </summary>
-    public sealed class AnalysisTabViewModel : ObservableObject
+    public sealed class AnalysisTabViewModel : ObservableObject, ILayoutMemory
     {
         private readonly AnalysisHostViewModel? _host;
         private ComparisonState? _comparison;
@@ -32,6 +32,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
         }
 
         public Guid Id { get; } = Guid.NewGuid();
+
+        /// <summary>並べるときの左右の境界の位置（MVP の確認 #22）。</summary>
+        public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
 
         public IAnalysisModule Module { get; }
 

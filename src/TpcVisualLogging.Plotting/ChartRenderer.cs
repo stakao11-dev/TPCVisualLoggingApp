@@ -128,6 +128,7 @@ namespace TpcVisualLogging.Plotting
                 var sig = plot.Add.Signal(s.Y, s.EvenStepX!.Value);
                 sig.Data.XOffset = s.EvenStartX!.Value;
                 sig.Color = color;
+                sig.LineWidth = s.LineWidth;
                 sig.LegendText = s.Name;
                 if (s.Style == SeriesStyle.DashedLine)
                 {
@@ -143,7 +144,7 @@ namespace TpcVisualLogging.Plotting
             switch (s.Style)
             {
                 case SeriesStyle.Line:
-                    sc.LineWidth = 1;
+                    sc.LineWidth = s.LineWidth;
                     sc.MarkerSize = 0;
                     break;
                 case SeriesStyle.Points:
@@ -152,7 +153,7 @@ namespace TpcVisualLogging.Plotting
                     sc.MarkerShape = MarkerShape.FilledSquare;
                     break;
                 case SeriesStyle.DashedLine:
-                    sc.LineWidth = 1;
+                    sc.LineWidth = s.LineWidth;
                     sc.MarkerSize = 0;
                     sc.LinePattern = LinePattern.Dashed;
                     break;

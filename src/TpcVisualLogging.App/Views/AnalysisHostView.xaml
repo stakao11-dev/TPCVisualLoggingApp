@@ -43,12 +43,15 @@
                         Visibility="{Binding IsComparing, Converter={StaticResource InverseBoolToVisibility}}" />
 
         <!-- 並べる -->
-        <Grid Visibility="{Binding Comparison.IsSideBySide, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+        <!-- 左右の境界は動かせる（MVP の確認 #22） -->
+        <Grid Visibility="{Binding Comparison.IsSideBySide, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+              views:SplitLayout.Key="Compare.SideBySide">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" MinWidth="200" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" MinWidth="200" />
           </Grid.ColumnDefinitions>
-          <views:AutomationSection Grid.Column="0" Margin="0,0,4,0" AutomationProperties.AutomationId="Compare.Left">
+          <views:AutomationSection Grid.Column="0" Margin="0,0,2,0" AutomationProperties.AutomationId="Compare.Left">
             <DockPanel>
               <TextBlock DockPanel.Dock="Top" HorizontalAlignment="Center" FontWeight="SemiBold"
                          AutomationProperties.AutomationId="Compare.Header.Left"
@@ -56,7 +59,9 @@
               <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ChartsPart}" />
             </DockPanel>
           </views:AutomationSection>
-          <views:AutomationSection Grid.Column="1" Margin="4,0,0,0" AutomationProperties.AutomationId="Compare.Right">
+          <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Style="{StaticResource ChartSplitter}"
+                        AutomationProperties.AutomationId="Compare.Splitter" />
+          <views:AutomationSection Grid.Column="2" Margin="2,0,0,0" AutomationProperties.AutomationId="Compare.Right">
             <DockPanel>
               <TextBlock DockPanel.Dock="Top" HorizontalAlignment="Center" FontWeight="SemiBold"
                          AutomationProperties.AutomationId="Compare.Header.Right"
@@ -141,11 +146,15 @@
 
             <!-- 横軸のずらし量（FR-034a。表示だけ。時間や点の番号を横軸に持つ解析だけ） -->
             <StackPanel Visibility="{Binding Comparison.SupportsXOffset, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-              <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Compare_OffsetHeader}" />
+              <TextBlock Style="{StaticResource FieldLabel}">
+                <Run Text="{x:Static loc:Strings.Compare_OffsetHeader}" /><Run Text="{Binding Comparison.XOffsetUnit, Mode=OneWay, StringFormat=（{0}）}" />
+              </TextBlock>
+              <!-- 数値の入力欄（ピッタリ合わせる）と、▲▼・ホイール（マウスで少しずつ。1 刻みは 1 点ぶん。Shift で 10 刻み。MVP の確認 #18） -->
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
@@ -153,13 +162,21 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideLeft}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Left" Margin="0,2"
+                <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Left" Margin="0,2" Tag="Left"
+                         PreviewMouseWheel="OnOffsetMouseWheel"
                          Text="{Binding Comparison.PrimaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Comparison.XOffsetUnit}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <RepeatButton Grid.Row="0" Grid.Column="2" Content="▲" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Left.Up" Command="{Binding Comparison.PrimaryOffsetUpCommand}" />
+                <RepeatButton Grid.Row="0" Grid.Column="3" Content="▼" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Left.Down" Command="{Binding Comparison.PrimaryOffsetDownCommand}" />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideRight}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Right" Margin="0,2"
+                <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Right" Margin="0,2" Tag="Right"
+                         PreviewMouseWheel="OnOffsetMouseWheel"
                          Text="{Binding Comparison.SecondaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Comparison.XOffsetUnit}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <RepeatButton Grid.Row="1" Grid.Column="2" Content="▲" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Right.Up" Command="{Binding Comparison.SecondaryOffsetUpCommand}" />
+                <RepeatButton Grid.Row="1" Grid.Column="3" Content="▼" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
+                              AutomationProperties.AutomationId="Compare.Offset.Right.Down" Command="{Binding Comparison.SecondaryOffsetDownCommand}" />
               </Grid>
               <TextBlock Text="{x:Static loc:Strings.Compare_OffsetError}" Foreground="#C42B1C" TextWrapping="Wrap"
                          Visibility="{Binding Comparison.HasOffsetError, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />

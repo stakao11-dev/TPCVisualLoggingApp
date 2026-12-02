@@ -151,6 +151,23 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         /// <summary>ずらし量は ms で入れる（中の時間と同じ単位）。</summary>
         public override string XOffsetUnit => Text.Get("Compare_OffsetUnitMs");
 
+        /// <summary>
+        /// ずらし量の 1 刻みは、そのデータの制御周期（1 点ぶん。MVP の確認 #18）。まだ計算していなければ入力欄の制御周期、それも読めなければ 1 ms。
+        /// </summary>
+        public override double XOffsetStep
+        {
+            get
+            {
+                if (AppliedSettings != null)
+                {
+                    return AppliedSettings.ControlCycleMs;
+                }
+
+                double ms = CaptureInputSettings().ControlCycleMs;
+                return ms > 0 && !double.IsInfinity(ms) ? ms : 1;
+            }
+        }
+
         /// <summary>列の表示・非表示は、比べるときは主に合わせる（表示だけの設定。FR-019）。</summary>
         public override void CopyDisplayOptionsFrom(AnalysisViewModelBase other)
         {
@@ -162,7 +179,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         }
 
         /// <summary>
-        /// 重ねたグラフ（User Story 3 の受け入れ条件 5）。1 つ目は実線、2 つ目は色を変えた破線で、凡例にファイル名を出す。
+        /// 重ねたグラフ（User Story 3 の受け入れ条件 5）。速度の変化を見るので 2 つのデータとも実線で、色と太さで見分け（1 つ目を太く、2 つ目を細く。MVP の確認 #19、#20）、凡例にファイル名を出す。
         /// 制御周期はデータごとに違ってよい（時間はそれぞれの制御周期で決まる）。
         /// </summary>
         protected override IReadOnlyList<ChartModel> BuildOverlay(ServoInputSettings applied, ServoResponseResult result,
@@ -171,13 +188,13 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
             var series = new[]
             {
                 new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series1")), Shift(result.TimeMs, DisplayXOffset), result.Speed1, SeriesStyle.Line, 0,
-                    visible: Series1Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs),
+                    visible: Series1Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs, lineWidth: OverlayFirstLineWidth),
                 new ChartSeries(OverlaySeriesName(this, Text.Get("Slot_Series2")), Shift(result.TimeMs, DisplayXOffset), result.Speed2, SeriesStyle.Line, 1,
-                    visible: Series2Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs),
-                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series1")), Shift(otherResult.TimeMs, other.DisplayXOffset), otherResult.Speed1, SeriesStyle.DashedLine, 2,
-                    visible: Series1Visible, evenStartX: other.DisplayXOffset, evenStepX: otherApplied.ControlCycleMs),
-                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series2")), Shift(otherResult.TimeMs, other.DisplayXOffset), otherResult.Speed2, SeriesStyle.DashedLine, 4,
-                    visible: Series2Visible, evenStartX: other.DisplayXOffset, evenStepX: otherApplied.ControlCycleMs),
+                    visible: Series2Visible, evenStartX: DisplayXOffset, evenStepX: applied.ControlCycleMs, lineWidth: OverlayFirstLineWidth),
+                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series1")), Shift(otherResult.TimeMs, other.DisplayXOffset), otherResult.Speed1, SeriesStyle.Line, 2,
+                    visible: Series1Visible, evenStartX: other.DisplayXOffset, evenStepX: otherApplied.ControlCycleMs, lineWidth: OverlaySecondLineWidth),
+                new ChartSeries(OverlaySeriesName(other, Text.Get("Slot_Series2")), Shift(otherResult.TimeMs, other.DisplayXOffset), otherResult.Speed2, SeriesStyle.Line, 4,
+                    visible: Series2Visible, evenStartX: other.DisplayXOffset, evenStepX: otherApplied.ControlCycleMs, lineWidth: OverlaySecondLineWidth),
             };
 
             string Applied(ServoInputSettings s) => s.Unit == ControlCycleUnit.Us

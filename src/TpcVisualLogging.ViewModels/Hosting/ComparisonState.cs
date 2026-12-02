@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using TpcVisualLogging.ViewModels.Charts;
 using TpcVisualLogging.ViewModels.Scales;
 
@@ -67,8 +68,24 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
             Primary.PropertyChanged += OnPrimaryChanged;
             Secondary.PropertyChanged += OnSecondaryChanged;
+            PrimaryOffsetUpCommand = new RelayCommand(() => StepPrimaryOffset(1));
+            PrimaryOffsetDownCommand = new RelayCommand(() => StepPrimaryOffset(-1));
+            SecondaryOffsetUpCommand = new RelayCommand(() => StepSecondaryOffset(1));
+            SecondaryOffsetDownCommand = new RelayCommand(() => StepSecondaryOffset(-1));
             OnModeChanged();
         }
+
+        /// <summary>左のずらし量の ▲（1 刻み増やす。MVP の確認 #18）。</summary>
+        public IRelayCommand PrimaryOffsetUpCommand { get; }
+
+        /// <summary>左のずらし量の ▼（1 刻み減らす）。</summary>
+        public IRelayCommand PrimaryOffsetDownCommand { get; }
+
+        /// <summary>右のずらし量の ▲。</summary>
+        public IRelayCommand SecondaryOffsetUpCommand { get; }
+
+        /// <summary>右のずらし量の ▼。</summary>
+        public IRelayCommand SecondaryOffsetDownCommand { get; }
 
         /// <summary>相手のタブのデータが置き換えられた（比べるのをやめる。FR-032）。</summary>
         public event EventHandler? SecondaryDatasetReplaced;
@@ -227,6 +244,24 @@ namespace TpcVisualLogging.ViewModels.Hosting
             private set => SetProperty(ref _hasOffsetError, value);
         }
 
+        /// <summary>
+        /// 左（主）のずらし量を、マウスで <paramref name="steps"/> 刻みだけ変える（▲▼、ホイール。MVP の確認 #18）。
+        /// 1 刻みは、そのデータの 1 点ぶん（サーボ応答精度は制御周期、直線精度は 1 点）。数値の入力欄にも同じ値が出る。
+        /// </summary>
+        public void StepPrimaryOffset(int steps) => PrimaryOffsetText = Stepped(_primaryOffsetText, Primary.XOffsetStep, steps);
+
+        /// <summary>右（相手）のずらし量を、マウスで <paramref name="steps"/> 刻みだけ変える。</summary>
+        public void StepSecondaryOffset(int steps) => SecondaryOffsetText = Stepped(_secondaryOffsetText, Secondary.XOffsetStep, steps);
+
+        private static string Stepped(string text, double step, int steps)
+        {
+            double current = TryParseOffset(text, out double v) ? v : 0;
+
+            // 0.1 ms などの刻みで足していくと小数の誤差が出るので、丸めてから入力欄に出す
+            double next = Math.Round(current + (step * steps), 9);
+            return Text.FormatNumber(next);
+        }
+
         /// <summary>この解析が横軸のずらし量を使うか（真円精度は使わない）。</summary>
         public bool SupportsXOffset => Primary.SupportsXOffset;
 
@@ -359,7 +394,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// <summary>
     /// 「重ねる」のグラフ。解析の画面のグラフの部品（Charts、HasData、HasApplied、Preview に結び付く）でそのまま描けるよう、同じ名前の値を持つ。
     /// </summary>
-    public sealed class OverlayChartsViewModel : ObservableObject
+    public sealed class OverlayChartsViewModel : ObservableObject, ILayoutMemory
     {
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
         private bool _hasApplied;
@@ -368,6 +403,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
         {
             AnalysisViewModelType = analysisViewModelType ?? throw new ArgumentNullException(nameof(analysisViewModelType));
         }
+
+        /// <summary>重ねたグラフの境界の位置（MVP の確認 #22）。</summary>
+        public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
 
         /// <summary>どの解析のグラフの部品で描くか。</summary>
         public Type AnalysisViewModelType { get; }

@@ -55,6 +55,9 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Compare.StoppedNotice` | 比べるのをやめた知らせ（相手のタブを閉じた、相手のタブのデータを置き換えた。FR-032） |
 | `Compare.Side.Left` / `Compare.Side.Right` | 帯に出すデータと解析の設定の「左／右」の切り替え（FR-034）。中の部品は 1 つのデータのときと同じ（`Analysis.Settings.<設定の名前>`、`Analysis.Run`、`Analysis.Columns.<列の名前>` など） |
 | `Compare.Offset.Left` / `Compare.Offset.Right` | 横軸のずらし量（FR-034a。サーボ応答精度は ms、直線精度は点の数） |
+| `Compare.Offset.Left.Up` / `.Down`、`Compare.Offset.Right.Up` / `.Down` | ずらし量を 1 刻み（1 点ぶん）変える ▲▼ のボタン（ADR-018 の追記） |
+| `Compare.Splitter` | 並べるときの左右の境界（つかんで動かし、ダブルクリックで元に戻す） |
+| `Analysis.Splitter.Locus` / `Analysis.Splitter.L` / `Analysis.Splitter.Ex` | 直線精度の、軌跡と L・Ex・Ey の境界、L と Ex の境界、Ex と Ey の境界 |
 | `Scale.IndexAxis` | 直線精度の L・Ex・Ey の横軸の選び方（点の番号／範囲の中の番号。FR-034b） |
 | `Compare.Mode.SideBySide` / `Compare.Mode.Overlay` | 並べる／重ねる |
 | `Compare.OverlayUnavailableReason` | 重ねられない理由 |

@@ -138,6 +138,10 @@ namespace TpcVisualLogging.E2ETests
             session.SetText("Compare.Offset.Right", "-100");
             Assert.That(session.GetText("Compare.Offset.Right"), Is.EqualTo("-100"));
 
+            // ▲ で 1 刻み（制御周期 4 ms）ずつ変わり、数値の入力欄にも出る（MVP の確認 #18）
+            session.Click("Compare.Offset.Right.Up");
+            Assert.That(AppSessionExtensions.WaitFor(() => session.GetText("Compare.Offset.Right") == "-96" ? new object() : null, 5), Is.Not.Null);
+
             session.Click("Compare.Stop");
             Assert.That(session.WaitUntilGone("Compare.Overlay", 5), Is.True, "比べるのをやめると元の画面に戻る（受け入れ条件 7）");
         }

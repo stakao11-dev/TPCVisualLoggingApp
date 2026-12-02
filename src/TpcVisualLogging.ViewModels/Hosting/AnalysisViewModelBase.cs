@@ -21,7 +21,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// 入力欄の設定と計算に使った設定の 2 つを持ち、「解析」を押したときだけ計算し直す（FR-013）。
     /// 解析の名前で分岐する処理は、ここに書かない（原則 III）。
     /// </summary>
-    public abstract class AnalysisViewModelBase : ObservableObject
+    public abstract class AnalysisViewModelBase : ObservableObject, ILayoutMemory
     {
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
         private IReadOnlyList<ChartModel> _ownCharts = Array.Empty<ChartModel>();
@@ -172,6 +172,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
             }
         }
 
+        /// <summary>グラフの境界の位置（直線精度の軌跡と L・Ex・Ey など。MVP の確認 #22）。</summary>
+        public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
+
         /// <summary>この解析だけから作ったグラフのモデル（相手とそろえる前。「重ねる」や相手のそろえ方に使う）。</summary>
         public IReadOnlyList<ChartModel> OwnCharts => _ownCharts;
 
@@ -244,6 +247,11 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>横軸のずらし量の単位の名前（画面に出す）。</summary>
         public virtual string XOffsetUnit => string.Empty;
 
+        /// <summary>
+        /// ずらし量をマウス（▲▼、ホイール）で変えるときの 1 刻み（MVP の確認 #18）。1 点ぶんの横の幅にする。
+        /// </summary>
+        public virtual double XOffsetStep => 1;
+
         /// <summary>ずらしているときに、グラフに出す設定の文に添える文（FR-016a）。ずらしていなければ空。</summary>
         protected string OffsetNote(double offset) =>
             offset == 0 ? string.Empty : " " + Text.Format("Compare_OffsetApplied", offset.ToString("+0.###;-0.###", CultureInfo.CurrentCulture), XOffsetUnit);
@@ -271,6 +279,15 @@ namespace TpcVisualLogging.ViewModels.Hosting
             string name = Strings.ResourceManager.GetString(analysisNameKey, CultureInfo.CurrentUICulture) ?? analysisNameKey;
             return name + "\n" + Text.Format("Compare_OverlayFiles", _dataset?.SourceFileName ?? string.Empty, other.Dataset?.SourceFileName ?? string.Empty);
         }
+
+        /// <summary>
+        /// 重ねたときの線の太さ（MVP の確認 #19、#20）。2 つのデータとも実線にし、色と太さで見分ける。
+        /// 下に描く 1 つ目を太く、上に描く 2 つ目を細くして、重なっても両方が見えるようにする。
+        /// </summary>
+        protected const float OverlayFirstLineWidth = 2.5f;
+
+        /// <summary>重ねたときの 2 つ目のデータの線の太さ（上に描く）。</summary>
+        protected const float OverlaySecondLineWidth = 1f;
 
         /// <summary>重ねたグラフの凡例の名前（「ファイル名: 系列の名前」）。</summary>
         protected static string OverlaySeriesName(AnalysisViewModelBase owner, string series) =>

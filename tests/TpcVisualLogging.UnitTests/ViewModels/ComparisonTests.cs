@@ -263,6 +263,20 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         }
 
         [Test]
+        public async Task SplitLayout_IsKeptPerTabAndAnalysis()
+        {
+            var (_, a, b) = await Compare(LinearityModule.ModuleId, "linsmpl1.csv", "linsmpl2.csv");
+
+            a.ViewModel.SplitLayout["Linearity.Columns"] = new[] { 300.0, 0, 700 };
+            a.SplitLayout["Compare.SideBySide"] = new[] { 1.0, 0, 2 };
+
+            Assert.That(a.ViewModel, Is.InstanceOf<ILayoutMemory>(), "グラフの境界の位置を、タブを切り替えても残せる（MVP の確認 #22）");
+            Assert.That(b.ViewModel.SplitLayout, Is.Empty, "解析ごとに別に持つ");
+            Assert.That(a.Comparison!.Overlay, Is.InstanceOf<ILayoutMemory>());
+            Assert.That(a.SplitLayout["Compare.SideBySide"], Is.EqualTo(new[] { 1.0, 0, 2 }));
+        }
+
+        [Test]
         public async Task OffsetIsOnlyForTimeOrIndexAnalyses()
         {
             var (_, servo, _) = await Compare(ServoResponseModule.ModuleId, "servosmpl1.csv", "servosmpl2.csv");

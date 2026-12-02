@@ -141,6 +141,54 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         }
 
         [Test]
+        public async Task OffsetSteps_AreOnePointWide()
+        {
+            var (tab, a, b) = await TwoServos();
+            var c = tab.Comparison!;
+
+            c.SecondaryOffsetUpCommand.Execute(null);
+            c.SecondaryOffsetUpCommand.Execute(null);
+            c.StepSecondaryOffset(-10);
+
+            Assert.That(b.XOffsetStep, Is.EqualTo(4), "サーボ応答精度の 1 刻みは、そのデータの制御周期（1 点ぶん。MVP の確認 #18）");
+            Assert.That(c.SecondaryOffset, Is.EqualTo(-32));
+            Assert.That(c.SecondaryOffsetText, Is.EqualTo(Text.FormatNumber(-32)), "マウスで変えた値も数値の入力欄に出る");
+            Assert.That(c.PrimaryOffset, Is.EqualTo(0));
+
+            c.PrimaryOffsetDownCommand.Execute(null);
+            Assert.That(a.DisplayXOffset, Is.EqualTo(-4));
+        }
+
+        [Test]
+        public async Task OffsetSteps_ForLinearityArePoints_AndDoNotAccumulateRoundingErrors()
+        {
+            var (tab, a, _) = await TwoLines();
+            var c = tab.Comparison!;
+
+            Assert.That(a.XOffsetStep, Is.EqualTo(1), "直線精度の 1 刻みは 1 点");
+            c.PrimaryOffsetText = "0.1";
+            for (int i = 0; i < 3; i++)
+            {
+                c.StepPrimaryOffset(1);
+            }
+
+            Assert.That(c.PrimaryOffset, Is.EqualTo(3.1), "小数の誤差を残さない");
+        }
+
+        [Test]
+        public async Task OffsetStep_FromInvalidText_StartsFromZero()
+        {
+            var (tab, _, _) = await TwoServos();
+            var c = tab.Comparison!;
+            c.SecondaryOffsetText = "abc";
+
+            c.StepSecondaryOffset(1);
+
+            Assert.That(c.SecondaryOffset, Is.EqualTo(4));
+            Assert.That(c.HasOffsetError, Is.False);
+        }
+
+        [Test]
         public async Task RangeIndexAxis_WorksWithoutComparing()
         {
             var main = CreateMain();

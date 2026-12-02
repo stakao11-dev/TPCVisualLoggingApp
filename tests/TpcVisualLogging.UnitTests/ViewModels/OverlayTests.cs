@@ -67,7 +67,15 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             Assert.That(l.Series[0].Name, Does.Contain("linsmpl1.csv"), "凡例にファイル名（受け入れ条件 4）");
             Assert.That(l.Series[1].Name, Does.Contain("linsmpl2.csv"));
             Assert.That(l.Series[0].ColorIndex, Is.Not.EqualTo(l.Series[1].ColorIndex), "見分けのつく描き方");
-            Assert.That(l.Series[1].Style, Is.EqualTo(SeriesStyle.DashedLine));
+            Assert.That(l.Series.All(x => x.Style == SeriesStyle.Line), Is.True, "L・Ex・Ey は変化を見るので 2 つとも実線（MVP の確認 #19、#20）");
+            Assert.That(l.Series[0].LineWidth, Is.GreaterThan(l.Series[1].LineWidth), "下に描く 1 つ目を太く、2 つ目を細くして両方を見えるようにする");
+            var ideal = charts[0].Series.Where(x => x.Name.Contains(Text.Get("Line_IdealLine"))).ToList();
+            Assert.That(ideal.All(x => x.Style == SeriesStyle.Line), Is.True, "理想直線は 2 つとも実線（#19）");
+            Assert.That(ideal[0].ColorIndex, Is.Not.EqualTo(ideal[1].ColorIndex));
+            Assert.That(ideal[0].LineWidth, Is.GreaterThan(ideal[1].LineWidth));
+            var points = charts[0].Series.Where(x => x.Name.Contains(Text.Get("Line_SamplingData"))).ToList();
+            Assert.That(points.All(x => x.Style == SeriesStyle.Points), Is.True, "サンプリングデータは点（#20）");
+            Assert.That(ideal.Select(x => x.ColorIndex).Intersect(points.Select(x => x.ColorIndex)), Is.Empty, "理想直線はサンプリングデータと違う色");
             Assert.That(l.Series[0].Y, Is.EqualTo(a.Result!.L));
             Assert.That(l.Series[1].Y, Is.EqualTo(b.Result!.L));
             Assert.That(charts[0].Series.Count(s => s.Name.Contains(Text.Get("Line_IdealLine"))), Is.EqualTo(2), "基準直線はデータごと");
@@ -91,7 +99,9 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             Assert.That(main.Series, Has.Count.EqualTo(4));
             Assert.That(main.Series.Select(s => s.ColorIndex).Distinct().Count(), Is.EqualTo(4));
             Assert.That(main.Series.Take(2).All(s => s.Name.StartsWith("servosmpl1.csv", System.StringComparison.Ordinal)), Is.True);
-            Assert.That(main.Series.Skip(2).All(s => s.Name.StartsWith("servosmpl2.csv", System.StringComparison.Ordinal) && s.Style == SeriesStyle.DashedLine), Is.True);
+            Assert.That(main.Series.Skip(2).All(s => s.Name.StartsWith("servosmpl2.csv", System.StringComparison.Ordinal)), Is.True);
+            Assert.That(main.Series.All(s => s.Style == SeriesStyle.Line), Is.True, "速度の変化を見るので 4 本とも実線（MVP の確認 #19、#20）");
+            Assert.That(main.Series[0].LineWidth, Is.GreaterThan(main.Series[2].LineWidth), "1 つ目を太く、2 つ目を細く");
             Assert.That(main.Title, Does.Contain("servosmpl1.csv").And.Contain("servosmpl2.csv"));
 
             a.Series1Visible = false;

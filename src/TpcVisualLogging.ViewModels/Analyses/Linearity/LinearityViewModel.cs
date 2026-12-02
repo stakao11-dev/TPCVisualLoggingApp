@@ -167,7 +167,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
 
         /// <summary>
         /// 重ねたグラフ（User Story 3 の受け入れ条件 4）。軌跡と L・Ex・Ey の 4 つのグラフに、2 つのデータを重ねる。
-        /// 1 つ目は実線、2 つ目は色を変えた破線で、凡例にファイル名を出す。基準直線はデータごとに描く（設定は別に持つ。FR-034）。
+        /// 2 つのデータとも実線で、色と太さで見分け（1 つ目を太く、2 つ目を細く。MVP の確認 #19）、凡例にファイル名を出す。サンプリングデータは点（#20）。基準直線はデータごとに描く（設定は別に持つ。FR-034）。
         /// </summary>
         protected override IReadOnlyList<ChartModel> BuildOverlay(LinearitySettings applied, LinearityResult result,
             AnalysisViewModel<LinearitySettings, LinearityResult> other, LinearitySettings otherApplied, LinearityResult otherResult)
@@ -198,9 +198,9 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
                 new[]
                 {
                     new ChartSeries(OverlaySeriesName(this, Text.Get("Line_SamplingData")), Slice(xa, fromA, countA), Slice(ya, fromA, countA), SeriesStyle.Points, 0, markerSize: 2),
-                    new ChartSeries(OverlaySeriesName(this, Text.Get("Line_IdealLine")), new[] { applied.StartX, applied.EndX }, new[] { applied.StartY, applied.EndY }, SeriesStyle.Line, 3),
+                    new ChartSeries(OverlaySeriesName(this, Text.Get("Line_IdealLine")), new[] { applied.StartX, applied.EndX }, new[] { applied.StartY, applied.EndY }, SeriesStyle.Line, 3, lineWidth: OverlayFirstLineWidth),
                     new ChartSeries(OverlaySeriesName(other, Text.Get("Line_SamplingData")), Slice(xb, fromB, countB), Slice(yb, fromB, countB), SeriesStyle.Points, 2, markerSize: 2),
-                    new ChartSeries(OverlaySeriesName(other, Text.Get("Line_IdealLine")), new[] { otherApplied.StartX, otherApplied.EndX }, new[] { otherApplied.StartY, otherApplied.EndY }, SeriesStyle.DashedLine, 5),
+                    new ChartSeries(OverlaySeriesName(other, Text.Get("Line_IdealLine")), new[] { otherApplied.StartX, otherApplied.EndX }, new[] { otherApplied.StartY, otherApplied.EndY }, SeriesStyle.Line, 4, lineWidth: OverlaySecondLineWidth),
                 },
                 appliedSettingsText: appliedText,
                 scaleText: BuildScaleText((AxisLocusX, "X"), (AxisLocusY, "Y")),
@@ -216,8 +216,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
                 new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
                 new[]
                 {
-                    new ChartSeries(OverlaySeriesName(this, name), numA, Slice(a, fromA, countA), SeriesStyle.Line, 0, evenStartX: startA, evenStepX: 1),
-                    new ChartSeries(OverlaySeriesName(other, name), numB, Slice(b, fromB, countB), SeriesStyle.DashedLine, 2, evenStartX: startB, evenStepX: 1),
+                    new ChartSeries(OverlaySeriesName(this, name), numA, Slice(a, fromA, countA), SeriesStyle.Line, 0, evenStartX: startA, evenStepX: 1, lineWidth: OverlayFirstLineWidth),
+                    new ChartSeries(OverlaySeriesName(other, name), numB, Slice(b, fromB, countB), SeriesStyle.Line, 2, evenStartX: startB, evenStepX: 1, lineWidth: OverlaySecondLineWidth),
                 },
                 appliedSettingsText: appliedText,
                 scaleText: JoinLines(indexScale, BuildScaleText((axisKey, Text.Get(labelKey)))),

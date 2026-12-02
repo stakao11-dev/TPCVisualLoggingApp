@@ -105,7 +105,7 @@ namespace TpcVisualLogging.ViewModels.Charts
     public sealed class ChartSeries
     {
         public ChartSeries(string name, double[] x, double[] y, SeriesStyle style, int colorIndex,
-            float markerSize = 3, bool visible = true, double? evenStartX = null, double? evenStepX = null)
+            float markerSize = 3, bool visible = true, double? evenStartX = null, double? evenStepX = null, float lineWidth = 1)
         {
             if (x == null || y == null || x.Length != y.Length)
             {
@@ -121,7 +121,13 @@ namespace TpcVisualLogging.ViewModels.Charts
             Visible = visible;
             EvenStartX = evenStartX;
             EvenStepX = evenStepX;
+            LineWidth = lineWidth;
         }
+
+        /// <summary>
+        /// 線の太さ（線と破線のとき）。重ねたときは、下に描く 1 つ目を太く、上に描く 2 つ目を細くして、重なっても両方が見えるようにする（MVP の確認 #19）。
+        /// </summary>
+        public float LineWidth { get; }
 
         /// <summary>凡例に出す名前。</summary>
         public string Name { get; }

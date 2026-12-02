@@ -275,7 +275,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [X] T151 [US3] `ScaleState` に直線精度の横軸の選び方（`IndexAxis`）を足し、`LinearityViewModel.cs` のグラフのモデル（並べる・重ねる）と `App/Analyses/LinearityScaleView.xaml`（新しく作る。`Scale.IndexAxis`）に反映する。T147 を通す
 - [X] T152 [US3] `App/Views/AnalysisHostView.xaml` を作り直す。帯の「比べる」に相手の選択（`Compare.Partner`、候補がなければ `Compare.NoPartner`）、比べ方、ずらし量（`Compare.Offset.Left` / `.Right`）、やめる。データと解析の設定は「左／右」の切り替え（`Compare.Side.Left` / `.Right`）で 1 つ分だけ出す。`Compare.OpenCsv` をなくす。T148 を通す
 - [X] T153 [US3] Phase 5b で使う文字列（比べる相手、候補がないときの案内、左／右、ずらし量、範囲の中の番号、相手のタブを閉じた知らせ）を 2 つの resx に足し、使わなくなった文字列（比べるデータを開く、など）を消す
-- [ ] T154 [US3] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 3 を確かめ直す
+- [X] T154 [US3] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 3 を確かめ直す。→ 2026-12-02 Shunsuke が確かめた（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #18〜#22。#18〜#20、#22 を直し、#21 は spec 003）
 
 **Checkpoint**: トライを繰り返したタブの中から 2 つを選んで、起点を合わせて重ねられる
 
