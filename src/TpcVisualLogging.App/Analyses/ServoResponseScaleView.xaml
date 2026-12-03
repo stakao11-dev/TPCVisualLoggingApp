@@ -7,7 +7,6 @@
     サーボ応答精度の目盛の帯（列の表示・非表示。FR-019）。比べるときも 1 つだけ出し、相手は主に合わせる
   -->
   <StackPanel>
-    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
     <CheckBox AutomationProperties.AutomationId="Scale.Series1Visible" Content="{x:Static loc:Strings.Slot_Series1}" IsChecked="{Binding Series1Visible}" />
     <CheckBox AutomationProperties.AutomationId="Scale.Series2Visible" Content="{x:Static loc:Strings.Slot_Series2}" IsChecked="{Binding Series2Visible}" Margin="0,4,0,0" />
   </StackPanel>

@@ -7,7 +7,6 @@
     真円精度の目盛の帯（偏差スケール。FR-027）。比べるときも 1 つだけ出す（目盛は共通。FR-033）
   -->
   <StackPanel>
-    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_DeviationScale}" />
     <TextBox AutomationProperties.AutomationId="Scale.DeviationScale" Text="{Binding DeviationScaleText, UpdateSourceTrigger=PropertyChanged}" />
     <ItemsControl ItemsSource="{Binding ScaleMessages}">

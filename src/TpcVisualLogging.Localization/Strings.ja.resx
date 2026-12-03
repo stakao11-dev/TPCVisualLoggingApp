@@ -495,4 +495,49 @@
   <data name="Line_IndexRangeIndex" xml:space="preserve">
     <value>範囲の中の番号（範囲の始まりを 1）</value>
   </data>
+  <data name="Scale_Auto" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="Scale_Min" xml:space="preserve">
+    <value>最小</value>
+  </data>
+  <data name="Scale_Max" xml:space="preserve">
+    <value>最大</value>
+  </data>
+  <data name="Scale_Reset" xml:space="preserve">
+    <value>自動に戻す</value>
+  </data>
+  <data name="Scale_InputError" xml:space="preserve">
+    <value>最小より大きい最大を数値で入れてください。</value>
+  </data>
+  <data name="Scale_MouseHint" xml:space="preserve">
+    <value>グラフの上: ホイールで拡大・縮小、ダブルクリックで自動に戻す。真円精度は Ctrl + ホイールで偏差スケール。</value>
+  </data>
+  <data name="Scale_SavedHeader" xml:space="preserve">
+    <value>保存した目盛</value>
+  </data>
+  <data name="Scale_SaveName" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="Scale_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Scale_Load" xml:space="preserve">
+    <value>呼び出す</value>
+  </data>
+  <data name="Scale_OverwriteTitle" xml:space="preserve">
+    <value>保存した目盛</value>
+  </data>
+  <data name="Scale_OverwriteMessage" xml:space="preserve">
+    <value>「{0}」という名前の目盛があります。上書きしますか？</value>
+  </data>
+  <data name="Scale_FileRecovered" xml:space="preserve">
+    <value>保存した目盛のファイルを読めなかったので、{0} に名前を変えて残し、空で始めました。</value>
+  </data>
+  <data name="Scale_LocusX" xml:space="preserve">
+    <value>軌跡の X</value>
+  </data>
+  <data name="Scale_LocusY" xml:space="preserve">
+    <value>軌跡の Y</value>
+  </data>
 </root>

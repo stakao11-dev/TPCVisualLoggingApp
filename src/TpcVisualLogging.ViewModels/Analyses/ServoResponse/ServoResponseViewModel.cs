@@ -133,8 +133,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                 new ChartModel(
                     "Main",
                     BuildTitle("Analysis_ServoResponse"),
-                    new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime)),
-                    new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed)),
+                    new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime), scaleKey: AxisTime),
+                    new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed), scaleKey: AxisSpeed),
                     series,
                     // 計算に使った設定は、選んだ単位で出す（ADR-017）
                     appliedSettingsText: (applied.Unit == ControlCycleUnit.Us
@@ -144,6 +144,13 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                     notes: notes),
             };
         }
+
+        /// <summary>帯の「目盛」で数値を入れる軸（時間と速度。FR-036）。</summary>
+        public override IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions => new[]
+        {
+            (AxisTime, Text.Get("Servo_AxisTime")),
+            (AxisSpeed, Text.Get("Servo_AxisSpeed")),
+        };
 
         /// <summary>横軸（時間）をずらせる（FR-034a）。</summary>
         public override bool SupportsXOffset => true;
@@ -212,8 +219,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
                 new ChartModel(
                     "Main",
                     BuildOverlayTitle("Analysis_ServoResponse", other),
-                    new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime)),
-                    new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed)),
+                    new ChartAxis(Text.Get("Servo_AxisTime"), Scale.Get(AxisTime), scaleKey: AxisTime),
+                    new ChartAxis(Text.Get("Servo_AxisSpeed"), Scale.Get(AxisSpeed), scaleKey: AxisSpeed),
                     series,
                     appliedSettingsText: OverlaySeriesName(this, Applied(applied) + OffsetNote(DisplayXOffset)) + "\n" + OverlaySeriesName(other, Applied(otherApplied) + OffsetNote(other.DisplayXOffset)),
                     scaleText: BuildScaleText((AxisTime, Text.Get("Servo_AxisTime")), (AxisSpeed, Text.Get("Servo_AxisSpeed"))),

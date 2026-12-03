@@ -60,15 +60,20 @@ namespace TpcVisualLogging.ViewModels.Charts
         /// <param name="range">利用者が目盛で決めた範囲。null なら自動。</param>
         /// <param name="showTickLabels">目盛の数値を出すか。</param>
         /// <param name="defaultRange">自動のときの初めの範囲（真円精度の ±7R/6 など）。null ならデータに合わせる。</param>
-        public ChartAxis(string label, AxisRange? range = null, bool showTickLabels = true, AxisRange? defaultRange = null)
+        /// <param name="scaleKey">目盛（ScaleState）の軸の名前（例: "Time"）。マウスで変えた範囲を書き戻す先（FR-035）。null なら書き戻さない。</param>
+        public ChartAxis(string label, AxisRange? range = null, bool showTickLabels = true, AxisRange? defaultRange = null, string? scaleKey = null)
         {
             Label = label;
+            ScaleKey = scaleKey;
             Range = range ?? defaultRange;
             IsAuto = range == null;
             ShowTickLabels = showTickLabels;
         }
 
         public string Label { get; }
+
+        /// <summary>目盛の軸の名前（マウスで変えた範囲の書き戻し先）。null なら目盛とつながっていない（X-Y の軌跡の下見など）。</summary>
+        public string? ScaleKey { get; }
 
         /// <summary>描く範囲。null ならデータに合わせる。</summary>
         public AxisRange? Range { get; }
@@ -79,7 +84,7 @@ namespace TpcVisualLogging.ViewModels.Charts
         public bool IsAuto { get; }
 
         /// <summary>自動の軸の範囲を変えたものを作る（比べるときにそろえるため）。</summary>
-        public ChartAxis WithAutoRange(AxisRange range) => new ChartAxis(Label, null, ShowTickLabels, range);
+        public ChartAxis WithAutoRange(AxisRange range) => new ChartAxis(Label, null, ShowTickLabels, range, ScaleKey);
 
         /// <summary>目盛の数値を出すか（真円精度は出さない。FR-026）。</summary>
         public bool ShowTickLabels { get; }

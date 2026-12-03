@@ -9,7 +9,7 @@
   <Grid>
     <TextBlock Text="{x:Static loc:Strings.Analysis_NoData}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
                Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
-    <plot:ChartView Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main"
+    <plot:ChartView ScaleTarget="{Binding Scale}" Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Main"
                     Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" />
   </Grid>
 </UserControl>

@@ -495,4 +495,49 @@
   <data name="Line_IndexRangeIndex" xml:space="preserve">
     <value>Index in range (range start = 1)</value>
   </data>
+  <data name="Scale_Auto" xml:space="preserve">
+    <value>auto</value>
+  </data>
+  <data name="Scale_Min" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="Scale_Max" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="Scale_Reset" xml:space="preserve">
+    <value>Reset to auto</value>
+  </data>
+  <data name="Scale_InputError" xml:space="preserve">
+    <value>Enter numbers with the minimum less than the maximum.</value>
+  </data>
+  <data name="Scale_MouseHint" xml:space="preserve">
+    <value>On the chart: wheel to zoom, double-click to reset. Circularity: Ctrl + wheel changes the deviation scale.</value>
+  </data>
+  <data name="Scale_SavedHeader" xml:space="preserve">
+    <value>Saved scales</value>
+  </data>
+  <data name="Scale_SaveName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Scale_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Scale_Load" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="Scale_OverwriteTitle" xml:space="preserve">
+    <value>Saved scales</value>
+  </data>
+  <data name="Scale_OverwriteMessage" xml:space="preserve">
+    <value>A scale named "{0}" already exists. Overwrite it?</value>
+  </data>
+  <data name="Scale_FileRecovered" xml:space="preserve">
+    <value>The saved scales file could not be read, so it was renamed to {0} and saved scales start empty.</value>
+  </data>
+  <data name="Scale_LocusX" xml:space="preserve">
+    <value>Locus X</value>
+  </data>
+  <data name="Scale_LocusY" xml:space="preserve">
+    <value>Locus Y</value>
+  </data>
 </root>

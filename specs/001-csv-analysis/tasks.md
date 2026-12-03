@@ -289,17 +289,17 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T088 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を書く。帯の数値の入力で軸の範囲が変わり、計算し直さないこと（受け入れ条件 2）、偏差スケールが 1・2・5 の刻み（…10、20、50、100…）で上下し、拡大した位置だけが求め直されること（受け入れ条件 3）、「自動に戻す」で自動の目盛になること、直線精度の軸別は横軸が 3 段で共通・縦軸はグラフごとであること（受け入れ条件 6）、`ScaleText` に今の目盛の値が入ること（FR-038）
-- [ ] T089 [P] [US4] `UnitTests/Persistence/SavedScaleStoreTests.cs` を書く。[contracts/user-settings.md](contracts/user-settings.md) の `scales.json` で、保存・呼び出し、同じ解析の種類で同じ名前のときに上書きを確かめること、知らない項目を読み飛ばすこと、壊れたファイルを `.bak` に名前を変えて既定で始めること（保存先のフォルダはテストで差し替える）
+- [X] T088 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を書く。帯の数値の入力で軸の範囲が変わり、計算し直さないこと（受け入れ条件 2）、偏差スケールが 1・2・5 の刻み（…10、20、50、100…）で上下し、拡大した位置だけが求め直されること（受け入れ条件 3）、「自動に戻す」で自動の目盛になること、直線精度の軸別は横軸が 3 段で共通・縦軸はグラフごとであること（受け入れ条件 6）、`ScaleText` に今の目盛の値が入ること（FR-038）
+- [X] T089 [P] [US4] `UnitTests/Persistence/SavedScaleStoreTests.cs` を書く。[contracts/user-settings.md](contracts/user-settings.md) の `scales.json` で、保存・呼び出し、同じ解析の種類で同じ名前のときに上書きを確かめること、知らない項目を読み飛ばすこと、壊れたファイルを `.bak` に名前を変えて既定で始めること（保存先のフォルダはテストで差し替える）
 
 ### Implementation for User Story 4
 
-- [ ] T090 [US4] `ViewModels/Scales/ScaleState.cs` に、数値の入力、自動に戻す、偏差スケールの 1・2・5 の刻み、`ScaleText` の作成を足す。T088 を通す
-- [ ] T091 [US4] `Persistence/UserSettings/SavedScaleStore.cs` を作る（`%LOCALAPPDATA%\TPCVisualLoggingApp\scales.json`。フォルダは差し替えられるようにする）。T089 を通す
-- [ ] T092 [US4] `ViewModels/Scales/SavedScalesViewModel.cs` を作る（名前を付けて保存、同じ種類の解析で呼び出す。FR-037）
-- [ ] T093 [US4] `App/Plotting/ChartView.xaml` に、マウスのホイールで拡大・縮小、ダブルクリックで自動の目盛に戻す操作を足し、変わった範囲を `ScaleState` に書き戻す（比べるときは共有の `ScaleState` を通して両方に反映。FR-035）。真円精度では、偏差スケールをマウスで 1・2・5 の刻みで変える操作（例: Ctrl + ホイール）を足す
-- [ ] T094 [US4] `App/Views/ScaleBandView.xaml` を作る（帯の「目盛」: 軸ごとの最小・最大の入力、自動に戻す、偏差スケール、目盛の保存・呼び出し。AutomationId は `Scale.*`）
-- [ ] T095 [US4] User Story 4 で使う文字列を 2 つの resx に足す
+- [X] T090 [US4] `ViewModels/Scales/ScaleState.cs` に、数値の入力、自動に戻す、偏差スケールの 1・2・5 の刻み、`ScaleText` の作成を足す。T088 を通す
+- [X] T091 [US4] `Persistence/UserSettings/SavedScaleStore.cs` を作る（`%LOCALAPPDATA%\TPCVisualLoggingApp\scales.json`。フォルダは差し替えられるようにする）。T089 を通す
+- [X] T092 [US4] `ViewModels/Scales/SavedScalesViewModel.cs` を作る（名前を付けて保存、同じ種類の解析で呼び出す。FR-037）
+- [X] T093 [US4] `App/Plotting/ChartView.xaml` に、マウスのホイールで拡大・縮小、ダブルクリックで自動の目盛に戻す操作を足し、変わった範囲を `ScaleState` に書き戻す（比べるときは共有の `ScaleState` を通して両方に反映。FR-035）。真円精度では、偏差スケールをマウスで 1・2・5 の刻みで変える操作（例: Ctrl + ホイール）を足す
+- [X] T094 [US4] `App/Views/ScaleBandView.xaml` を作る（帯の「目盛」: 軸ごとの最小・最大の入力、自動に戻す、偏差スケール、目盛の保存・呼び出し。AutomationId は `Scale.*`）
+- [X] T095 [US4] User Story 4 で使う文字列を 2 つの resx に足す
 - [ ] T096 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 を確かめる（マウスの操作は人が確かめる）
 
 **Checkpoint**: 目盛を自由に変え、同じ見方を繰り返せる

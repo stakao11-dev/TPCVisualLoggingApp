@@ -67,4 +67,6 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Compare.Overlay` | 重ねるときのグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
 | `Scale.<軸の名前>.Min` / `Scale.<軸の名前>.Max` | 目盛の数値の入力 |
 | `Scale.DeviationScale` | 偏差スケール |
-| `Scale.Save` / `Scale.Load` | 目盛の保存／呼び出し |
+| `Scale.Reset` | 目盛の「自動に戻す」（すべての軸を自動にする） |
+| `Scale.SaveName` / `Scale.Save` | 保存する目盛の名前／保存（同じ名前があれば上書きするか確かめる） |
+| `Scale.SavedList` / `Scale.Load` | 保存した目盛の一覧（同じ種類の解析のものだけ）／呼び出し |

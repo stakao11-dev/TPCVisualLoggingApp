@@ -11,6 +11,8 @@ FR-037、FR-047、[research.md](../research.md) R9。
 | `settings.json` | 画面の言語 |
 | `scales.json` | 保存した目盛 |
 
+テストでは、環境変数 `TPCVL_SETTINGS_DIR` に別のフォルダを入れると、そこを置き場所に使う（E2E のテストが、利用者の設定を書き換えないため）。
+
 文字コードは UTF-8（BOM なし）。どちらも `formatVersion` を持ち、状態のファイルと同じく、知らない項目は読み飛ばし、足りない項目は既定の値で補う。
 
 ## settings.json

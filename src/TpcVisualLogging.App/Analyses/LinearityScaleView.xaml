@@ -7,7 +7,6 @@
     目盛（ScaleState）に持つので、比べるときも 1 つだけ出し、両方に効く
   -->
   <StackPanel>
-    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Line_IndexAxis}" />
     <ComboBox AutomationProperties.AutomationId="Scale.IndexAxis"
               ItemsSource="{Binding IndexAxisOptions}" DisplayMemberPath="Label"

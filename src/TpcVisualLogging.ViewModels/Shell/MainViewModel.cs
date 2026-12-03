@@ -38,12 +38,15 @@ namespace TpcVisualLogging.ViewModels.Shell
             IMessageService? messages = null,
             Func<string, IDatasetSource>? sourceFactory = null,
             Func<DateTime>? clock = null,
-            IConfirmService? confirm = null)
+            IConfirmService? confirm = null,
+            TpcVisualLogging.Persistence.UserSettings.SavedScaleStore? savedScales = null)
         {
             Registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _dialogs = dialogs;
             _messages = messages;
             _confirm = confirm;
+            Host.SavedScales = savedScales;
+            Host.Confirm = confirm;
             _sourceFactory = sourceFactory ?? (path => new CsvImporter(path));
             _clock = clock;
             AnalysisMenu = registry.Modules.Select(m => new AnalysisMenuItemViewModel(this, m)).ToList();
