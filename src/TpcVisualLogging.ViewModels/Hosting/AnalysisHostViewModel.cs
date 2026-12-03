@@ -7,6 +7,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TpcVisualLogging.Localization;
+using TpcVisualLogging.ViewModels.Scales;
 
 namespace TpcVisualLogging.ViewModels.Hosting
 {
@@ -21,17 +22,68 @@ namespace TpcVisualLogging.ViewModels.Hosting
         private AnalysisTabViewModel? _partner;
         private AnalysisTabViewModel? _comparedBy;
         private string _compareNotice = string.Empty;
+        private ScaleState _watchedScale;
+        private string? _lastSavedSnapshot;
+        private bool _isDirty;
 
-        public AnalysisTabViewModel(IAnalysisModule module, AnalysisViewModelBase viewModel, AnalysisHostViewModel? host = null)
+        /// <param name="id">解析の Id（状態のファイルから開くときはファイルの Id。省略すると新しい Id）。</param>
+        public AnalysisTabViewModel(IAnalysisModule module, AnalysisViewModelBase viewModel, AnalysisHostViewModel? host = null, Guid? id = null)
         {
             Module = module ?? throw new ArgumentNullException(nameof(module));
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             _host = host;
+            Id = id ?? Guid.NewGuid();
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _watchedScale = ViewModel.Scale;
+            _watchedScale.Changed += OnStateChanged;
             StopComparingCommand = new RelayCommand(StopComparing, () => IsComparing);
+            MarkSaved();
         }
 
-        public Guid Id { get; } = Guid.NewGuid();
+        public Guid Id { get; }
+
+        /// <summary>
+        /// このタブの目盛。比べる相手になっている間は、主の目盛を使っているので、比べる前の自分の目盛（やめたら戻る目盛）を返す（ADR-018）。
+        /// </summary>
+        public ScaleState OwnScale => _comparedBy?.Comparison?.SecondaryOwnScale ?? ViewModel.Scale;
+
+        /// <summary>
+        /// 解析の中の変更があるか（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列。FR-039a、data-model §3 の IsDirty）。
+        /// 最後に保存した（開いた）ときの状態と今の状態を比べて決めるので、元の値に戻すと変更なしになる。
+        /// </summary>
+        public bool IsDirty
+        {
+            get => _isDirty;
+            private set => SetProperty(ref _isDirty, value);
+        }
+
+        /// <summary>今の状態を「保存した」状態にする（保存したとき、開いたとき）。<paramref name="snapshot"/> は保存した時点の状態。</summary>
+        public void MarkSaved(string? snapshot = null)
+        {
+            _lastSavedSnapshot = snapshot ?? Shell.WorkspaceMapper.Snapshot(this);
+            UpdateDirty();
+        }
+
+        /// <summary>今の状態を比べるための文字（data-model §3 の LastSavedSnapshot と比べる）。</summary>
+        public string Snapshot() => Shell.WorkspaceMapper.Snapshot(this);
+
+        private void UpdateDirty()
+        {
+            string? current;
+            try
+            {
+                current = Shell.WorkspaceMapper.Snapshot(this);
+            }
+            catch (Exception)
+            {
+                // 比べにくいときは、変更ありのまま（安全側。data-model §3）
+                current = null;
+            }
+
+            IsDirty = current == null || !string.Equals(current, _lastSavedSnapshot, StringComparison.Ordinal);
+        }
+
+        private void OnStateChanged(object? sender, EventArgs e) => UpdateDirty();
 
         /// <summary>並べるときの左右の境界の位置（MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
@@ -80,6 +132,10 @@ namespace TpcVisualLogging.ViewModels.Hosting
                     OnPropertyChanged(nameof(BandViewModel));
                     OnPropertyChanged(nameof(Header));
                     StopComparingCommand.NotifyCanExecuteChanged();
+                    UpdateDirty();
+
+                    // 相手のタブの目盛の見方（自分の目盛か、主の目盛か）も、ここで決まる
+                    _partner?.UpdateDirty();
                 }
             }
         }
@@ -228,6 +284,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
             {
                 OnPropertyChanged(nameof(BandViewModel));
             }
+
+            // 比べ方とずらし量は、主のタブの解析の中の変更（FR-039a）
+            UpdateDirty();
         }
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -238,6 +297,15 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 _comparedBy?.OnPropertyChanged(nameof(Header));
                 _host?.RefreshPartnerCandidates();
             }
+
+            if (e.PropertyName == nameof(AnalysisViewModelBase.Scale) && !ReferenceEquals(_watchedScale, ViewModel.Scale))
+            {
+                _watchedScale.Changed -= OnStateChanged;
+                _watchedScale = ViewModel.Scale;
+                _watchedScale.Changed += OnStateChanged;
+            }
+
+            UpdateDirty();
         }
     }
 
@@ -272,11 +340,39 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>解析の空のタブを作り、そのタブを選ぶ（データはあとでタブに読み込む。ADR-016）。</summary>
         public AnalysisTabViewModel Open(IAnalysisModule module, Func<DateTime>? clock = null)
         {
-            var vm = module.CreateViewModel(new AnalysisContext(null, clock));
-            var tab = new AnalysisTabViewModel(module, vm, this);
+            var tab = Create(module, clock);
             Tabs.Add(tab);
             SelectedTab = tab;
             return tab;
+        }
+
+        /// <summary>
+        /// タブを作るが、まだ並べない（状態のファイルから開くとき、すべてのタブを戻せたことを確かめてから <see cref="Add"/> で並べる）。
+        /// </summary>
+        public AnalysisTabViewModel Create(IAnalysisModule module, Func<DateTime>? clock = null, Guid? id = null)
+        {
+            var vm = module.CreateViewModel(new AnalysisContext(null, clock));
+            return new AnalysisTabViewModel(module, vm, this, id);
+        }
+
+        /// <summary><see cref="Create"/> で作ったタブを並べる（選ばない）。</summary>
+        public void Add(AnalysisTabViewModel tab)
+        {
+            if (tab == null)
+            {
+                throw new ArgumentNullException(nameof(tab));
+            }
+
+            Tabs.Add(tab);
+        }
+
+        /// <summary>すべてのタブを閉じる（作業全体のファイルを開いて、今の作業を置き換えるとき）。</summary>
+        public void CloseAll()
+        {
+            foreach (var tab in Tabs.ToList())
+            {
+                Close(tab);
+            }
         }
 
         /// <summary>

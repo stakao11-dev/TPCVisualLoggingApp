@@ -32,7 +32,17 @@
         <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenCsv}" AutomationProperties.AutomationId="Menu.File.OpenCsv"
                   Command="{Binding OpenCsvCommand}" />
         <Separator />
-        <!-- 閉じる操作（保存していない変更の確認 FR-039a は US5 で、窓を閉じる処理に入れる） -->
+        <!-- 状態のファイル（FR-039。作業全体 .tpcvw と解析ごと .tpcva） -->
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenWorkspace}" AutomationProperties.AutomationId="Menu.File.OpenWorkspace"
+                  Command="{Binding OpenWorkspaceCommand}" />
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenAnalysis}" AutomationProperties.AutomationId="Menu.File.OpenAnalysis"
+                  Command="{Binding OpenAnalysisFileCommand}" />
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_SaveWorkspace}" AutomationProperties.AutomationId="Menu.File.SaveWorkspace"
+                  Command="{Binding SaveWorkspaceCommand}" />
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_SaveAnalysis}" AutomationProperties.AutomationId="Menu.File.SaveAnalysis"
+                  Command="{Binding SaveAnalysisCommand}" />
+        <Separator />
+        <!-- 閉じる操作。右上の × と同じく、保存していない変更があれば確かめる（FR-039a。MainWindow.xaml.cs の OnClosing） -->
         <MenuItem Header="{x:Static loc:Strings.Menu_File_Exit}" AutomationProperties.AutomationId="Menu.File.Exit"
                   Click="OnExit" />
       </MenuItem>

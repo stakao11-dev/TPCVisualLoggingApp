@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -11,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using TpcVisualLogging.Data;
 using TpcVisualLogging.Data.Csv;
 using TpcVisualLogging.Localization;
+using TpcVisualLogging.Persistence.StateFile;
 using TpcVisualLogging.ViewModels.Hosting;
 
 namespace TpcVisualLogging.ViewModels.Shell
@@ -18,7 +20,7 @@ namespace TpcVisualLogging.ViewModels.Shell
     /// <summary>
     /// 主の窓の ViewModel（ADR-008、ADR-016）。解析を先に選んで空のタブを作り、そのタブに CSV を読み込む。
     /// データは <see cref="IDatasetSource"/> を通して作り、CSV の読み込みの型を直接使わない（原則 III）。
-    /// 保存と開き直しは US5 で足す。
+    /// 作業全体のファイル（.tpcvw）と解析ごとのファイル（.tpcva）の保存・開き直しと、保存していない変更の確認を持つ（US5。FR-039〜FR-041、FR-039a）。
     /// </summary>
     public sealed class MainViewModel : ObservableObject
     {
@@ -26,11 +28,16 @@ namespace TpcVisualLogging.ViewModels.Shell
         private readonly IFileDialogService? _dialogs;
         private readonly IMessageService? _messages;
         private readonly IConfirmService? _confirm;
+        private readonly IUnsavedChangesService? _unsaved;
         private readonly Func<string, IDatasetSource> _sourceFactory;
+        private readonly HashSet<AnalysisTabViewModel> _watchedTabs = new HashSet<AnalysisTabViewModel>();
         private CancellationTokenSource? _importCts;
         private bool _isImporting;
         private double _importProgress;
         private string _importingFileName = string.Empty;
+        private bool _isWorkspaceDirty;
+        private bool _restoring;
+        private string? _workspaceFilePath;
 
         public MainViewModel(
             AnalysisModuleRegistry registry,
@@ -38,12 +45,14 @@ namespace TpcVisualLogging.ViewModels.Shell
             IMessageService? messages = null,
             Func<string, IDatasetSource>? sourceFactory = null,
             Func<DateTime>? clock = null,
-            IConfirmService? confirm = null)
+            IConfirmService? confirm = null,
+            IUnsavedChangesService? unsaved = null)
         {
             Registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _dialogs = dialogs;
             _messages = messages;
             _confirm = confirm;
+            _unsaved = unsaved;
             _sourceFactory = sourceFactory ?? (path => new CsvImporter(path));
             _clock = clock;
             AnalysisMenu = registry.Modules.Select(m => new AnalysisMenuItemViewModel(this, m)).ToList();
@@ -56,8 +65,51 @@ namespace TpcVisualLogging.ViewModels.Shell
             });
             OpenCsvCommand = new AsyncRelayCommand(OpenCsvFromDialogAsync, () => Host.SelectedTab != null);
             CancelImportCommand = new RelayCommand(() => _importCts?.Cancel());
+            OpenWorkspaceCommand = new AsyncRelayCommand(() => OpenStateFileFromDialogAsync(StateFileKind.Workspace));
+            OpenAnalysisFileCommand = new AsyncRelayCommand(() => OpenStateFileFromDialogAsync(StateFileKind.Analysis));
+            SaveWorkspaceCommand = new AsyncRelayCommand(SaveWorkspaceInteractiveAsync);
+            SaveAnalysisCommand = new AsyncRelayCommand(SaveAnalysisInteractiveAsync, () => Host.SelectedTab != null);
             Host.PropertyChanged += OnHostPropertyChanged;
+            Host.Tabs.CollectionChanged += OnTabsChanged;
         }
+
+        /// <summary>「作業全体のファイルを開く」（今の作業を置き換える。保存していない変更があれば先に確かめる）。</summary>
+        public IAsyncRelayCommand OpenWorkspaceCommand { get; }
+
+        /// <summary>「解析ごとのファイルを開く」（今の作業に加える）。</summary>
+        public IAsyncRelayCommand OpenAnalysisFileCommand { get; }
+
+        /// <summary>「作業全体を保存」（名前がなければ保存先を選ぶ）。</summary>
+        public IAsyncRelayCommand SaveWorkspaceCommand { get; }
+
+        /// <summary>「今の解析を解析ごとのファイルに保存」。</summary>
+        public IAsyncRelayCommand SaveAnalysisCommand { get; }
+
+        /// <summary>最後に保存・読み込みした作業全体のファイル（data-model §3 の FilePath）。</summary>
+        public string? WorkspaceFilePath
+        {
+            get => _workspaceFilePath;
+            private set => SetProperty(ref _workspaceFilePath, value);
+        }
+
+        /// <summary>
+        /// 作業全体の変更があるか（解析のタブを開く・閉じる、タブにデータを読み込む・置き換える、列の役割の手直し）。
+        /// 作業全体を保存したときだけ false に戻る（FR-039a、ADR-014）。
+        /// </summary>
+        public bool IsWorkspaceDirty
+        {
+            get => _isWorkspaceDirty;
+            private set
+            {
+                if (SetProperty(ref _isWorkspaceDirty, value))
+                {
+                    OnPropertyChanged(nameof(HasUnsavedChanges));
+                }
+            }
+        }
+
+        /// <summary>保存していない変更があるか（作業全体の変更か、どれかの解析の中の変更）。閉じるとき・作業全体のファイルを開くときの確認に使う。</summary>
+        public bool HasUnsavedChanges => _isWorkspaceDirty || Host.Tabs.Any(t => t.IsDirty);
 
         public AnalysisModuleRegistry Registry { get; }
 
@@ -212,8 +264,338 @@ namespace TpcVisualLogging.ViewModels.Shell
             else if (e.PropertyName == nameof(AnalysisHostViewModel.SelectedTab))
             {
                 OpenCsvCommand.NotifyCanExecuteChanged();
+                SaveAnalysisCommand.NotifyCanExecuteChanged();
             }
         }
+
+        // ---- 保存していない変更（T106。FR-039a、data-model §3） ----
+
+        private void OnTabsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            // 見張るタブを、並んでいるタブに合わせる
+            foreach (var tab in _watchedTabs.Where(t => !Host.Tabs.Contains(t)).ToList())
+            {
+                tab.PropertyChanged -= OnTabPropertyChanged;
+                tab.ViewModel.PropertyChanged -= OnTabViewModelPropertyChanged;
+                tab.ViewModel.ColumnRolesEdited -= OnColumnRolesEdited;
+                _watchedTabs.Remove(tab);
+            }
+
+            foreach (var tab in Host.Tabs.Where(t => !_watchedTabs.Contains(t)).ToList())
+            {
+                tab.PropertyChanged += OnTabPropertyChanged;
+                tab.ViewModel.PropertyChanged += OnTabViewModelPropertyChanged;
+                tab.ViewModel.ColumnRolesEdited += OnColumnRolesEdited;
+                _watchedTabs.Add(tab);
+            }
+
+            // タブを開く・閉じるのは作業全体の変更
+            MarkWorkspaceChanged();
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+        }
+
+        private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(AnalysisTabViewModel.IsDirty))
+            {
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+
+        private void OnTabViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            // タブにデータを読み込む・置き換えるのは作業全体の変更
+            if (e.PropertyName == nameof(AnalysisViewModelBase.Dataset))
+            {
+                MarkWorkspaceChanged();
+            }
+        }
+
+        private void OnColumnRolesEdited(object? sender, EventArgs e) => MarkWorkspaceChanged();
+
+        private void MarkWorkspaceChanged()
+        {
+            if (!_restoring)
+            {
+                IsWorkspaceDirty = true;
+            }
+        }
+
+        /// <summary>
+        /// 保存していない変更があれば確かめる（data-model §3「閉じるときの確認」）。続けてよければ true。
+        /// 「保存して…」は作業全体のファイルに保存し、名前がなければ保存先を選ぶ。取り消し・失敗なら false。
+        /// </summary>
+        public async Task<bool> ConfirmUnsavedChangesAsync(UnsavedChangesPurpose purpose)
+        {
+            if (!HasUnsavedChanges || _unsaved == null)
+            {
+                return true;
+            }
+
+            var changes = new UnsavedChangesViewModel(purpose, UnsavedItems());
+            switch (_unsaved.Ask(changes))
+            {
+                case UnsavedChangesChoice.Save:
+                    return await SaveWorkspaceInteractiveCoreAsync().ConfigureAwait(true);
+                case UnsavedChangesChoice.Discard:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>閉じる前の確認（主の窓の Closing から呼ぶ）。閉じてよければ true。</summary>
+        public Task<bool> ConfirmCloseAsync() => ConfirmUnsavedChangesAsync(UnsavedChangesPurpose.Close);
+
+        /// <summary>確認の画面に並べるもの（保存していない解析の「名前 - データのファイル名」と、作業全体の変更）。</summary>
+        private IReadOnlyList<string> UnsavedItems()
+        {
+            var items = Host.Tabs.Where(t => t.IsDirty).Select(t => t.Header).ToList();
+            if (_isWorkspaceDirty)
+            {
+                items.Add(Text.Get("Unsaved_WorkspaceChanges"));
+            }
+
+            return items;
+        }
+
+        // ---- 保存（T105。FR-039、contracts/state-file.md） ----
+
+        /// <summary>作業全体を <paramref name="path"/> に保存する。保存できたら true、できなければ知らせて false。</summary>
+        public async Task<bool> SaveWorkspaceAsync(string path)
+        {
+            var tabs = Host.Tabs.ToList();
+            bool ok = await WriteAsync(path, StateFileKind.Workspace, tabs, Host.SelectedTab).ConfigureAwait(true);
+            if (ok)
+            {
+                WorkspaceFilePath = path;
+                IsWorkspaceDirty = false;
+            }
+
+            return ok;
+        }
+
+        /// <summary>
+        /// 1 つの解析を解析ごとのファイルに保存する（比べている主のタブなら、相手の解析とデータも入れる。FR-039、ADR-018）。
+        /// その解析の「解析の中の変更」の印だけを消す。
+        /// </summary>
+        public Task<bool> SaveAnalysisAsync(AnalysisTabViewModel tab, string path)
+        {
+            if (tab == null)
+            {
+                throw new ArgumentNullException(nameof(tab));
+            }
+
+            var tabs = WorkspaceMapper.TabsForAnalysisFile(tab);
+            return WriteAsync(path, StateFileKind.Analysis, tabs, tab, onlyMarkSaved: tab);
+        }
+
+        private async Task<bool> WriteAsync(string path, StateFileKind kind, IReadOnlyList<AnalysisTabViewModel> tabs, AnalysisTabViewModel? selected, AnalysisTabViewModel? onlyMarkSaved = null)
+        {
+            // 書く前の状態を「保存した」状態にする（書いている間に変えたものは、変更として残る）
+            var snapshots = tabs.ToDictionary(t => t, t => t.Snapshot());
+            var session = WorkspaceMapper.ToSession(tabs, selected);
+            var datasets = WorkspaceMapper.DatasetsOf(tabs);
+            var info = new StateFileWriteInfo(UiLanguage, new DateTimeOffset(Now()), AppVersion);
+            try
+            {
+                await Task.Run(() => StateFileWriter.Write(path, kind, session, datasets, info)).ConfigureAwait(true);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException || e is System.Security.SecurityException)
+            {
+                _messages?.ShowMessage(Text.Get("StateFile_SaveFailed_Title"), Text.Format("StateFile_SaveFailed", Path.GetFileName(path), e.Message));
+                return false;
+            }
+
+            foreach (var kv in snapshots)
+            {
+                if (onlyMarkSaved == null || ReferenceEquals(kv.Key, onlyMarkSaved))
+                {
+                    kv.Key.MarkSaved(kv.Value);
+                }
+            }
+
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+            return true;
+        }
+
+        private DateTime Now() => _clock?.Invoke() ?? DateTime.Now;
+
+        /// <summary>保存したときの画面の言語（manifest.json の uiLanguage。データの CSV の説明行の項目名の言語）。</summary>
+        private static string UiLanguage =>
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja" ? "ja" : "en";
+
+        private static string AppVersion => typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
+
+        private Task SaveWorkspaceInteractiveAsync() => SaveWorkspaceInteractiveCoreAsync();
+
+        /// <summary>作業全体を保存する。名前がなければ保存先を選ぶ。保存できたら true。</summary>
+        private async Task<bool> SaveWorkspaceInteractiveCoreAsync()
+        {
+            string? path = WorkspaceFilePath;
+            if (path == null)
+            {
+                path = _dialogs?.PickStateFileToSave(StateFileKind.Workspace, SuggestedWorkspaceName());
+                if (path == null)
+                {
+                    return false;
+                }
+            }
+
+            return await SaveWorkspaceAsync(path).ConfigureAwait(true);
+        }
+
+        private string SuggestedWorkspaceName()
+        {
+            var first = Host.Tabs.Select(t => t.ViewModel.Dataset).FirstOrDefault(d => d != null);
+            string name = first == null ? "workspace" : Path.GetFileNameWithoutExtension(first.SourceFileName);
+            return name + StateFileFormat.WorkspaceExtension;
+        }
+
+        private async Task SaveAnalysisInteractiveAsync()
+        {
+            var tab = Host.SelectedTab;
+            if (tab == null)
+            {
+                return;
+            }
+
+            string baseName = tab.ViewModel.Dataset == null
+                ? tab.Module.Id
+                : Path.GetFileNameWithoutExtension(tab.ViewModel.Dataset.SourceFileName) + "_" + tab.Module.Id;
+            string? path = _dialogs?.PickStateFileToSave(StateFileKind.Analysis, baseName + StateFileFormat.AnalysisExtension);
+            if (path != null)
+            {
+                await SaveAnalysisAsync(tab, path).ConfigureAwait(true);
+            }
+        }
+
+        // ---- 開く（T105。FR-039、FR-040、contracts/state-file.md） ----
+
+        private async Task OpenStateFileFromDialogAsync(StateFileKind kind)
+        {
+            string? path = _dialogs?.PickStateFileToOpen(kind);
+            if (path != null)
+            {
+                await OpenStateFileAsync(path).ConfigureAwait(true);
+            }
+        }
+
+        /// <summary>
+        /// 状態のファイルを開く。中の kind に従い、作業全体のファイルなら今の作業を置き換え（保存していない変更があれば先に確かめる）、
+        /// 解析ごとのファイルなら今の作業に加える。壊れたファイルは開かずに理由を知らせる。開いたら true。
+        /// </summary>
+        public async Task<bool> OpenStateFileAsync(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                throw new ArgumentException("ファイルを指定する。", nameof(path));
+            }
+
+            string fileName = Path.GetFileName(path);
+            var file = await Task.Run(() => StateFileReader.Read(path)).ConfigureAwait(true);
+            if (!file.IsSuccess)
+            {
+                ShowOpenFailed(fileName, ErrorText(file));
+                return false;
+            }
+
+            var notices = new List<string>();
+            if (file.IsNewerVersion)
+            {
+                notices.Add(Text.Get("StateFile_NewerVersion"));
+            }
+
+            var byExtension = StateFileFormat.KindFromExtension(path);
+            if (byExtension.HasValue && byExtension.Value != file.Kind)
+            {
+                notices.Add(Text.Format("StateFile_KindMismatch", fileName, Text.Get("StateFile_Kind_" + file.Kind)));
+            }
+
+            bool replace = file.Kind == StateFileKind.Workspace;
+            if (replace && !await ConfirmUnsavedChangesAsync(UnsavedChangesPurpose.OpenWorkspace).ConfigureAwait(true))
+            {
+                return false;
+            }
+
+            IReadOnlyList<(AnalysisTabViewModel Tab, AnalysisDocument Doc)> created;
+            _restoring = true;
+            try
+            {
+                var takenTabs = new HashSet<Guid>(replace ? Enumerable.Empty<Guid>() : Host.Tabs.Select(t => t.Id));
+                var takenData = new HashSet<Guid>(replace
+                    ? Enumerable.Empty<Guid>()
+                    : Host.Tabs.Select(t => t.ViewModel.Dataset).Where(d => d != null).Select(d => d!.Id));
+                try
+                {
+                    created = await WorkspaceMapper.CreateTabsAsync(file, Registry, Host, _clock, takenTabs, takenData, notices).ConfigureAwait(true);
+                }
+                catch (StateFileFormatException)
+                {
+                    ShowOpenFailed(fileName, Text.Get("StateFile_Error_InvalidSession"));
+                    return false;
+                }
+
+                if (replace)
+                {
+                    Host.CloseAll();
+                }
+
+                foreach (var (tab, _) in created)
+                {
+                    Host.Add(tab);
+                }
+
+                WorkspaceMapper.RestoreComparisons(created, notices);
+
+                var selected = replace
+                    ? created.FirstOrDefault(c => string.Equals(c.Doc.Id, file.Session.SelectedAnalysisId, StringComparison.OrdinalIgnoreCase)).Tab
+                    : null;
+                selected ??= created.Count > 0 ? created[0].Tab : null;
+                if (selected != null)
+                {
+                    Host.SelectedTab = selected;
+                }
+                else if (replace)
+                {
+                    Host.SelectedTab = null;
+                }
+
+                foreach (var (tab, _) in created)
+                {
+                    tab.MarkSaved();
+                }
+            }
+            finally
+            {
+                _restoring = false;
+            }
+
+            if (replace)
+            {
+                WorkspaceFilePath = path;
+                IsWorkspaceDirty = false;
+            }
+            else
+            {
+                // 今の作業にタブが加わったのは、作業全体の変更
+                IsWorkspaceDirty = true;
+            }
+
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+            if (notices.Count > 0)
+            {
+                _messages?.ShowMessage(Text.Get("StateFile_Notice_Title"), Text.Format("StateFile_Notice", fileName) + Environment.NewLine + string.Join(Environment.NewLine, notices));
+            }
+
+            return true;
+        }
+
+        private void ShowOpenFailed(string fileName, string reason) =>
+            _messages?.ShowMessage(Text.Get("StateFile_OpenFailed_Title"), Text.Format("StateFile_OpenFailed", fileName) + Environment.NewLine + reason);
+
+        private static string ErrorText(StateFileReadResult file) =>
+            Text.Format("StateFile_Error_" + file.Error, file.Detail);
     }
 
     /// <summary>「解析」メニューと最初の画面のボタンの 1 項目。</summary>

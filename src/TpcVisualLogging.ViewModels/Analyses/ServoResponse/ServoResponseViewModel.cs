@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using TpcVisualLogging.Analysis.Common;
 using TpcVisualLogging.Analysis.ServoResponse;
@@ -237,5 +238,58 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
         public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "Series1", "Series2" }, ColumnRequirement.CommandAndMachineOfSameAxis, "ColumnUsage_CommandMachine");
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new ServoResponseViewModel(context, Columns);
+
+        /// <summary>
+        /// 制御周期はいつも ms の値（<c>controlCycleMs</c>）と、入力欄の単位（<c>controlCycleUnit</c>: <c>"ms"</c> か <c>"us"</c>）で書く
+        /// （T104。contracts/state-file.md、ADR-017）。第 1 列・第 2 列の表示・非表示は書かない。
+        /// </summary>
+        public JsonElement SaveSettings(AnalysisViewModelBase vm)
+        {
+            var s = (ServoResponseViewModel)vm;
+            var input = s.InputSettings;
+            var applied = s.AppliedSettings;
+            return SettingsJson.Build(w => Write(w, input), applied == null ? null : w => Write(w, applied));
+        }
+
+        public void LoadSettings(AnalysisViewModelBase vm, JsonElement settings)
+        {
+            var s = (ServoResponseViewModel)vm;
+            var input = SettingsJson.Input(settings);
+            var unit = ParseUnit(SettingsJson.String(input, "controlCycleUnit"));
+            s.ControlCycleUnit = unit;
+            double? ms = SettingsJson.Number(input, "controlCycleMs");
+            s.ControlCycleText = ms.HasValue ? Text.FormatNumber(InUnit(ms.Value, unit)) : string.Empty;
+
+            var applied = SettingsJson.Applied(settings);
+            double? appliedMs = SettingsJson.Number(applied, "controlCycleMs");
+            s.SetAppliedToRestore(appliedMs.HasValue
+                ? new ServoInputSettings(appliedMs.Value, ParseUnit(SettingsJson.String(applied, "controlCycleUnit")))
+                : null);
+        }
+
+        private static void Write(Utf8JsonWriter w, ServoInputSettings settings)
+        {
+            SettingsJson.WriteNumber(w, "controlCycleMs", settings.ControlCycleMs);
+            w.WriteString("controlCycleUnit", settings.Unit == ControlCycleUnit.Us ? "us" : "ms");
+        }
+
+        /// <summary>入力欄の単位（ないとき、知らない値のときは ms）。</summary>
+        private static ControlCycleUnit ParseUnit(string? text) =>
+            string.Equals(text, "us", System.StringComparison.Ordinal) ? ControlCycleUnit.Us : ControlCycleUnit.Ms;
+
+        /// <summary>
+        /// ms の値を入力欄の単位の値にする。μs は 1000 倍にし、小数の誤差（625.0000000000001 など）が出たら丸める。
+        /// </summary>
+        private static double InUnit(double ms, ControlCycleUnit unit)
+        {
+            if (unit != ControlCycleUnit.Us)
+            {
+                return ms;
+            }
+
+            double us = ms * 1000;
+            double rounded = System.Math.Round(us, 6);
+            return System.Math.Abs(rounded - us) <= 1e-9 * System.Math.Max(1, System.Math.Abs(us)) ? rounded : us;
+        }
     }
 }

@@ -440,6 +440,33 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>「解析」。設定を検査し、別のスレッドで計算する。計算中にもう一度呼ぶと、前の計算を取り消す。</summary>
         public abstract Task RunAsync();
 
+        /// <summary>
+        /// 状態のファイルから開いたときに、解析に使う列を戻す（T105）。枠の数より少なければ、足りない枠は今のまま。
+        /// 範囲の外の番号は <see cref="ArgumentOutOfRangeException"/>（壊れたファイル）。
+        /// </summary>
+        public void RestoreColumns(IReadOnlyList<int?> columns)
+        {
+            if (columns == null)
+            {
+                throw new ArgumentNullException(nameof(columns));
+            }
+
+            for (int i = 0; i < columns.Count && i < _selectedColumns.Length; i++)
+            {
+                SetColumn(i, columns[i]);
+            }
+        }
+
+        /// <summary>
+        /// 状態のファイルから開いたときに、計算に使った設定（モジュールの LoadSettings が渡したもの）で計算し直す（T105。data-model §5）。
+        /// 結果はファイルに書かないので、開くたびに計算する。<paramref name="appliedColumns"/> が null なら今選んでいる列で計算する。
+        /// 最後に計算した日時は、保存したときの日時に戻す（null なら今の日時）。計算に使った設定がなければ何もしない。
+        /// </summary>
+        public abstract Task RestoreAppliedAsync(IReadOnlyList<int?>? appliedColumns, DateTime? lastAnalyzedAt);
+
+        /// <summary>利用者が列の役割を直した（作業全体の変更。FR-039a）。</summary>
+        public event EventHandler? ColumnRolesEdited;
+
         /// <summary>入力欄が変わったら呼ぶ。グラフは変えず、違いの印だけを更新する。</summary>
         protected void OnInputChanged() => IsInputDifferentFromApplied = HasApplied && !InputEqualsApplied();
 
@@ -616,6 +643,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
             }
 
             OnColumnSelectionChanged();
+            ColumnRolesEdited?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>選んだ 2 つの列の X-Y の軌跡（ShowsLocusPreview の解析だけ）。</summary>
@@ -672,6 +700,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
         where TResult : class
     {
         private CancellationTokenSource? _cts;
+        private TSettings? _appliedToRestore;
 
         protected AnalysisViewModel(AnalysisContext context, string moduleId, ColumnRequirement columns)
             : base(context, moduleId, columns)
@@ -684,16 +713,43 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>今のグラフの計算の結果。</summary>
         public TResult? Result { get; private set; }
 
-        public override async Task RunAsync()
+        /// <summary>入力欄の値を、設定の値として取り出したもの（状態のファイルに書くとき、モジュールが使う）。</summary>
+        public TSettings InputSettings => CaptureInputSettings();
+
+        /// <summary>
+        /// 状態のファイルから開くときに、計算に使った設定を渡す（モジュールの LoadSettings が呼ぶ）。
+        /// 計算は <see cref="RestoreAppliedAsync"/> で行う。null なら、まだ計算していない状態のまま。
+        /// </summary>
+        public void SetAppliedToRestore(TSettings? applied) => _appliedToRestore = applied;
+
+        public override async Task RestoreAppliedAsync(IReadOnlyList<int?>? appliedColumns, DateTime? lastAnalyzedAt)
+        {
+            var applied = _appliedToRestore;
+            _appliedToRestore = null;
+            if (applied == null || Dataset == null)
+            {
+                return;
+            }
+
+            await ApplyAsync(applied, (appliedColumns ?? SelectedColumns).ToArray(), lastAnalyzedAt).ConfigureAwait(true);
+        }
+
+        public override Task RunAsync()
         {
             if (Dataset == null)
             {
                 ValidationErrors = new[] { new SettingsError("Data", SettingsErrorCode.NoData) };
-                return;
+                return Task.CompletedTask;
             }
 
-            var settings = CaptureInputSettings();
-            var columns = SelectedColumns.ToArray();
+            return ApplyAsync(CaptureInputSettings(), SelectedColumns.ToArray(), null);
+        }
+
+        /// <summary>
+        /// 設定と列で計算し、計算に使った設定とグラフにする。<paramref name="analyzedAt"/> が null なら今の日時を最後に計算した日時にする。
+        /// </summary>
+        private async Task ApplyAsync(TSettings settings, int?[] columns, DateTime? analyzedAt)
+        {
             var input = BuildInput(columns);
             if (input == null)
             {
@@ -724,7 +780,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 AppliedSettings = settings;
                 AppliedColumns = columns;
                 Result = result;
-                LastAnalyzedAt = Context.Clock();
+                LastAnalyzedAt = analyzedAt ?? Context.Clock();
                 HasApplied = true;
                 ParityNotes = GetParityNotes(result);
                 OnResultApplied(settings, result);

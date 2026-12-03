@@ -13,7 +13,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Menu.File` / `Menu.Analysis` / `Menu.Settings` / `Menu.Help` | 上のメニューの「ファイル」「解析」「設定」「ヘルプ」（中の項目を出すために開く。「解析」の中は `Analysis.Open.<解析の Id>`） |
 | `Menu.File.OpenCsv` | 選んでいるタブに CSV を開く（タブの中の `Analysis.OpenCsv` と同じ。タブがなければ使えない。ADR-016） |
 | `Menu.File.OpenWorkspace` / `Menu.File.OpenAnalysis` | 作業全体のファイル／解析ごとのファイルを開く |
-| `Menu.File.SaveWorkspace` / `Menu.File.SaveAnalysis` | 作業全体を保存／今の解析を解析ごとのファイルに保存 |
+| `Menu.File.SaveWorkspace` / `Menu.File.SaveWorkspaceAs` | 作業全体を上書き保存（Ctrl+S。まだ名前がなければ名前を付けて保存と同じ）／作業全体に名前を付けて保存（Ctrl+Shift+S）。解析ごとの保存は「ファイル」メニューに置かず、タブの中（`Analysis.Save`）とタブの見出しの右クリック（`Tab.Menu.Save`）に置く（MVP の確認 #35、#36） |
 | `Menu.File.ExportResultCsv` | 解析の結果を CSV に書き出す |
 | `Menu.File.Exit` | アプリを閉じる（右上の × と同じ。閉じる前の確認 FR-039a を通る） |
 | `TitleBarMinimizeButton` / `TitleBarMaximizeButton` / `TitleBarCloseButton` | タイトルバーの最小化・最大化・閉じるのボタン（WPF UI の TitleBar が付ける名前。タイトルバーそのものは UI Automation に出ない） |
@@ -28,7 +28,8 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `UnsavedChangesDialog` | 保存していない変更の確認（FR-039a） |
 | `UnsavedChangesDialog.Items` | 保存していない解析とデータの一覧 |
 | `UnsavedChangesDialog.Save` / `UnsavedChangesDialog.Discard` / `UnsavedChangesDialog.Cancel` | 保存して閉じる（開く）／保存しないで閉じる（開く）／キャンセル |
-| `AnalysisTabs` | 解析のタブ |
+| `AnalysisTabs` | 解析のタブ。保存していない変更のあるタブは、見出しの名前の終わりに「*」を付ける（FR-039a。MVP の確認 #35） |
+| `Tab.Menu.Save` / `Tab.Menu.SaveAs` | タブの見出しを右クリックしたときのメニューの、この解析を上書き保存／名前を付けて保存（`Analysis.Save` / `Analysis.SaveAs` と同じ） |
 
 ## 解析の画面（どの解析にも共通）
 
@@ -36,6 +37,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 |---|---|
 | `Analysis.Open.<解析の Id>` | 解析を選ぶメニュー（空のタブができる。例: `Analysis.Open.Circularity`） |
 | `Analysis.OpenCsv` | タブの中の「CSV を開く」（ADR-016） |
+| `Analysis.Save` / `Analysis.SaveAs` | タブの中の上の帯（「CSV を開く」の近く）の、この解析を解析ごとのファイルに上書き保存（まだ保存先がなければ名前を付けて保存と同じ）／名前を付けて保存（FR-039。MVP の確認 #35、#36） |
 | `Analysis.DataFileName` | タブに読み込んだデータのファイル名（名前にファイル名を出す） |
 | `Analysis.InitialGuessNote` | 直線精度の基準直線と範囲の初期値が目安で、直す前提の値であることの注記（FR-029） |
 | `Analysis.ValidationMessages` | 解析の設定の入力の誤りの一覧（「解析」ボタンの近く） |

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading;
 using TpcVisualLogging.Analysis.Common;
 using TpcVisualLogging.Analysis.Linearity;
@@ -100,6 +101,32 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             }
 
             IsInitialGuess = true;
+        }
+
+        /// <summary>
+        /// 状態のファイルから入力欄を戻す（T104）。戻した値が、データの最初と最後の点から作る初期値と同じなら「目安」の印を残す（FR-029）。
+        /// </summary>
+        public void RestoreInput(string startX, string startY, string endX, string endY, string rangeStart, string rangeEnd)
+        {
+            bool sameAsGuess = IsInitialGuess &&
+                startX == StartXText && startY == StartYText && endX == EndXText && endY == EndYText &&
+                rangeStart == RangeStartText && rangeEnd == RangeEndText;
+            _filling = true;
+            try
+            {
+                StartXText = startX;
+                StartYText = startY;
+                EndXText = endX;
+                EndYText = endY;
+                RangeStartText = rangeStart;
+                RangeEndText = rangeEnd;
+            }
+            finally
+            {
+                _filling = false;
+            }
+
+            IsInitialGuess = sameAsGuess;
         }
 
         protected override LinearitySettings CaptureInputSettings() => new LinearitySettings(
@@ -342,5 +369,57 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
         public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" }, ColumnRequirement.MachinePositionPair, "ColumnUsage_MachinePair");
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new LinearityViewModel(context, Columns);
+
+        /// <summary>
+        /// 始点・終点・範囲を書く（T104）。範囲は入力欄の整数（読めなければ null）。L・Ex・Ey の横軸の選び方は目盛（scale の indexAxis）に書く。
+        /// </summary>
+        public JsonElement SaveSettings(AnalysisViewModelBase vm)
+        {
+            var l = (LinearityViewModel)vm;
+            var applied = l.AppliedSettings;
+            return SettingsJson.Build(
+                w =>
+                {
+                    SettingsJson.WriteNumber(w, "startX", Text.ParseNumber(l.StartXText));
+                    SettingsJson.WriteNumber(w, "startY", Text.ParseNumber(l.StartYText));
+                    SettingsJson.WriteNumber(w, "endX", Text.ParseNumber(l.EndXText));
+                    SettingsJson.WriteNumber(w, "endY", Text.ParseNumber(l.EndYText));
+                    SettingsJson.WriteInt(w, "rangeStart", Text.ParseInt(l.RangeStartText));
+                    SettingsJson.WriteInt(w, "rangeEnd", Text.ParseInt(l.RangeEndText));
+                },
+                applied == null ? null : w =>
+                {
+                    SettingsJson.WriteNumber(w, "startX", applied.StartX);
+                    SettingsJson.WriteNumber(w, "startY", applied.StartY);
+                    SettingsJson.WriteNumber(w, "endX", applied.EndX);
+                    SettingsJson.WriteNumber(w, "endY", applied.EndY);
+                    SettingsJson.WriteInt(w, "rangeStart", applied.RangeStart);
+                    SettingsJson.WriteInt(w, "rangeEnd", applied.RangeEnd);
+                });
+        }
+
+        public void LoadSettings(AnalysisViewModelBase vm, JsonElement settings)
+        {
+            var l = (LinearityViewModel)vm;
+            var input = SettingsJson.Input(settings);
+            l.RestoreInput(
+                SettingsJson.ToText(SettingsJson.Number(input, "startX")),
+                SettingsJson.ToText(SettingsJson.Number(input, "startY")),
+                SettingsJson.ToText(SettingsJson.Number(input, "endX")),
+                SettingsJson.ToText(SettingsJson.Number(input, "endY")),
+                SettingsJson.ToText(SettingsJson.Int(input, "rangeStart")),
+                SettingsJson.ToText(SettingsJson.Int(input, "rangeEnd")));
+
+            var a = SettingsJson.Applied(settings);
+            double? sx = SettingsJson.Number(a, "startX");
+            double? sy = SettingsJson.Number(a, "startY");
+            double? ex = SettingsJson.Number(a, "endX");
+            double? ey = SettingsJson.Number(a, "endY");
+            int? rs = SettingsJson.Int(a, "rangeStart");
+            int? re = SettingsJson.Int(a, "rangeEnd");
+            l.SetAppliedToRestore(sx.HasValue && sy.HasValue && ex.HasValue && ey.HasValue && rs.HasValue && re.HasValue
+                ? new LinearitySettings(sx.Value, sy.Value, ex.Value, ey.Value, rs.Value, re.Value)
+                : null);
+        }
     }
 }

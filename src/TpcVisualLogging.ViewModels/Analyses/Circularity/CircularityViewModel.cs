@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.ComponentModel;
+using System.Text.Json;
 using System.Threading;
 using CommunityToolkit.Mvvm.Input;
 using TpcVisualLogging.Analysis.Circularity;
@@ -320,5 +321,38 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
         public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "X", "Y" }, ColumnRequirement.MachinePositionPair, "ColumnUsage_MachinePair");
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new CircularityViewModel(context, Columns);
+
+        /// <summary>
+        /// 半径と中心を書く（T104。contracts/state-file.md の例）。偏差スケールは目盛（scale の deviationScale）なので、ここには書かない。
+        /// </summary>
+        public JsonElement SaveSettings(AnalysisViewModelBase vm)
+        {
+            var c = (CircularityViewModel)vm;
+            var input = c.InputSettings;
+            var applied = c.AppliedSettings;
+            return SettingsJson.Build(w => Write(w, input), applied == null ? null : w => Write(w, applied));
+        }
+
+        public void LoadSettings(AnalysisViewModelBase vm, JsonElement settings)
+        {
+            var c = (CircularityViewModel)vm;
+            var input = SettingsJson.Input(settings);
+            c.RadiusText = SettingsJson.ToText(SettingsJson.Number(input, "radius"));
+            c.CenterXText = SettingsJson.ToText(SettingsJson.Number(input, "centerX"));
+            c.CenterYText = SettingsJson.ToText(SettingsJson.Number(input, "centerY"));
+
+            var applied = SettingsJson.Applied(settings);
+            double? r = SettingsJson.Number(applied, "radius");
+            double? x = SettingsJson.Number(applied, "centerX");
+            double? y = SettingsJson.Number(applied, "centerY");
+            c.SetAppliedToRestore(r.HasValue && x.HasValue && y.HasValue ? new CircularitySettings(r.Value, x.Value, y.Value) : null);
+        }
+
+        private static void Write(Utf8JsonWriter w, CircularitySettings s)
+        {
+            SettingsJson.WriteNumber(w, "radius", s.Radius);
+            SettingsJson.WriteNumber(w, "centerX", s.CenterX);
+            SettingsJson.WriteNumber(w, "centerY", s.CenterY);
+        }
     }
 }
