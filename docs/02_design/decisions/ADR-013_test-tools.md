@@ -4,7 +4,7 @@
 - **決定日**: 2026-11-30（ADR に書いたのは 2026-12-01）
 - **関係者**: Shunsuke
 - **検討メモ**: [2026-11-30_test-strategy.md](../discussions/2026-11-30_test-strategy.md)「案 A」「E2E のツール」「単体テストのフレームワーク」「画像の比較」
-- **反映先の仕様**: 未反映（spec 001 の `/speckit-plan` の前提になる）
+- **反映先の仕様**: spec 001 の plan（[research.md](../../../specs/001-csv-analysis/research.md) R12、R14、R16）と tasks（2026-12-01）
 - **置き換えた ADR / 置き換えられた ADR**: なし
 
 ## 背景
@@ -80,3 +80,9 @@
   - Verify: ソリューションを作るときに、VS2026 と .NET Framework 4.8 で Verify + Verify.NUnit + Verify.ImageMagick が動くかを試す。動いて、自前の比較より手間が少なければ切り替える（この ADR に追記する）。
   - FlaUI: Appium の WinCore ドライバーの実績が増え、FlaUI の開発が止まったら、比べ直す。
 - **まだ確かめていないこと**: FlaUI で WPF の画面を操作すること。ソリューションを作るときに確かめる。
+
+## 追記（2026-12-03）: 段 1・2 のテストは確認なしで実行できるようにした
+
+- 「影響」の「`.claude/settings.json` でテストの実行は ask になっている」は変えた。段 1・2 は `scripts/test.ps1`（実行する DLL を固定し、実機テスト `TestCategory=Hardware` を常に除く。ADR-004）だけを allow にした（spec 001 の T132。[.claude/README.md](../../../.claude/README.md)）。
+- 段 3（E2E）と、`vstest.console`・`dotnet test` の直接の実行は ask のまま。
+- 「まだ確かめていないこと」の FlaUI での WPF の操作は、spec 001 の E2E（`tests/TpcVisualLogging.E2ETests/`）で確かめた。

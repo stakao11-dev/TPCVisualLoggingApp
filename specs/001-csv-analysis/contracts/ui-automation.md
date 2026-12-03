@@ -10,6 +10,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 |---|---|
 | `MainWindow` | 主の窓 |
 | `MockOnlyBanner` | 「モックで動いています」の表示（`MockOnly` の exe だけ。原則 I） |
+| `Menu.File` / `Menu.Analysis` / `Menu.Settings` / `Menu.Help` | 上のメニューの「ファイル」「解析」「設定」「ヘルプ」（中の項目を出すために開く。「解析」の中は `Analysis.Open.<解析の Id>`） |
 | `Menu.File.OpenCsv` | 選んでいるタブに CSV を開く（タブの中の `Analysis.OpenCsv` と同じ。タブがなければ使えない。ADR-016） |
 | `Menu.File.OpenWorkspace` / `Menu.File.OpenAnalysis` | 作業全体のファイル／解析ごとのファイルを開く |
 | `Menu.File.SaveWorkspace` / `Menu.File.SaveAnalysis` | 作業全体を保存／今の解析を解析ごとのファイルに保存 |
@@ -21,6 +22,9 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `StartPage` | タブが 1 つもないときの画面（ADR-016） |
 | `StartPage.Open.<解析の Id>` | タブが 1 つもないときの、解析を選ぶボタン（例: `StartPage.Open.Linearity`） |
 | `ImportErrorDialog` | 読み込めない理由の一覧 |
+| `ImportErrorDialog.Items` / `ImportErrorDialog.Close` | 読み込めない理由の一覧の中身／閉じるボタン |
+| `Import.Progress` / `Import.Cancel` | 読み込み中の進み具合／読み込みの取り消し（主の窓の下に、読み込み中だけ出す。spec の Edge Cases「非常に大きなデータ」） |
+| `ParityDifferencesDialog` | TPC-Excel との違いの一覧の画面（`Menu.Help.TpcExcelDifferences` で開く） |
 | `UnsavedChangesDialog` | 保存していない変更の確認（FR-039a） |
 | `UnsavedChangesDialog.Items` | 保存していない解析とデータの一覧 |
 | `UnsavedChangesDialog.Save` / `UnsavedChangesDialog.Discard` / `UnsavedChangesDialog.Cancel` | 保存して閉じる（開く）／保存しないで閉じる（開く）／キャンセル |
@@ -32,6 +36,9 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 |---|---|
 | `Analysis.Open.<解析の Id>` | 解析を選ぶメニュー（空のタブができる。例: `Analysis.Open.Circularity`） |
 | `Analysis.OpenCsv` | タブの中の「CSV を開く」（ADR-016） |
+| `Analysis.DataFileName` | タブに読み込んだデータのファイル名（名前にファイル名を出す） |
+| `Analysis.InitialGuessNote` | 直線精度の基準直線と範囲の初期値が目安で、直す前提の値であることの注記（FR-029） |
+| `Analysis.ValidationMessages` | 解析の設定の入力の誤りの一覧（「解析」ボタンの近く） |
 | `Analysis.Preview` | 真円精度・直線精度で、最初に「解析」を押すまでグラフの場所に出す X-Y の軌跡（FR-010） |
 | `Analysis.Settings.ControlCycleUnit` | サーボ応答精度の制御周期の単位（ms、μs。ADR-017） |
 | `Analysis.Run` | 「解析」ボタン |
@@ -42,6 +49,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Analysis.Columns.<列の名前>.NeedsReview` | 列の役割を直した結果、役割から選ぶ列と違うようになった枠の知らせ（選んである列は変えない） |
 | `Data.ColumnRoles.Open` / `Data.ColumnRoles.Summary` | 列の役割の画面を開くボタン／列の役割の短いまとめ（例: 「9 列」） |
 | `ColumnRolesDialog` | 列の役割の画面（別の画面。1 列 1 行の表。FR-006） |
+| `ColumnRolesDialog.Rows` | 列の役割の画面の表（1 列 1 行。中の部品は `Data.Columns.<列の番号>.*`） |
 | `ColumnRolesDialog.Usage` | この解析が使う列の役割の説明 |
 | `Data.Columns.<列の番号>.Item` / `.Task` / `.Axis` | 列の役割の画面の、項目・タスク・軸（列の番号は 0 始まり。例: `Data.Columns.2.Item`） |
 | `Data.Columns.<列の番号>.UsedAs` | 列の役割の画面の、解析に使っている枠の印（例: 「X に使用」） |

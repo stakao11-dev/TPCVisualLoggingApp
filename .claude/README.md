@@ -25,8 +25,8 @@ settings.json は JSON なのでコメントを書けません。ルールを変
 | ルール | 意味・理由 |
 |---|---|
 | `git status` / `diff` / `log` / `show` / `branch` | 読むだけの git コマンドです。何も変更しないので許可しています |
-| `scripts/build.ps1` | ビルド用のスクリプトです（詳しくは下の「ビルドスクリプト」）。ビルドはするが exe は実行しないので、実機には影響しません |
-| `scripts/test.ps1` | 単体テストと ViewModel のテストを実行するスクリプトです（詳しくは下の「テストスクリプト」）。開発→テストを確認なしで進められるように許可しています。実行する DLL を固定し、実機テスト（`TestCategory=Hardware`）を常に除き、exe を起動しないので、実機には影響しません（ADR-004）。E2E はこのスクリプトでは実行しません |
+| `scripts/build.ps1` | ビルド用のスクリプトです（詳しくは下の「ビルドスクリプト」）。ビルドはするが exe は実行しないので、実機には影響しません。Bash からは `powershell -ExecutionPolicy Bypass -File scripts/build.ps1` の書き方、PowerShell からはそれに加えて `./scripts/build.ps1`、`.\scripts\build.ps1` の書き方を許可します（PowerShell からの `-ExecutionPolicy Bypass` の書き方は 2026-12-03 に足した。test.ps1 とそろえるため） |
+| `scripts/test.ps1` | 単体テストと ViewModel のテストを実行するスクリプトです（詳しくは下の「テストスクリプト」）。開発→テストを確認なしで進められるように許可しています。実行する DLL を固定し、実機テスト（`TestCategory=Hardware`）を常に除き、exe を起動しないので、実機には影響しません（ADR-004）。E2E はこのスクリプトでは実行しません。許可する書き方は build.ps1 と同じです |
 | `.venv/Scripts/python scripts/convert_pdf.py` | PDF マニュアルを Markdown に変換するスクリプトです。作業フォルダの中で完結します |
 | `WebFetch(domain:learn.microsoft.com)` | C# や .NET の公式ドキュメントを読めるようにします |
 
