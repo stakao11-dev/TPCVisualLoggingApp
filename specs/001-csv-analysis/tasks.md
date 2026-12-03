@@ -446,7 +446,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 - [ ] T128 測った結果が SC-005 から大きく離れていたら、表示の段の間引き（research R2。各画素の列の最小と最大を残す）を `Plotting/ChartRenderer.cs` に入れるか、目標を見直すかを人に確かめる。100 万点を通常の exe で拡大・縮小したときの速さは、人が確かめる
 - [ ] T129 [P] `E2ETests/AutomationIdContractTests.cs` を書く。[contracts/ui-automation.md](contracts/ui-automation.md) の主な AutomationId が、画面に実際にあること
 - [ ] T130 許容する誤差を確定する。T066 で記録した最大の差から解析ごとの値を決め、ADR を書いて（`docs/02_design/decisions/` の次の番号）、spec の SC-001 を直すことを人に提案する。0 に近い値の比べ方（research R1 と T015 の絶対誤差 1e-9）も、spec に書く。spec は Approved なので、人の承認なしに書き換えない（AGENTS.md）
-- [ ] T131 [P] `docs/00_onboarding/onboarding_dev.md` に、ソリューションの構成、ビルドとテストの回し方（ask の扱い）、E2E とモック専用の exe、正解の画像の更新の手順（research R16）を足す
+- [x] T131 [P] `docs/00_onboarding/onboarding_dev.md` に、ソリューションの構成、ビルドとテストの回し方（ask の扱い）、E2E とモック専用の exe、正解の画像の更新の手順（research R16）を足す
 - [X] T132 [P] `.claude/settings.json` の権限で、テスト（vstest.console）と E2E の実行が想定どおりに ask になっているかを確かめる。変える場合は `.claude/README.md` の表も同じ作業で直す（AGENTS.md）→ 2026-12-03: 単体テストは `scripts/test.ps1`（DLL を固定し、`TestCategory=Hardware` を常に除く）だけを allow にした。E2E と vstest.console の直接の実行は ask のまま。`*bin/Debug/*` などの ask はテストの DLL のパスにも当たっていたので、`*bin*TPCVisualLoggingApp.exe*` に絞った
 - [ ] T133 コードの見直し（解析の名前で分岐する処理が親や共通の部品にないこと〔原則 III〕、知らせずに値を捨てる処理がないこと〔原則 IV〕、通信の処理がないこと〔FR-049〕）
 - [ ] T134 [quickstart.md](quickstart.md) の手順を最後まで通す（自動テストはすべて、人が確かめる手順は 1〜8 と速さの目安）
