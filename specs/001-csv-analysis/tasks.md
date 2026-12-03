@@ -344,15 +344,17 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for Phase 6c ⚠️
 
-- [ ] T167 [P] [US4] `UnitTests/ViewModels/ChartMaximizeTests.cs` を書く。大きくしているグラフの名前（`ILayoutMemory.MaximizedChart`。初めは null）を、同じ名前で切り替えると null に戻り、別の名前で切り替えるとそのグラフに移ること、目盛と計算の結果は変わらないこと、並べるときは左右の解析で同じグラフになること（どちらで切り替えても）、重ねるときは重ねたグラフの側で持つこと、比べるのをやめると相手のタブは比べる前の状態に戻ること
-- [ ] T168 [P] [US4] `E2ETests/UserStory4Tests.cs` に足す。直線精度で「解析」のあと `Analysis.Chart.Ex.Maximize` を押すと、`Analysis.Chart.Ex` がグラフの場所いっぱいになり、ほかのグラフが見えなくなること、もう一度押すと 4 つのグラフが前と同じ位置と大きさに戻ること（境界を動かしてから試す）。サーボ応答精度と真円精度のグラフには `.Maximize` がないこと
+- [X] T167 [P] [US4] `UnitTests/ViewModels/ChartMaximizeTests.cs` を書く。大きくしているグラフの名前（`ILayoutMemory.MaximizedChart`。初めは null）を、同じ名前で切り替えると null に戻り、別の名前で切り替えるとそのグラフに移ること、目盛と計算の結果は変わらないこと、並べるときは左右の解析で同じグラフになること（どちらで切り替えても）、重ねるときは重ねたグラフの側で持つこと、比べるのをやめると相手のタブは比べる前の状態に戻ること（並べるときの 2 つのテストが、実装の前に失敗することを確かめた）
+- [X] T168 [P] [US4] `E2ETests/UserStory4Tests.cs` に足す。直線精度で「解析」のあと `Analysis.Chart.Ex.Maximize` を押すと、`Analysis.Chart.Ex` がグラフの場所いっぱいになり、ほかのグラフが見えなくなること、もう一度押すと 4 つのグラフが前と同じ位置と大きさに戻ること（境界を動かしてから試す）。サーボ応答精度と真円精度のグラフには `.Maximize` がないこと（`Linearity_MaximizeOneChart_AndRestoreLayout`、`SingleChartAnalyses_HaveNoMaximize`）
 
 ### Implementation for Phase 6c
 
-- [ ] T169 [US4] `ViewModels/Hosting/ILayoutMemory.cs` に `MaximizedChart` と切り替えの処理を足し、`AnalysisViewModelBase` と `OverlayChartsViewModel` で持つ。並べるときは `ComparisonState` が左右で同じにし、やめたら相手を比べる前の状態に戻す。T167 を通す
-- [ ] T170 [US4] グラフの場所で 1 つだけを広く出す部品を作る（`App/Views/ChartMaximize.cs` など。`SplitLayout` と同じく Grid に付ける形で、解析の名前で分岐しない。原則 III）。`App/Plotting/ChartView.xaml` の右上の隅に「最大化／元に戻す」の切り替えボタン（`Analysis.Chart.<グラフの名前>.Maximize`。ツールチップ付き）を足し、複数のグラフを出す場所でだけ出す。`App/Analyses/LinearityChartsView.xaml` で使う。元に戻したら境界は `SplitLayout` の覚えた位置に戻す。T168 を通す
-- [ ] T171 [US4] Phase 6c で使う文字列（ボタンのツールチップ）を 2 つの resx に足す
-- [ ] T172 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 のうち、1 つのグラフを広く出す操作を確かめる
+- [X] T169 [US4] `ViewModels/Hosting/ILayoutMemory.cs` に `MaximizedChart` と切り替えの処理を足し、`AnalysisViewModelBase` と `OverlayChartsViewModel` で持つ。並べるときは `ComparisonState` が左右で同じにし、やめたら相手を比べる前の状態に戻す。T167 を通す
+- [X] T170 [US4] グラフの場所で 1 つだけを広く出す部品を作る（`App/Views/ChartMaximize.cs`。大きくするグラフを Grid のすべての行・列にまたがらせ、ほかの部品を隠す。行・列の大きさは変えない。`SplitLayout` と同じく Grid に付ける形で、解析の名前で分岐しない。原則 III）。`App/Plotting/ChartView.xaml` の右上の隅に「最大化／元に戻す」の切り替えボタン（`Analysis.Chart.<グラフの名前>.Maximize`。ツールチップ付き）を足し、複数のグラフを出す場所でだけ出す。`App/Analyses/LinearityChartsView.xaml` で使う。元に戻したら境界は `SplitLayout` の覚えた位置に戻す。T168 を通す（ボタンは `App/Plotting/ChartMaximizeButton.cs`。マウスでも UI Automation の切り替えでも、押したら大きくするか元に戻すよう頼み、状態は大きくしているかに結び付けて出す）
+- [X] T171 [US4] Phase 6c で使う文字列（ボタンのツールチップ。`Chart_MaximizeTip`、`Chart_RestoreAllTip`）を 2 つの resx に足す
+- [X] T172 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 のうち、1 つのグラフを広く出す操作を確かめる（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #33、#34。T173、T174 で直す。直したあとも 2026-12-03 Shunsuke が確かめた）
+- [X] T173 [US4] MVP の確認 #33: 「最大化／元に戻す」の絵が、大きくする前と後で見分けにくかったのを直す（`App/Plotting/ChartView.xaml`）。大きくする前は「□ から外へ出る矢印」、大きくしているときは「重なった 2 つの □」にし、大きくしているときは強調の色の地に白い絵にする。ボタンを 24×24、絵を 14 にする。E2E は切り替えの状態（On／Off）で確かめているので変えない
+- [X] T174 [US4] MVP の確認 #34: 「最大化」の絵の矢印が小さすぎて見えにくかったのを直す（`App/Plotting/ChartView.xaml`）。記号のフォントの絵をやめ、太い線（2）で描いた絵にする。大きくする前は四隅へ向かう外向きの矢印 2 本、大きくしているときは中心へ向かう内向きの矢印 2 本。ボタンは 24×24 のまま
 
 **Checkpoint**: 直線精度で、見たいグラフだけを 1 回の操作で広く出し、1 回で戻せる
 
