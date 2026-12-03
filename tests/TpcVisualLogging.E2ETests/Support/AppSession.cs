@@ -25,7 +25,7 @@ namespace TpcVisualLogging.E2ETests.Support
         }
 
         /// <summary>
-        /// この起動で使う、PC に持つ設定（保存した目盛など）の置き場所。利用者の設定（%LOCALAPPDATA%）を書き換えないよう、
+        /// この起動で使う、PC に持つ設定（画面の言語の settings.json など）の置き場所。利用者の設定（%LOCALAPPDATA%）を書き換えないよう、
         /// 一時フォルダを環境変数 TPCVL_SETTINGS_DIR で渡す（Bootstrapper.SettingsFolder）。
         /// </summary>
         public string SettingsFolder { get; }

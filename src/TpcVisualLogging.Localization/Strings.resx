@@ -498,46 +498,31 @@
   <data name="Scale_Auto" xml:space="preserve">
     <value>auto</value>
   </data>
-  <data name="Scale_Min" xml:space="preserve">
-    <value>Min</value>
-  </data>
-  <data name="Scale_Max" xml:space="preserve">
-    <value>Max</value>
-  </data>
   <data name="Scale_Reset" xml:space="preserve">
-    <value>Reset to auto</value>
+    <value>Reset view</value>
   </data>
-  <data name="Scale_InputError" xml:space="preserve">
-    <value>Enter numbers with the minimum less than the maximum.</value>
+  <data name="Scale_ResetTip" xml:space="preserve">
+    <value>Returns the axes of all charts to their initial range. You can also double-click a chart.</value>
   </data>
-  <data name="Scale_MouseHint" xml:space="preserve">
-    <value>On the chart: wheel to zoom, double-click to reset. Circularity: Ctrl + wheel changes the deviation scale.</value>
+  <data name="Analysis_DisplayHeader" xml:space="preserve">
+    <value>Display</value>
   </data>
-  <data name="Scale_SavedHeader" xml:space="preserve">
-    <value>Saved scales</value>
+  <data name="Circle_DeviationScaleTip" xml:space="preserve">
+    <value>Set this from the required accuracy of the machine. Initially radius ÷ 1000. The chart is redrawn as soon as you change it (you can also use Ctrl + wheel on the chart).</value>
   </data>
-  <data name="Scale_SaveName" xml:space="preserve">
-    <value>Name</value>
+  <data name="Circle_FitDeviationScale" xml:space="preserve">
+    <value>Fit to data</value>
   </data>
-  <data name="Scale_Save" xml:space="preserve">
-    <value>Save</value>
+  <data name="Circle_FitDeviationScaleTip" xml:space="preserve">
+    <value>Sets the smallest value (in 1-2-5 steps) that keeps all points inside the dashed circles. Available after Analyze.</value>
   </data>
-  <data name="Scale_Load" xml:space="preserve">
-    <value>Load</value>
+  <data name="Compare_OffsetBoxTip" xml:space="preserve">
+    <value>Wheel: 10 steps; Shift + wheel: 1 step (1 step = 1 point).</value>
   </data>
-  <data name="Scale_OverwriteTitle" xml:space="preserve">
-    <value>Saved scales</value>
+  <data name="Compare_OffsetUpTip" xml:space="preserve">
+    <value>Increase by 1 step (1 point).</value>
   </data>
-  <data name="Scale_OverwriteMessage" xml:space="preserve">
-    <value>A scale named "{0}" already exists. Overwrite it?</value>
-  </data>
-  <data name="Scale_FileRecovered" xml:space="preserve">
-    <value>The saved scales file could not be read, so it was renamed to {0} and saved scales start empty.</value>
-  </data>
-  <data name="Scale_LocusX" xml:space="preserve">
-    <value>Locus X</value>
-  </data>
-  <data name="Scale_LocusY" xml:space="preserve">
-    <value>Locus Y</value>
+  <data name="Compare_OffsetDownTip" xml:space="preserve">
+    <value>Decrease by 1 step (1 point).</value>
   </data>
 </root>

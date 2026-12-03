@@ -10,13 +10,19 @@ namespace TpcVisualLogging.App.Composition
     /// </summary>
     public sealed class AnalysisPartSelector : DataTemplateSelector
     {
+        /// <summary>
+        /// 何も出さない形。解析にその部品がないとき（真円精度の「表示」など）に使う。
+        /// null を返すと、WPF は ViewModel の型の名前を文字にして出してしまう（MVP の確認 #30）。
+        /// </summary>
+        private static readonly DataTemplate Empty = CreateEmpty();
+
         public AnalysisViewPart Part { get; set; }
 
         public override DataTemplate? SelectTemplate(object? item, DependencyObject container)
         {
             if (item == null)
             {
-                return null;
+                return Empty;
             }
 
             var type = item is OverlayChartsViewModel overlay ? overlay.AnalysisViewModelType : item.GetType();
@@ -30,7 +36,14 @@ namespace TpcVisualLogging.App.Composition
                 type = type.BaseType;
             }
 
-            return null;
+            return Empty;
+        }
+
+        private static DataTemplate CreateEmpty()
+        {
+            var template = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(Grid)) };
+            template.Seal();
+            return template;
         }
     }
 }

@@ -1,14 +1,15 @@
-<UserControl x:Class="TpcVisualLogging.App.Analyses.LinearityScaleView"
+<UserControl x:Class="TpcVisualLogging.App.Analyses.LinearityDisplayView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
   <!--
-    直線精度の目盛の帯（T151。L・Ex・Ey の横軸の選び方。FR-034b、ADR-018）。表示だけを変え、計算の結果は変えない。
-    目盛（ScaleState）に持つので、比べるときも 1 つだけ出し、両方に効く
+    直線精度の帯の「表示」（T162。L・Ex・Ey の横軸の選び方。FR-034b、ADR-018、ADR-019）。「解析」ボタンのすぐ下に置く。
+    表示だけを変え、計算の結果は変えない。目盛（ScaleState）に持つので、比べるときも 1 つだけ出し、両方に効く
   -->
   <StackPanel>
+    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_DisplayHeader}" />
     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Line_IndexAxis}" />
-    <ComboBox AutomationProperties.AutomationId="Scale.IndexAxis"
+    <ComboBox AutomationProperties.AutomationId="Display.IndexAxis"
               ItemsSource="{Binding IndexAxisOptions}" DisplayMemberPath="Label"
               SelectedValuePath="Mode" SelectedValue="{Binding IndexAxis}" />
   </StackPanel>

@@ -11,7 +11,13 @@ namespace TpcVisualLogging.App.Composition
         /// <summary>解析の設定の入力欄（比べるときは左右の分を並べる）。</summary>
         Settings,
 
-        /// <summary>目盛の帯（比べるときも 1 つだけ。FR-033）。ない解析もある。</summary>
+        /// <summary>
+        /// 帯の「表示」（「解析」ボタンのすぐ下。列の表示・非表示や横軸の選び方など、表示だけを変える設定。ADR-019）。
+        /// 比べるときも 1 つだけ出す。見出しは部品の中に置く。ない解析もある。
+        /// </summary>
+        Display,
+
+        /// <summary>目盛の帯（「表示範囲を元に戻す」の下に置く。比べるときも 1 つだけ。FR-033）。ない解析もある。</summary>
         Scale,
     }
 

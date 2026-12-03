@@ -58,6 +58,8 @@ namespace TpcVisualLogging.ViewModels.Hosting
             _secondaryOwnScale = Secondary.Scale;
             Secondary.Scale = Primary.Scale;
             Secondary.CopyDisplayOptionsFrom(Primary);
+            Primary.ComparePartner = Secondary;
+            Secondary.ComparePartner = Primary;
             Overlay = new OverlayChartsViewModel(primary.GetType()) { Scale = Primary.Scale };
 
             // 主な使い方は重ねること。重ねられるなら重ねるで始め、重ねられなければ並べる（FR-032）
@@ -244,8 +246,20 @@ namespace TpcVisualLogging.ViewModels.Hosting
             private set => SetProperty(ref _hasOffsetError, value);
         }
 
+        /// <summary>ずらし量の入力欄の上のホイールの 1 段で動かす刻みの数（FR-034a、ADR-019。Shift を押しながらなら 1 刻み）。</summary>
+        public const int WheelOffsetSteps = 10;
+
         /// <summary>
-        /// 左（主）のずらし量を、マウスで <paramref name="steps"/> 刻みだけ変える（▲▼、ホイール。MVP の確認 #18）。
+        /// 左（主）のずらし量の入力欄の上でホイールを <paramref name="notches"/> 段回した（上が正）。
+        /// 1 段で 10 刻み、<paramref name="fine"/>（Shift）なら 1 刻み（FR-034a、ADR-019）。
+        /// </summary>
+        public void WheelPrimaryOffset(int notches, bool fine) => StepPrimaryOffset(notches * (fine ? 1 : WheelOffsetSteps));
+
+        /// <summary>右（相手）のずらし量の入力欄の上でホイールを回した。</summary>
+        public void WheelSecondaryOffset(int notches, bool fine) => StepSecondaryOffset(notches * (fine ? 1 : WheelOffsetSteps));
+
+        /// <summary>
+        /// 左（主）のずらし量を <paramref name="steps"/> 刻みだけ変える（▲▼ は 1 刻み、ホイールは <see cref="WheelPrimaryOffset"/>。MVP の確認 #18）。
         /// 1 刻みは、そのデータの 1 点ぶん（サーボ応答精度は制御周期、直線精度は 1 点）。数値の入力欄にも同じ値が出る。
         /// </summary>
         public void StepPrimaryOffset(int steps) => PrimaryOffsetText = Stepped(_primaryOffsetText, Primary.XOffsetStep, steps);
@@ -280,6 +294,8 @@ namespace TpcVisualLogging.ViewModels.Hosting
             Secondary.PropertyChanged -= OnSecondaryChanged;
             Primary.ComparePeer = null;
             Secondary.ComparePeer = null;
+            Primary.ComparePartner = null;
+            Secondary.ComparePartner = null;
             Primary.DisplayXOffset = 0;
             Secondary.DisplayXOffset = 0;
 

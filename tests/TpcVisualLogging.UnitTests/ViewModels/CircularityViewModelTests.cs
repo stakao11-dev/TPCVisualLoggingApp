@@ -89,7 +89,7 @@ namespace TpcVisualLogging.UnitTests.ViewModels
             vm.DeviationScaleText = "0";
 
             Assert.That(vm.Scale.DeviationScale, Is.EqualTo(50));
-            Assert.That(vm.ScaleMessages.Single(), Is.EqualTo(string.Format(Strings.Error_MustBePositive, Strings.Field_DeviationScale)));
+            Assert.That(vm.DeviationScaleMessages.Single(), Is.EqualTo(string.Format(Strings.Error_MustBePositive, Strings.Field_DeviationScale)));
         }
 
         [Test]

@@ -1,0 +1,14 @@
+<UserControl x:Class="TpcVisualLogging.App.Analyses.ServoResponseDisplayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
+  <!--
+    サーボ応答精度の帯の「表示」（T162。第 1 列・第 2 列の表示・非表示。FR-019、ADR-019）。「解析」ボタンのすぐ下に置く。
+    表示だけを変え、計算し直さない。比べるときも 1 つだけ出し、相手は主に合わせる
+  -->
+  <StackPanel>
+    <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_DisplayHeader}" />
+    <CheckBox AutomationProperties.AutomationId="Display.Series1Visible" Content="{x:Static loc:Strings.Slot_Series1}" IsChecked="{Binding Series1Visible}" />
+    <CheckBox AutomationProperties.AutomationId="Display.Series2Visible" Content="{x:Static loc:Strings.Slot_Series2}" IsChecked="{Binding Series2Visible}" Margin="0,4,0,0" />
+  </StackPanel>
+</UserControl>

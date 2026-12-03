@@ -1,12 +1,12 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Markup;
 using TpcVisualLogging.Data;
-using TpcVisualLogging.Persistence.UserSettings;
 using TpcVisualLogging.ViewModels.Hosting;
 using TpcVisualLogging.ViewModels.Shell;
 
@@ -43,11 +43,13 @@ namespace TpcVisualLogging.App.Composition
         }
 
         /// <summary>
-        /// PC に持つ設定（保存した目盛など）の置き場所（contracts/user-settings.md）。
+        /// PC に持つ設定（画面の言語の settings.json。US7）の置き場所（contracts/user-settings.md）。既定は %LOCALAPPDATA%\TPCVisualLoggingApp。
         /// 環境変数 TPCVL_SETTINGS_DIR があればそこを使う（E2E のテストが、利用者の設定を書き換えないため）。
         /// </summary>
         public static string SettingsFolder =>
-            Environment.GetEnvironmentVariable("TPCVL_SETTINGS_DIR") is { Length: > 0 } dir ? dir : SavedScaleStore.DefaultFolder;
+            Environment.GetEnvironmentVariable("TPCVL_SETTINGS_DIR") is { Length: > 0 } dir
+                ? dir
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TPCVisualLoggingApp");
 
         /// <summary>主の窓の ViewModel を作る。解析のモジュールは ViewModels の部品から探す。</summary>
         public static MainViewModel CreateMainViewModel()
@@ -55,7 +57,7 @@ namespace TpcVisualLogging.App.Composition
             EncodingSetup.Register();
             var registry = AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly);
             var dialogs = new Services.AppDialogs();
-            return new MainViewModel(registry, dialogs, dialogs, confirm: dialogs, savedScales: new SavedScaleStore(SettingsFolder));
+            return new MainViewModel(registry, dialogs, dialogs, confirm: dialogs);
         }
 
         /// <summary>

@@ -1,10 +1,11 @@
 <UserControl x:Class="TpcVisualLogging.App.Analyses.CircularitySettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
-             xmlns:plot="clr-namespace:TpcVisualLogging.App.Plotting">
+             xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
   <!--
-    真円精度の解析の設定（半径、中心。FR-022）。比べるときは左右の分を並べる（FR-034）
+    真円精度の解析の設定（半径、中心、偏差スケール。FR-022、ADR-019）。比べるときは左右の分を並べる（FR-034）。
+    偏差スケールは要求精度から利用者が決める値（TPC-Excel と同じ 4 項目の 1 つ）。変えたらすぐ、ずれの拡大だけを描き直す（FR-027）。
+    「データに合わせる」は「解析」のあとに押せる
   -->
   <StackPanel>
     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_Radius}" />
@@ -13,5 +14,21 @@
     <TextBox AutomationProperties.AutomationId="Analysis.Settings.CenterX" Text="{Binding CenterXText, UpdateSourceTrigger=PropertyChanged}" />
     <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_CenterY}" />
     <TextBox AutomationProperties.AutomationId="Analysis.Settings.CenterY" Text="{Binding CenterYText, UpdateSourceTrigger=PropertyChanged}" />
+    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Field_DeviationScale}" />
+    <DockPanel>
+      <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="Analysis.Settings.FitDeviationScale"
+              Content="{x:Static loc:Strings.Circle_FitDeviationScale}" ToolTip="{x:Static loc:Strings.Circle_FitDeviationScaleTip}"
+              ToolTipService.ShowOnDisabled="True"
+              Command="{Binding FitDeviationScaleCommand}" Padding="8,2" Margin="4,0,0,0" />
+      <TextBox AutomationProperties.AutomationId="Analysis.Settings.DeviationScale" Text="{Binding DeviationScaleText, UpdateSourceTrigger=PropertyChanged}"
+               ToolTip="{x:Static loc:Strings.Circle_DeviationScaleTip}" />
+    </DockPanel>
+    <ItemsControl ItemsSource="{Binding DeviationScaleMessages}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#C42B1C" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </StackPanel>
 </UserControl>

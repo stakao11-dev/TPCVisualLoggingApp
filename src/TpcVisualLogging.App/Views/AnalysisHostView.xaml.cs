@@ -13,7 +13,7 @@ namespace TpcVisualLogging.App.Views
         }
 
         /// <summary>
-        /// ずらし量の入力欄の上でホイールを回すと、1 刻みずつ変える（Shift を押しながらなら 10 刻み。MVP の確認 #18）。
+        /// ずらし量の入力欄の上でホイールを回すと、1 段で 10 刻み変える（Shift を押しながらなら 1 刻み。FR-034a、ADR-019）。
         /// </summary>
         private void OnOffsetMouseWheel(object sender, MouseWheelEventArgs e)
         {
@@ -22,14 +22,15 @@ namespace TpcVisualLogging.App.Views
                 return;
             }
 
-            int steps = (e.Delta > 0 ? 1 : -1) * ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 10 : 1);
+            int notches = e.Delta > 0 ? 1 : -1;
+            bool fine = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             if (Equals(box.Tag, "Right"))
             {
-                comparison.StepSecondaryOffset(steps);
+                comparison.WheelSecondaryOffset(notches, fine);
             }
             else
             {
-                comparison.StepPrimaryOffset(steps);
+                comparison.WheelPrimaryOffset(notches, fine);
             }
 
             e.Handled = true;

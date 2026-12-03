@@ -266,16 +266,10 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>タブが 1 つもないか（最初の画面を出す。ADR-016）。</summary>
         public bool HasNoTabs => Tabs.Count == 0;
 
-        /// <summary>保存した目盛の置き場所（解析を作るときに渡す。FR-037）。</summary>
-        public TpcVisualLogging.Persistence.UserSettings.SavedScaleStore? SavedScales { get; set; }
-
-        /// <summary>はい／いいえで確かめる（解析を作るときに渡す）。</summary>
-        public TpcVisualLogging.ViewModels.Shell.IConfirmService? Confirm { get; set; }
-
         /// <summary>解析の空のタブを作り、そのタブを選ぶ（データはあとでタブに読み込む。ADR-016）。</summary>
         public AnalysisTabViewModel Open(IAnalysisModule module, Func<DateTime>? clock = null)
         {
-            var vm = module.CreateViewModel(new AnalysisContext(null, clock, SavedScales, Confirm));
+            var vm = module.CreateViewModel(new AnalysisContext(null, clock));
             var tab = new AnalysisTabViewModel(module, vm, this);
             Tabs.Add(tab);
             SelectedTab = tab;
