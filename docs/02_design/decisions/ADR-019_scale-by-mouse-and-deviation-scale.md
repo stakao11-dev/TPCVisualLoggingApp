@@ -4,7 +4,7 @@
 - **決定日**: 2026-12-03
 - **関係者**: Shunsuke
 - **検討メモ**: [2026-12-01_spec001-mvp-review.md](../discussions/2026-12-01_spec001-mvp-review.md) の #23〜#29（US4 を確かめて気づいた点。T096）
-- **反映先の仕様**: 未反映（[specs/001-csv-analysis/spec.md](../../../specs/001-csv-analysis/spec.md) の FR-022、FR-027、FR-034a、FR-035〜FR-037、User Story 4、Assumptions を直す。Approved の spec の変更）
+- **反映先の仕様**: [specs/001-csv-analysis/spec.md](../../../specs/001-csv-analysis/spec.md) の FR-022、FR-027、FR-034a、FR-035、FR-036、FR-037（取り下げ）、User Story 4（見出し、説明、受け入れ条件 1、2、4）、Key Entities（目盛）、Assumptions（2026-12-03。Approved の spec の変更）
 - **置き換えた ADR / 置き換えられた ADR**: [ADR-008](ADR-008_screen-layout.md) の「目盛の調整」の一部を置き換える（「数値でも入れられる。入れる場所は帯の『目盛』」「目盛を保存しておき、あとで呼び出せる」と、偏差スケールを「目盛」として解析の設定と分けて置くこと）。ADR-008 のほかの決定（ふだんはマウスで変える、比べるときの目盛はいつも共通、直線精度の 2 つのグラフ）は変わらない。[ADR-018](ADR-018_compare-across-tabs.md) の「ずらし量の入れ方」の追記のうち、ホイールの刻みを変える
 
 ## 背景

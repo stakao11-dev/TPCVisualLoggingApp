@@ -67,7 +67,7 @@ specs/001-csv-analysis/
 │   ├── data-csv.md          # 読み込む CSV と、アプリが書くデータの CSV
 │   ├── result-csv.md        # 解析の結果の CSV
 │   ├── analysis-module.md   # 解析を足すときのインターフェイス
-│   ├── user-settings.md     # PC に持つ設定と保存した目盛
+│   ├── user-settings.md     # PC に持つ設定（画面の言語）
 │   └── ui-automation.md     # E2E のための AutomationId
 ├── checklists/
 │   └── requirements.md
@@ -98,7 +98,7 @@ src/
 │   ├── Shell/                               # MainViewModel、最初の画面、メニュー、言語の設定（データの一覧は ADR-016 でなくした）
 │   ├── Hosting/                             # AnalysisHostViewModel（タブ、比べる、目盛の共有）、IAnalysisModule、AnalysisViewModelBase
 │   ├── Charts/                              # グラフのモデル（R14）
-│   ├── Scales/                              # ScaleState、保存した目盛
+│   ├── Scales/                              # ScaleState
 │   └── Analyses/                            # ServoResponse/、Circularity/、Linearity/ の ViewModel とモジュール
 ├── TpcVisualLogging.Plotting/               # .NET Standard 2.0。グラフのモデル → ScottPlot の Plot（画面を出さずに PNG にも描ける）
 └── TpcVisualLogging.App/                    # .NET Framework 4.8、x64、WPF。exe の名前は TPCVisualLoggingApp.exe

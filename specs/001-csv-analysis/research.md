@@ -123,10 +123,10 @@ V11 の VBA（[converted/Tpc-Excel2024_V11/vba/](../../docs/03_reference/tpcexce
 - **理由**: 起動し直して切り替える（clarify）ので、実行中の差し替えの仕組みが要らない。resx は Visual Studio の標準で、訳の抜けを道具でも確かめられる。
 - **比べた案**: XAML のリソース辞書を言語ごとに用意（ViewModel から使いにくい）、実行中に切り替える仕組み（clarify で不要になった）。
 
-## R9. PC に持つ設定と保存した目盛
+## R9. PC に持つ設定
 
-- **決定**: `%LOCALAPPDATA%\TPCVisualLoggingApp\` に、`settings.json`（画面の言語）と `scales.json`（保存した目盛。解析の種類ごと）を置く。作りは [contracts/user-settings.md](contracts/user-settings.md)。読めないときは既定の値で始め、そのことを知らせる（壊れたファイルは `.bak` に名前を変えて残す）。
-- **理由**: FR-037（その PC の中だけ）、FR-047。インストール先に書かない（権限が要る）。
+- **決定**: `%LOCALAPPDATA%\TPCVisualLoggingApp\` に、`settings.json`（画面の言語）を置く。名前を付けて保存する目盛（`scales.json`）は持たない（FR-037 を取り下げた。ADR-019。2026-12-03）。作りは [contracts/user-settings.md](contracts/user-settings.md)。読めないときは既定の値で始め、そのことを知らせる（壊れたファイルは `.bak` に名前を変えて残す）。
+- **理由**: FR-047。インストール先に書かない（権限が要る）。
 
 ## R10. ファイルに書く数値
 

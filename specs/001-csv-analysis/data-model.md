@@ -178,7 +178,8 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 | 項目 | 型 | 説明 |
 |---|---|---|
 | Axes | 軸の名前 → (Min, Max) または「自動」 | 解析ごとの軸（下の表） |
-| DeviationScale | double? | 真円精度だけ。1・2・5 の刻み（FR-035） |
+| DeviationScale | double? | 真円精度だけ。帯の「解析の設定」の並びで入れる（FR-022）が、変えたらすぐ描き直す値なので目盛に持つ（FR-027）。マウスでは 1・2・5 の刻み（FR-035） |
+| DeviationScaleSetByUser | bool | 真円精度だけ。利用者が偏差スケールを自分で入れたか（入れていなければ、半径を入れたときに半径 ÷ 1000 を入れる。FR-022、[ADR-019](../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)）。状態のファイルから開いた目盛は、利用者が入れたものとして扱う |
 | IndexAxis | enum? | 直線精度だけ。L・Ex・Ey の横軸を `PointNumber`（点の番号。初め）か `RangeIndex`（範囲の中の番号。範囲の始まりを 1）にする（FR-034b、ADR-018）。表示の選び方なので目盛に持ち、比べるときは両方に効く |
 
 | 解析 | 軸 |
@@ -187,13 +188,8 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 | 真円精度 | `X`、`Y`（縦横同じ縮尺。初めは中心から ±7R/6。FR-026） |
 | 直線精度 | 軌跡の `LocusX`、`LocusY`、軸別の `Index`（横。3 段で共通）、`L`、`Ex`、`Ey`（縦。グラフごと。FR-036） |
 
-### SavedScale（保存した目盛。PC に持つ。FR-037）
-
-| 項目 | 型 | 説明 |
-|---|---|---|
-| Name | string | 利用者が付ける名前（解析の種類の中で重ならない） |
-| AnalysisKind | string | |
-| Scale | ScaleState | |
+- 軸の範囲はマウス（ホイール、ドラッグ、ダブルクリック）と、帯の「表示範囲を元に戻す」だけで変える。数値で入れる欄は置かない（FR-035、FR-036）。
+- 名前を付けて保存する目盛（SavedScale）は持たない（FR-037 を取り下げた。[ADR-019](../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)）。今の目盛はタブの状態として状態のファイルに入る。
 
 ## 4. グラフのモデル（`ViewModels` の部品。R14）
 
@@ -225,6 +221,6 @@ spec の Key Entities を、実装で持つ形にしたもの。型の名前は�
 
 - 作業全体のファイル: すべての Dataset（1 回ずつ）と、すべての AnalysisInstance。
 - 解析ごとのファイル: 1 つの AnalysisInstance と、それが使う Dataset（1 つか 2 つ）。
-- 書かないもの: `Result`（開いたときに `AppliedSettings` で計算し直す）、`IsWorkspaceDirty`、`IsDirty`、`LastSavedSnapshot`、`FilePath`、保存した目盛（PC に持つ）。
+- 書かないもの: `Result`（開いたときに `AppliedSettings` で計算し直す）、`IsWorkspaceDirty`、`IsDirty`、`LastSavedSnapshot`、`FilePath`。
 - 保存したあと: 作業全体のファイルなら `IsWorkspaceDirty` とすべての `IsDirty` を false に、解析ごとのファイルならその解析の `IsDirty` だけを false にする。
 - 開いたとき: 作業全体のファイルは Workspace を置き換える。解析ごとのファイルは、Dataset と AnalysisInstance を今の Workspace に加える（Id が重なれば新しい Id を振り直す）。
