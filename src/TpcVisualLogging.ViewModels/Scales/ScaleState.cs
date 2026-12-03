@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TpcVisualLogging.ViewModels.Scales
 {
@@ -103,6 +104,82 @@ namespace TpcVisualLogging.ViewModels.Scales
 
             _ranges[axis] = range;
             OnChanged();
+        }
+
+        /// <summary>
+        /// いくつかの軸の範囲をまとめて決める（null は自動）。変わったときに一度だけ知らせる（マウスのホイールの 1 回で描き直しを 1 回にする。FR-035）。
+        /// </summary>
+        public void SetRanges(IEnumerable<KeyValuePair<string, AxisRange?>> ranges)
+        {
+            bool changed = false;
+            foreach (var kv in ranges)
+            {
+                if (_ranges.ContainsKey(kv.Key) && Nullable.Equals(Get(kv.Key), kv.Value))
+                {
+                    continue;
+                }
+
+                _ranges[kv.Key] = kv.Value;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                OnChanged();
+            }
+        }
+
+        /// <summary>指定した軸だけを自動に戻す（グラフをダブルクリックしたとき、そのグラフの軸。FR-035）。</summary>
+        public void ResetAxes(params string[] axes)
+        {
+            if (axes == null || axes.Length == 0)
+            {
+                ResetAxes();
+                return;
+            }
+
+            SetRanges(axes.Select(a => new KeyValuePair<string, AxisRange?>(a, null)));
+        }
+
+        /// <summary>
+        /// 偏差スケールを 1・2・5 の刻み（…1、2、5、10、20、50、100…）で <paramref name="steps"/> 段だけ動かす（FR-035、User Story 4 の受け入れ条件 3）。
+        /// 刻みの上にない値（30 など）からは、上なら次に大きい刻み、下なら次に小さい刻みへ動く。
+        /// </summary>
+        public static double StepDeviationScale(double current, int steps)
+        {
+            if (!(current > 0) || double.IsInfinity(current))
+            {
+                current = 1;
+            }
+
+            double value = current;
+            for (int i = 0; i < Math.Abs(steps); i++)
+            {
+                value = steps > 0 ? NextOnSequence(value, up: true) : NextOnSequence(value, up: false);
+            }
+
+            return value;
+        }
+
+        private static readonly double[] Mantissas = { 1, 2, 5 };
+
+        private static double NextOnSequence(double value, bool up)
+        {
+            int exponent = (int)Math.Floor(Math.Log10(value));
+            var candidates = new List<double>();
+            for (int e = exponent - 1; e <= exponent + 1; e++)
+            {
+                foreach (var m in Mantissas)
+                {
+                    candidates.Add(Math.Round(m * Math.Pow(10, e), 12));
+                }
+            }
+
+            // 小数の誤差で同じ値を「より大きい」と見なさないよう、相対で少しの幅を持たせる
+            double eps = value * 1e-9;
+            return up
+                ? candidates.Where(c => c > value + eps).Min()
+                : candidates.Where(c => c < value - eps).Max();
         }
 
         /// <summary>すべての軸を自動に戻す（偏差スケールは残す）。</summary>

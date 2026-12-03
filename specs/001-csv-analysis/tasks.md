@@ -281,7 +281,7 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ---
 
-## Phase 6: User Story 4 - 目盛をマウスと数値で変え、保存して呼び出す (Priority: P3)
+## Phase 6: User Story 4 - 目盛をマウスで変える (Priority: P3)（初めの作り。ADR-019 で作り直し: Phase 6b）
 
 **Goal**: 目盛をマウスと数値で変え、名前を付けて保存し、起動し直しても呼び出せる
 
@@ -289,20 +289,49 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T088 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を書く。帯の数値の入力で軸の範囲が変わり、計算し直さないこと（受け入れ条件 2）、偏差スケールが 1・2・5 の刻み（…10、20、50、100…）で上下し、拡大した位置だけが求め直されること（受け入れ条件 3）、「自動に戻す」で自動の目盛になること、直線精度の軸別は横軸が 3 段で共通・縦軸はグラフごとであること（受け入れ条件 6）、`ScaleText` に今の目盛の値が入ること（FR-038）
-- [ ] T089 [P] [US4] `UnitTests/Persistence/SavedScaleStoreTests.cs` を書く。[contracts/user-settings.md](contracts/user-settings.md) の `scales.json` で、保存・呼び出し、同じ解析の種類で同じ名前のときに上書きを確かめること、知らない項目を読み飛ばすこと、壊れたファイルを `.bak` に名前を変えて既定で始めること（保存先のフォルダはテストで差し替える）
+- [X] T088 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を書く。帯の数値の入力で軸の範囲が変わり、計算し直さないこと（受け入れ条件 2）、偏差スケールが 1・2・5 の刻み（…10、20、50、100…）で上下し、拡大した位置だけが求め直されること（受け入れ条件 3）、「自動に戻す」で自動の目盛になること、直線精度の軸別は横軸が 3 段で共通・縦軸はグラフごとであること（受け入れ条件 6）、`ScaleText` に今の目盛の値が入ること（FR-038）
+- [X] T089 [P] [US4] `UnitTests/Persistence/SavedScaleStoreTests.cs` を書く。[contracts/user-settings.md](contracts/user-settings.md) の `scales.json` で、保存・呼び出し、同じ解析の種類で同じ名前のときに上書きを確かめること、知らない項目を読み飛ばすこと、壊れたファイルを `.bak` に名前を変えて既定で始めること（保存先のフォルダはテストで差し替える）
 
 ### Implementation for User Story 4
 
-- [ ] T090 [US4] `ViewModels/Scales/ScaleState.cs` に、数値の入力、自動に戻す、偏差スケールの 1・2・5 の刻み、`ScaleText` の作成を足す。T088 を通す
-- [ ] T091 [US4] `Persistence/UserSettings/SavedScaleStore.cs` を作る（`%LOCALAPPDATA%\TPCVisualLoggingApp\scales.json`。フォルダは差し替えられるようにする）。T089 を通す
-- [ ] T092 [US4] `ViewModels/Scales/SavedScalesViewModel.cs` を作る（名前を付けて保存、同じ種類の解析で呼び出す。FR-037）
-- [ ] T093 [US4] `App/Plotting/ChartView.xaml` に、マウスのホイールで拡大・縮小、ダブルクリックで自動の目盛に戻す操作を足し、変わった範囲を `ScaleState` に書き戻す（比べるときは共有の `ScaleState` を通して両方に反映。FR-035）。真円精度では、偏差スケールをマウスで 1・2・5 の刻みで変える操作（例: Ctrl + ホイール）を足す
-- [ ] T094 [US4] `App/Views/ScaleBandView.xaml` を作る（帯の「目盛」: 軸ごとの最小・最大の入力、自動に戻す、偏差スケール、目盛の保存・呼び出し。AutomationId は `Scale.*`）
-- [ ] T095 [US4] User Story 4 で使う文字列を 2 つの resx に足す
-- [ ] T096 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 を確かめる（マウスの操作は人が確かめる）
+- [X] T090 [US4] `ViewModels/Scales/ScaleState.cs` に、数値の入力、自動に戻す、偏差スケールの 1・2・5 の刻み、`ScaleText` の作成を足す。T088 を通す
+- [X] T091 [US4] `Persistence/UserSettings/SavedScaleStore.cs` を作る（`%LOCALAPPDATA%\TPCVisualLoggingApp\scales.json`。フォルダは差し替えられるようにする）。T089 を通す
+- [X] T092 [US4] `ViewModels/Scales/SavedScalesViewModel.cs` を作る（名前を付けて保存、同じ種類の解析で呼び出す。FR-037）
+- [X] T093 [US4] `App/Plotting/ChartView.xaml` に、マウスのホイールで拡大・縮小、ダブルクリックで自動の目盛に戻す操作を足し、変わった範囲を `ScaleState` に書き戻す（比べるときは共有の `ScaleState` を通して両方に反映。FR-035）。真円精度では、偏差スケールをマウスで 1・2・5 の刻みで変える操作（例: Ctrl + ホイール）を足す
+- [X] T094 [US4] `App/Views/ScaleBandView.xaml` を作る（帯の「目盛」: 軸ごとの最小・最大の入力、自動に戻す、偏差スケール、目盛の保存・呼び出し。AutomationId は `Scale.*`）
+- [X] T095 [US4] User Story 4 で使う文字列を 2 つの resx に足す
+- [X] T096 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 を確かめる（マウスの操作は人が確かめる）。→ 2026-12-03 Shunsuke が確かめた（気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #23〜#29。ADR-019 で、目盛の数値の入力と保存した目盛をなくし、偏差スケールの扱いを変えた。作り直しは Phase 6b）
 
 **Checkpoint**: 目盛を自由に変え、同じ見方を繰り返せる
+
+---
+
+## Phase 6b: User Story 4 の作り直し（ADR-019。目盛はマウスで動かし、偏差スケールは解析の設定の並びに）
+
+**Goal**: 目盛の数値の入力欄と保存した目盛をなくし、ドラッグでの移動と軸ごとの拡大・縮小を足す。偏差スケールを解析の設定の並びに移し、初期値（半径 ÷ 1000）と「データに合わせる」を足す。帯の並びを データ → 解析の設定 → 「解析」 → 表示 → 比べる → 目盛 にする（[ADR-019](../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)、FR-022、FR-027、FR-034a、FR-035〜FR-037、User Story 4）
+
+**Independent Test**: マウスだけで目盛を変えて初めの表示範囲に戻せ、真円精度で半径を入れると偏差スケールに半径 ÷ 1000 が入り、「データに合わせる」で全点が破線の内側に入る
+
+**残すもの**: PR #18 の ChartView のマウス操作（ホイール、ダブルクリック、Ctrl + ホイール）、ScaleState の書き戻しと 1・2・5 の刻み、今の目盛の表示
+
+### Tests for Phase 6b ⚠️
+
+- [ ] T155 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を作り直す。数値の入力と保存した目盛のテストを消し、「表示範囲を元に戻す」ですべての軸が初めの表示範囲に戻ること、横だけ・縦だけの書き戻し（片方の軸の名前だけを書き戻すと、もう片方は変わらない）、直線精度の横軸が 3 つで共通・縦軸がグラフごとであること（FR-036）、今の目盛の値（FR-038）を確かめる
+- [ ] T156 [P] [US4] `UnitTests/ViewModels/DeviationScaleTests.cs` を書く。半径を入れると偏差スケールに半径 ÷ 1000 が入ること（30000 → 30）、利用者が入れたあとは半径を変えても上書きしないこと、半径が空なら空、「データに合わせる」がずれの最大値を 1・2・5 の刻みで切り上げた値になること（まだ「解析」していなければ使えない）、比べるときは 2 つのデータの両方が収まる値になること、偏差スケールを変えても計算し直さないこと（FR-022、FR-027）
+- [ ] T157 [P] [US4] `UnitTests/ViewModels/AxisAlignmentTests.cs` に、ずらし量のホイールが 10 刻み、Shift + ホイールが 1 刻み、▲▼ が 1 刻みであることを足す（FR-034a）
+- [ ] T158 [P] [US4] `E2ETests/UserStory4Tests.cs` を作り直す。保存した目盛のテストを消し、グラフの上のホイール・左ドラッグ・ダブルクリックで目盛が変わって戻ること、`Scale.Reset` で戻ること、真円精度で `Analysis.Settings.Radius` を入れると `Analysis.Settings.DeviationScale` に半径 ÷ 1000 が入り、`Analysis.Settings.FitDeviationScale` で値が変わること
+
+### Implementation for Phase 6b
+
+- [ ] T159 [US4] 保存した目盛を消す（`Persistence/UserSettings/SavedScaleStore.cs` とその DTO は、状態のファイル（US5）で目盛の形を使うなら `ScaleDocument` だけを残す。`ViewModels/Scales/ScaleEditorViewModel.cs` の `ScaleAxisEditor`・`SavedScalesViewModel`、`AnalysisContext.SavedScales`、`MainViewModel` の `savedScales`、`App/Views/ScaleBandView.xaml` の数値の欄と保存、それらのテストと文字列）。T155 を通す
+- [ ] T160 [US4] `App/Plotting/ChartView.xaml.cs` に、左ドラッグでの移動と、軸の目盛の数字の上のホイールでその軸だけの拡大・縮小を足す（真円精度はいつも縦横の両方）。書き戻しは `ScaleState.SetRanges`。T158 を通す
+- [ ] T161 [US4] `CircularityViewModel.cs` で、偏差スケールの初期値（半径 ÷ 1000。利用者が入れていなければ）と「データに合わせる」（`FitDeviationScaleCommand`。比べるときは相手の結果も見る）を作る。`App/Analyses/CircularitySettingsView.xaml` に偏差スケールの入力欄と「データに合わせる」を移し、`CircularityScaleView.xaml` から消す。T156 を通す
+- [ ] T162 [US4] 解析の画面の部品に「表示」（`AnalysisViewPart.Display`）を足し、`AnalysisHostView.xaml` の「解析」ボタンのすぐ下に置く。サーボ応答精度の第 1 列・第 2 列と、直線精度の L・Ex・Ey の横軸の選び方を「表示」に移す（AutomationId は `Display.*`）。帯の「目盛」は「表示範囲を元に戻す」（ツールチップ「グラフをダブルクリックしても戻せます」）だけにする
+- [ ] T163 [US4] 比べるときの横軸のずらし量のホイールを 10 刻み、Shift + ホイールを 1 刻みにし、入力欄と ▲▼ に刻みのツールチップを付ける（`AnalysisHostView.xaml.cs`、ADR-019）。T157 を通す
+- [ ] T164 [US4] Phase 6b で使う文字列を 2 つの resx に足し、使わなくなった文字列（保存した目盛、目盛の最小・最大など）を消す
+- [ ] T165 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 を確かめ直す
+
+**Checkpoint**: マウスだけで目盛を変え、偏差スケールを要求精度から決められる
 
 ---
 

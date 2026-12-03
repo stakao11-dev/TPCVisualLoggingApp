@@ -58,13 +58,14 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Compare.Offset.Left.Up` / `.Down`、`Compare.Offset.Right.Up` / `.Down` | ずらし量を 1 刻み（1 点ぶん）変える ▲▼ のボタン（ADR-018 の追記） |
 | `Compare.Splitter` | 並べるときの左右の境界（つかんで動かし、ダブルクリックで元に戻す） |
 | `Analysis.Splitter.Locus` / `Analysis.Splitter.L` / `Analysis.Splitter.Ex` | 直線精度の、軌跡と L・Ex・Ey の境界、L と Ex の境界、Ex と Ey の境界 |
-| `Scale.IndexAxis` | 直線精度の L・Ex・Ey の横軸の選び方（点の番号／範囲の中の番号。FR-034b） |
+| `Display.IndexAxis` | 直線精度の L・Ex・Ey の横軸の選び方（点の番号／範囲の中の番号。FR-034b）。帯の「表示」（「解析」ボタンの下） |
+| `Display.Series1Visible` / `Display.Series2Visible` | サーボ応答精度の第 1 列・第 2 列の表示・非表示（FR-019）。帯の「表示」 |
 | `Compare.Mode.SideBySide` / `Compare.Mode.Overlay` | 並べる／重ねる |
 | `Compare.OverlayUnavailableReason` | 重ねられない理由 |
 | `Compare.Notice` | 重ねている途中で重ねられなくなり、「並べる」に切り替えた知らせ |
 | `Compare.Left` / `Compare.Right` | 並べるときの左右のグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
 | `Compare.Header.Left` / `Compare.Header.Right` | 並べるときの左右の見出し（ファイル名。FR-034） |
 | `Compare.Overlay` | 重ねるときのグラフ（中の部品は `Analysis.Chart.<グラフの名前>`） |
-| `Scale.<軸の名前>.Min` / `Scale.<軸の名前>.Max` | 目盛の数値の入力 |
-| `Scale.DeviationScale` | 偏差スケール |
-| `Scale.Save` / `Scale.Load` | 目盛の保存／呼び出し |
+| `Analysis.Settings.DeviationScale` | 真円精度の偏差スケール（帯の「解析の設定」の並び。FR-022、[ADR-019](../../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)） |
+| `Analysis.Settings.FitDeviationScale` | 偏差スケールの「データに合わせる」（FR-022） |
+| `Scale.Reset` | 帯の「表示範囲を元に戻す」（すべての軸を初めの表示範囲に戻す。FR-035） |

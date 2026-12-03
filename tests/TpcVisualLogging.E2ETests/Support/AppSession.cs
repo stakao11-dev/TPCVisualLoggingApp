@@ -16,12 +16,19 @@ namespace TpcVisualLogging.E2ETests.Support
         private readonly Application _app;
         private readonly UIA3Automation _automation;
 
-        private AppSession(Application app, UIA3Automation automation, Window window)
+        private AppSession(Application app, UIA3Automation automation, Window window, string settingsFolder)
         {
             _app = app;
             _automation = automation;
             MainWindow = window;
+            SettingsFolder = settingsFolder;
         }
+
+        /// <summary>
+        /// この起動で使う、PC に持つ設定（保存した目盛など）の置き場所。利用者の設定（%LOCALAPPDATA%）を書き換えないよう、
+        /// 一時フォルダを環境変数 TPCVL_SETTINGS_DIR で渡す（Bootstrapper.SettingsFolder）。
+        /// </summary>
+        public string SettingsFolder { get; }
 
         /// <summary>モック専用の exe の場所（scripts/build.ps1 -Configuration E2E の出力）。</summary>
         public static string ExePath => Path.Combine(FindRoot(), "artifacts", "e2e", "TPCVisualLoggingApp.exe");
@@ -43,7 +50,8 @@ namespace TpcVisualLogging.E2ETests.Support
             return _app.HasExited;
         }
 
-        public static AppSession Launch()
+        /// <param name="settingsFolder">PC に持つ設定の置き場所。省略すると、新しい一時フォルダ（起動し直しを確かめるときは同じものを渡す）。</param>
+        public static AppSession Launch(string? settingsFolder = null)
         {
             var problems = MockOnlyGuard.Check(ExePath);
             if (problems.Count > 0)
@@ -51,11 +59,15 @@ namespace TpcVisualLogging.E2ETests.Support
                 Assert.Fail("モック専用の exe の確認に通らないので起動しない（ADR-005）:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
             }
 
-            var app = Application.Launch(ExePath);
+            settingsFolder ??= Path.Combine(Path.GetTempPath(), "TpcVisualLoggingE2E", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(settingsFolder);
+            var start = new System.Diagnostics.ProcessStartInfo(ExePath) { UseShellExecute = false };
+            start.EnvironmentVariables["TPCVL_SETTINGS_DIR"] = settingsFolder;
+            var app = Application.Launch(start);
             var automation = new UIA3Automation();
             var window = app.GetMainWindow(automation, TimeSpan.FromSeconds(30))
                 ?? throw new InvalidOperationException("主の窓が出なかった。");
-            return new AppSession(app, automation, window);
+            return new AppSession(app, automation, window, settingsFolder);
         }
 
         /// <summary>AutomationId で部品を探す（見つかるまで少し待つ）。</summary>

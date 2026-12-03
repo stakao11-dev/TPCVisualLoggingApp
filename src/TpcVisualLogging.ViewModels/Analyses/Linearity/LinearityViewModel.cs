@@ -129,14 +129,14 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             string appliedText = Text.Format("Line_AppliedSettings", applied.StartX, applied.StartY, applied.EndX, applied.EndY, applied.RangeStart, applied.RangeEnd) + OffsetNote(DisplayXOffset);
             // TPC-Excel との違いは、解析の画面の下に一度だけ出す（ParityNoteTexts）。4 つのグラフに繰り返さない
             var notes = new List<string>();
-            var index = new ChartAxis(IndexAxisLabel, Scale.Get(AxisIndex));
+            var index = new ChartAxis(IndexAxisLabel, Scale.Get(AxisIndex), scaleKey: AxisIndex);
             string indexScale = BuildScaleText((AxisIndex, IndexAxisLabel));
 
             ChartModel AxisChart(string name, string axisKey, string labelKey, double[] values, int color) => new ChartModel(
                 name,
                 title,
                 index,
-                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
+                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey), scaleKey: axisKey),
                 new[] { new ChartSeries(name, numbers, Slice(values, from, count), SeriesStyle.Line, color, evenStartX: start, evenStepX: 1) },
                 appliedSettingsText: appliedText,
                 scaleText: JoinLines(indexScale, BuildScaleText((axisKey, Text.Get(labelKey)))),
@@ -145,8 +145,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             var locus = new ChartModel(
                 "Locus",
                 title,
-                new ChartAxis("X", Scale.Get(AxisLocusX)),
-                new ChartAxis("Y", Scale.Get(AxisLocusY)),
+                new ChartAxis("X", Scale.Get(AxisLocusX), scaleKey: AxisLocusX),
+                new ChartAxis("Y", Scale.Get(AxisLocusY), scaleKey: AxisLocusY),
                 new[]
                 {
                     new ChartSeries(Text.Get("Line_SamplingData"), Slice(xs, from, count), Slice(ys, from, count), SeriesStyle.Points, 0, markerSize: 2),
@@ -193,8 +193,8 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             var locus = new ChartModel(
                 "Locus",
                 title,
-                new ChartAxis("X", Scale.Get(AxisLocusX)),
-                new ChartAxis("Y", Scale.Get(AxisLocusY)),
+                new ChartAxis("X", Scale.Get(AxisLocusX), scaleKey: AxisLocusX),
+                new ChartAxis("Y", Scale.Get(AxisLocusY), scaleKey: AxisLocusY),
                 new[]
                 {
                     new ChartSeries(OverlaySeriesName(this, Text.Get("Line_SamplingData")), Slice(xa, fromA, countA), Slice(ya, fromA, countA), SeriesStyle.Points, 0, markerSize: 2),
@@ -206,14 +206,14 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
                 scaleText: BuildScaleText((AxisLocusX, "X"), (AxisLocusY, "Y")),
                 notes: notes);
 
-            var index = new ChartAxis(IndexAxisLabel, Scale.Get(AxisIndex));
+            var index = new ChartAxis(IndexAxisLabel, Scale.Get(AxisIndex), scaleKey: AxisIndex);
             string indexScale = BuildScaleText((AxisIndex, IndexAxisLabel));
 
             ChartModel AxisChart(string name, string axisKey, string labelKey, double[] a, double[] b) => new ChartModel(
                 name,
                 title,
                 index,
-                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey)),
+                new ChartAxis(Text.Get(labelKey), Scale.Get(axisKey), scaleKey: axisKey),
                 new[]
                 {
                     new ChartSeries(OverlaySeriesName(this, name), numA, Slice(a, fromA, countA), SeriesStyle.Line, 0, evenStartX: startA, evenStepX: 1, lineWidth: OverlayFirstLineWidth),
@@ -266,6 +266,20 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
                 }
             }
         }
+
+        /// <summary>帯の「目盛」で数値を入れる軸（軌跡の X・Y、軸別の横軸 1 つと縦軸 3 つ。FR-036）。</summary>
+        public override IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions => new[]
+        {
+            (AxisLocusX, Text.Get("Scale_LocusX")),
+            (AxisLocusY, Text.Get("Scale_LocusY")),
+            (AxisIndex, IndexAxisLabel),
+            (AxisL, Text.Get("Line_AxisL")),
+            (AxisEx, Text.Get("Line_AxisEx")),
+            (AxisEy, Text.Get("Line_AxisEy")),
+        };
+
+        /// <summary>目盛（横軸の選び方を含む）が変わったら、選択の部品に知らせる（比べる相手や保存した目盛の呼び出しで変わることがある）。</summary>
+        protected override void OnScaleStateChanged() => OnPropertyChanged(nameof(IndexAxis));
 
         /// <summary>横軸の選び方の選択肢（画面の選択の部品に使う）。</summary>
         public IReadOnlyList<IndexAxisOption> IndexAxisOptions { get; } = new[]

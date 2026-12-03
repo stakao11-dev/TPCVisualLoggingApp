@@ -97,6 +97,21 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
             }
         }
 
+        /// <summary>帯の「目盛」で数値を入れる軸（FR-036）。</summary>
+        public override IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions { get; } = new[] { (AxisX, "X"), (AxisY, "Y") };
+
+        /// <summary>
+        /// 偏差スケールがマウス（Ctrl + ホイール）や保存した目盛の呼び出しで変わったら、入力欄を合わせる（FR-035、User Story 4 の受け入れ条件 3）。
+        /// </summary>
+        protected override void OnScaleStateChanged()
+        {
+            if (Scale.DeviationScale is double d && !d.Equals(Text.ParseNumber(_deviationScaleText)))
+            {
+                SetProperty(ref _deviationScaleText, Text.FormatNumber(d), nameof(DeviationScaleText));
+                ScaleMessages = Array.Empty<string>();
+            }
+        }
+
         /// <summary>目盛の入力の誤り。</summary>
         public IReadOnlyList<string> ScaleMessages
         {
@@ -141,12 +156,12 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
                 new ChartModel(
                     "Main",
                     BuildTitle("Analysis_Circularity"),
-                    new ChartAxis("X", Scale.Get(AxisX), showTickLabels: false, defaultRange: initial),
-                    new ChartAxis("Y", Scale.Get(AxisY), showTickLabels: false, defaultRange: initial),
+                    new ChartAxis("X", Scale.Get(AxisX), scaleKey: AxisX, showTickLabels: false, defaultRange: initial),
+                    new ChartAxis("Y", Scale.Get(AxisY), scaleKey: AxisY, showTickLabels: false, defaultRange: initial),
                     series,
                     equalAspect: true,
                     appliedSettingsText: Text.Format("Circle_AppliedSettings", r, applied.CenterX, applied.CenterY, scale),
-                    scaleText: BuildScaleText((AxisX, "X"), (AxisY, "Y"))),
+                    scaleText: BuildScaleText((AxisX, "X", (AxisRange?)initial), (AxisY, "Y", (AxisRange?)initial))),
             };
         }
 
@@ -203,12 +218,12 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
                 new ChartModel(
                     "Main",
                     BuildOverlayTitle("Analysis_Circularity", other),
-                    new ChartAxis("X", Scale.Get(AxisX), showTickLabels: false, defaultRange: initial),
-                    new ChartAxis("Y", Scale.Get(AxisY), showTickLabels: false, defaultRange: initial),
+                    new ChartAxis("X", Scale.Get(AxisX), scaleKey: AxisX, showTickLabels: false, defaultRange: initial),
+                    new ChartAxis("Y", Scale.Get(AxisY), scaleKey: AxisY, showTickLabels: false, defaultRange: initial),
                     series,
                     equalAspect: true,
                     appliedSettingsText: appliedText,
-                    scaleText: BuildScaleText((AxisX, "X"), (AxisY, "Y"))),
+                    scaleText: BuildScaleText((AxisX, "X", (AxisRange?)initial), (AxisY, "Y", (AxisRange?)initial))),
             };
         }
     }

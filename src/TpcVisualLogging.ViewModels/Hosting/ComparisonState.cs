@@ -58,7 +58,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
             _secondaryOwnScale = Secondary.Scale;
             Secondary.Scale = Primary.Scale;
             Secondary.CopyDisplayOptionsFrom(Primary);
-            Overlay = new OverlayChartsViewModel(primary.GetType());
+            Overlay = new OverlayChartsViewModel(primary.GetType()) { Scale = Primary.Scale };
 
             // 主な使い方は重ねること。重ねられるなら重ねるで始め、重ねられなければ並べる（FR-032）
             bool can = Primary.CanOverlayWith(Secondary, out string reason);
@@ -406,6 +406,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
         /// <summary>重ねたグラフの境界の位置（MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
+
+        /// <summary>目盛（主の目盛。重ねたグラフの上でマウスで変えた範囲の書き戻し先。FR-035）。</summary>
+        public ScaleState? Scale { get; internal set; }
 
         /// <summary>どの解析のグラフの部品で描くか。</summary>
         public Type AnalysisViewModelType { get; }

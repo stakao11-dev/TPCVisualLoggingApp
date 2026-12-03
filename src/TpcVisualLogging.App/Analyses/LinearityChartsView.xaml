@@ -10,7 +10,7 @@
   <Grid>
     <TextBlock Text="{x:Static loc:Strings.Analysis_NoData}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
                Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
-    <plot:ChartView Model="{Binding Preview}" AutomationProperties.AutomationId="Analysis.Preview"
+    <plot:ChartView ScaleTarget="{Binding Scale}" Model="{Binding Preview}" AutomationProperties.AutomationId="Analysis.Preview"
                     Visibility="{Binding Preview, Converter={StaticResource NotNullToVisibility}}" />
     <!-- 軌跡と L・Ex・Ey の境界、L・Ex・Ey の 3 段の境界は動かせる（MVP の確認 #22）。どのグラフも最小の大きさを持つ（FR-031） -->
     <Grid Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" views:SplitLayout.Key="Linearity.Columns">
@@ -19,7 +19,7 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" MinWidth="160" />
       </Grid.ColumnDefinitions>
-      <plot:ChartView Grid.Column="0" Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Locus" />
+      <plot:ChartView ScaleTarget="{Binding Scale}" Grid.Column="0" Model="{Binding Charts[0]}" AutomationProperties.AutomationId="Analysis.Chart.Locus" />
       <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Style="{StaticResource ChartSplitter}"
                     AutomationProperties.AutomationId="Analysis.Splitter.Locus" />
       <Grid Grid.Column="2" views:SplitLayout.Key="Linearity.Rows">
@@ -30,13 +30,13 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" MinHeight="80" />
         </Grid.RowDefinitions>
-        <plot:ChartView Grid.Row="0" Model="{Binding Charts[1]}" AutomationProperties.AutomationId="Analysis.Chart.L" />
+        <plot:ChartView ScaleTarget="{Binding Scale}" Grid.Row="0" Model="{Binding Charts[1]}" AutomationProperties.AutomationId="Analysis.Chart.L" />
         <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch" Style="{StaticResource ChartSplitter}"
                       AutomationProperties.AutomationId="Analysis.Splitter.L" />
-        <plot:ChartView Grid.Row="2" Model="{Binding Charts[2]}" AutomationProperties.AutomationId="Analysis.Chart.Ex" />
+        <plot:ChartView ScaleTarget="{Binding Scale}" Grid.Row="2" Model="{Binding Charts[2]}" AutomationProperties.AutomationId="Analysis.Chart.Ex" />
         <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch" Style="{StaticResource ChartSplitter}"
                       AutomationProperties.AutomationId="Analysis.Splitter.Ex" />
-        <plot:ChartView Grid.Row="4" Model="{Binding Charts[3]}" AutomationProperties.AutomationId="Analysis.Chart.Ey" />
+        <plot:ChartView ScaleTarget="{Binding Scale}" Grid.Row="4" Model="{Binding Charts[3]}" AutomationProperties.AutomationId="Analysis.Chart.Ey" />
       </Grid>
     </Grid>
   </Grid>

@@ -27,6 +27,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
         private IReadOnlyList<ChartModel> _ownCharts = Array.Empty<ChartModel>();
         private AnalysisViewModelBase? _comparePeer;
         private double _displayXOffset;
+        private ScaleEditorViewModel? _scaleEditor;
         private bool _isInputDifferentFromApplied;
         private bool _hasApplied;
         private DateTime? _lastAnalyzedAt;
@@ -155,6 +156,8 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 _scale.Changed += OnScaleChanged;
                 OnPropertyChanged();
                 RebuildCharts();
+                _scaleEditor?.Refresh();
+                OnScaleStateChanged();
             }
         }
 
@@ -485,17 +488,27 @@ namespace TpcVisualLogging.ViewModels.Hosting
         }
 
         /// <summary>
-        /// 今の目盛の値（グラフの隅に出す。FR-038）。範囲を決めた軸だけを並べる。
-        /// <paramref name="axes"/> は（軸の名前, 画面の名前）の組。
+        /// 今の目盛の値（グラフの隅に出す。FR-038、User Story 4 の受け入れ条件 5）。
+        /// <paramref name="axes"/> は（軸の名前, 画面の名前）の組。範囲を決めていない軸は「自動」と出す。
         /// </summary>
-        protected string BuildScaleText(params (string Axis, string Label)[] axes)
+        protected string BuildScaleText(params (string Axis, string Label)[] axes) =>
+            BuildScaleText(axes.Select(a => (a.Axis, a.Label, (AxisRange?)null)).ToArray());
+
+        /// <summary>
+        /// 今の目盛の値。範囲を決めていない軸は、初めの範囲（真円精度の ±7R/6 など）があればそれを、なければ「自動」と出す。
+        /// </summary>
+        protected string BuildScaleText(params (string Axis, string Label, AxisRange? Default)[] axes)
         {
             var parts = new List<string>();
-            foreach (var (axis, label) in axes)
+            foreach (var (axis, label, initial) in axes)
             {
-                if (Scale.Get(axis) is { } r)
+                if ((Scale.Get(axis) ?? initial) is { } r)
                 {
                     parts.Add(string.Format(CultureInfo.CurrentCulture, "{0}: {1:G6} – {2:G6}", label, r.Min, r.Max));
+                }
+                else
+                {
+                    parts.Add(label + ": " + Text.Get("Scale_Auto"));
                 }
             }
 
@@ -612,7 +625,29 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 new[] { new ChartSeries(_dataset.SourceFileName, x.Decimals, y.Decimals, SeriesStyle.Points, 0, markerSize: 2) });
         }
 
-        private void OnScaleChanged(object? sender, EventArgs e) => RebuildCharts();
+        private void OnScaleChanged(object? sender, EventArgs e)
+        {
+            RebuildCharts();
+            _scaleEditor?.Refresh();
+            OnScaleStateChanged();
+        }
+
+        /// <summary>
+        /// 目盛が変わったとき（マウス、帯の数値、呼び出し、比べる相手との共有）の、解析ごとの処理（真円精度の偏差スケールの入力欄を合わせる、など）。
+        /// </summary>
+        protected virtual void OnScaleStateChanged()
+        {
+        }
+
+        /// <summary>
+        /// 帯の「目盛」で数値を入れる軸（目盛の軸の名前と画面の名前。FR-036）。解析ごとに上書きする。
+        /// </summary>
+        public virtual IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions => Array.Empty<(string, string)>();
+
+        /// <summary>帯の「目盛」（軸ごとの数値、自動に戻す、保存した目盛。User Story 4）。</summary>
+        public ScaleEditorViewModel ScaleEditor => _scaleEditor ??= new ScaleEditorViewModel(
+            this,
+            Context.SavedScales == null ? null : new SavedScalesViewModel(Context.SavedScales, ModuleId, () => Scale, Context.Confirm));
     }
 
     /// <summary>

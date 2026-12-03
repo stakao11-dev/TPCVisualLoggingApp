@@ -187,7 +187,9 @@
           </StackPanel>
         </StackPanel>
 
-        <!-- 目盛（比べるときも 1 つだけ。FR-033） -->
+        <!-- 目盛（比べるときも 1 つだけ。FR-033）。軸ごとの数値・自動に戻す・保存した目盛（共通。US4）と、解析ごとの目盛の部品 -->
+        <views:ScaleBandView DataContext="{Binding ViewModel}"
+                             Visibility="{Binding ViewModel.HasData, Converter={StaticResource BoolToVisibility}}" />
         <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ScalePart}" />
         <TextBlock Text="{x:Static loc:Strings.Compare_ScaleShared}" Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
                    Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}" />
