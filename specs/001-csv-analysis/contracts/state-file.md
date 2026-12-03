@@ -87,6 +87,7 @@ data/
 - `comparison` は、そのタブが主の比べる組があるときに `{ "secondaryAnalysisId": "…相手のタブの id…", "mode": "SideBySide" | "Overlay", "offsets": { "primary": 0, "secondary": 12.5 } }`（[ADR-018](../../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)）。相手のタブも `analyses` に 1 つの解析として入る（相手のタブの `comparison` は `null`）。`secondaryAnalysisId` が `analyses` にないとき、相手が同じ解析でないとき、相手がほかの組にも入っているときは、比べる組を戻さずに知らせる。
 - 比べている主のタブを解析ごとのファイル（`.tpcva`）に保存するときは、`analyses` に主と相手の 2 つの解析、`datasets` に 2 つのデータを入れる。開くと 2 つのタブができ、比べる組が戻る。
 - 直線精度の `scale` には、L・Ex・Ey の横軸の選び方 `"indexAxis": "PointNumber" | "RangeIndex"` を入れる（ないときは `"PointNumber"`。FR-034b）。
+- サーボ応答精度の第 1 列・第 2 列の表示・非表示（FR-019）は入れない。開くと、両方とも表示した状態に戻る。表示・非表示を変えても、保存していない変更（FR-039a）には数えない（2026-12-03 Shunsuke）。
 - 軸の範囲は `{ "min": -60000, "max": 60000 }` か `"auto"`。
 - 列の役割の `item` は [data-csv.md](data-csv.md) の項目の名前。`Unknown` のときは `unknownItemName` を加える。
 - 解析の結果は書かない。開いたときに `appliedSettings` で計算し直す。
