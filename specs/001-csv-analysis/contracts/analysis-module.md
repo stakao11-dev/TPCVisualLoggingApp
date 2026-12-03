@@ -56,15 +56,17 @@ public partial class CircularityChartsView : UserControl { }
 [AnalysisView(typeof(CircularityViewModel), AnalysisViewPart.Settings)]
 public partial class CircularitySettingsView : UserControl { }
 
-[AnalysisView(typeof(CircularityViewModel), AnalysisViewPart.Scale)]
-public partial class CircularityScaleView : UserControl { }
+[AnalysisView(typeof(LinearityViewModel), AnalysisViewPart.Display)]
+public partial class LinearityDisplayView : UserControl { }
 ```
 
-- 解析の画面は、3 つの部品に分ける（US3 で決めた。比べるときに組み立て直すため）。
+- 解析の画面は、4 つの部品に分ける（US3 で決めた。比べるときに組み立て直すため。「表示」は ADR-019 で足した）。
   - **グラフ**（`Charts`）: 「並べる」ときは左右に 2 つ置く。「重ねる」ときは、重ねたグラフのモデル（`OverlayChartsViewModel`）で 1 つ置く。そのため、グラフの部品は `Charts`、`HasData`、`HasApplied`、`Preview` だけに結び付ける。
   - **解析の設定**（`Settings`）: 入力欄だけ。比べるときは左右の分を並べる。
-  - **目盛**（`Scale`）: 目盛の帯。比べるときも 1 つだけ置く。目盛の帯のない解析は作らなくてよい。
-- 「CSV を開く」、データ（ファイル名、解析に使う列、列の役割）、「解析」ボタン、TPC-Excel との違いの注記、比べる操作は、どの解析にも共通の部品で、タブの中身（`AnalysisHostView`）が置く。
+  - **表示**（`Display`）: 表示だけを変える設定（サーボ応答精度の第 1 列・第 2 列の表示・非表示、直線精度の L・Ex・Ey の横軸の選び方など。計算し直さない）。帯の「解析」ボタンのすぐ下に置く（[ADR-019](../../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)）。比べるときも 1 つだけ置く。見出しは部品の中に置く。表示の設定のない解析（真円精度）は作らなくてよい。
+  - **目盛**（`Scale`）: 解析ごとの目盛の部品。帯の「目盛」の「表示範囲を元に戻す」（どの解析にも共通）の下に置く。比べるときも 1 つだけ置く。今はどの解析も持たない（偏差スケールは解析の設定へ移した。ADR-019）。目盛の部品のない解析は作らなくてよい。
+  - 解析がその部品を持たないときは、その場所に何も出さない（`AnalysisPartSelector` が空の形を返す。MVP の確認 #30）。
+- 「CSV を開く」、データ（ファイル名、解析に使う列、列の役割）、「解析」ボタン、TPC-Excel との違いの注記、比べる操作、「表示範囲を元に戻す」は、どの解析にも共通の部品で、タブの中身（`AnalysisHostView`）が置く。
 - 起動時に、`IAnalysisModule` の実装と `[AnalysisView]` の付いた部品を、アセンブリの中から探して登録する（ViewModel の型と部品の種類から部品を選ぶ `DataTemplate` を、コードで作る。`AnalysisPartSelector`）。
 
 ## 解析を足す手順（既存のクラスは書き換えない）

@@ -176,6 +176,45 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         }
 
         [Test]
+        public async Task OffsetWheel_Is10Steps_ShiftWheelAndButtonsAre1Step()
+        {
+            var (tab, a, b) = await TwoServos();
+            var c = tab.Comparison!;
+            Assert.That(ComparisonState.WheelOffsetSteps, Is.EqualTo(10), "ホイールは 10 刻み（FR-034a、ADR-019）");
+
+            // ホイールを 1 段上へ（Shift なし）: 10 刻み = 10 点ぶん
+            c.WheelPrimaryOffset(1, fine: false);
+            Assert.That(c.PrimaryOffset, Is.EqualTo(40), "サーボ応答精度の 1 刻みは制御周期 4 ms なので、10 刻みは 40 ms");
+
+            // Shift + ホイールを 1 段下へ: 1 刻み
+            c.WheelPrimaryOffset(-1, fine: true);
+            Assert.That(c.PrimaryOffset, Is.EqualTo(36), "Shift + ホイールは 1 刻み");
+
+            // ▲▼ は 1 刻み
+            c.PrimaryOffsetUpCommand.Execute(null);
+            Assert.That(c.PrimaryOffset, Is.EqualTo(40), "▲ は 1 刻み");
+            c.PrimaryOffsetDownCommand.Execute(null);
+            Assert.That(c.PrimaryOffset, Is.EqualTo(36), "▼ は 1 刻み");
+
+            c.WheelSecondaryOffset(-2, fine: false);
+            Assert.That(c.SecondaryOffset, Is.EqualTo(-80), "右のずらし量も同じ。2 段で 20 刻み");
+            Assert.That(a.Result, Is.Not.Null);
+            Assert.That(b.DisplayXOffset, Is.EqualTo(-80));
+        }
+
+        [Test]
+        public async Task OffsetWheel_ForLinearity_Is10Points()
+        {
+            var (tab, _, _) = await TwoLines();
+            var c = tab.Comparison!;
+
+            c.WheelSecondaryOffset(1, fine: false);
+            Assert.That(c.SecondaryOffset, Is.EqualTo(10), "直線精度は 10 点");
+            c.WheelSecondaryOffset(1, fine: true);
+            Assert.That(c.SecondaryOffset, Is.EqualTo(11));
+        }
+
+        [Test]
         public async Task OffsetStep_FromInvalidText_StartsFromZero()
         {
             var (tab, _, _) = await TwoServos();

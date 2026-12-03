@@ -20,11 +20,13 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration E2E -P
 
 ## 自動テスト
 
-テストの実行は `.claude/settings.json` で ask（人の確認が要る）。
+段 1・2 は `scripts/test.ps1` で実行する。`.claude/settings.json` で allow（確認なし）にしている。実行する DLL を固定し、実機テスト（`TestCategory=Hardware`）を常に除く（ADR-004）。段 3（E2E）は `vstest.console` を直接呼ぶので ask（人の確認が要る）。
 
 ```powershell
 # 段 1・2（単体テストと ViewModel のテスト）。画面を出さない
-& "<VS2026>\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" tests\TpcVisualLogging.UnitTests\bin\Debug\net48\TpcVisualLogging.UnitTests.dll /Platform:x64
+powershell -ExecutionPolicy Bypass -File scripts/test.ps1
+# 中身は次と同じ（実機テストを除く絞り込みが付く）
+& "<VS2026>\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" tests\TpcVisualLogging.UnitTests\bin\Debug\net48\TpcVisualLogging.UnitTests.dll /Platform:x64 "/TestCaseFilter:TestCategory!=Hardware"
 
 # 段 3（E2E）。モック専用の exe を起動する。起動の前に ADR-005 の確認をテストが行う
 & "<VS2026>\...\vstest.console.exe" tests\TpcVisualLogging.E2ETests\bin\E2E\net48\TpcVisualLogging.E2ETests.dll /Platform:x64
@@ -57,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration E2E -P
    - 真円精度を選び、タブの中で `cirsmpl2.csv` を開く → X-Y の軌跡が出る。半径 50000、中心 (750000, 800000)、スケール 50 → 理想円、破線の円、開始 30° の範囲、スタート点。
 2. **多列の CSV（User Story 2）**: 真円精度のタブで `tpc_9ch_sample(en).csv` を開く → 列の役割が説明行どおりで、X・Y の機械位置が選ばれている。
 3. **比べる（User Story 3。ADR-018）**: 同じ解析のタブを 2 つ開き、それぞれに CSV を読み込む → 一方のタブの「比べる」で、もう一方のタブを選ぶ（1 回の操作。SC-006）→ 重ねられるなら重ねた状態で始まる。タブの見出しに相手のファイル名が添えられる。並べる・重ねるを切り替える。帯の「左／右」で、それぞれのデータと解析の設定を出し分ける。片方で目盛を変えると両方が変わる。真円精度で半径を違えると、重ねられない理由が出る。サーボ応答精度で 2 つのデータを重ね、ずらし量で動き始めを合わせる。直線精度で横軸を「範囲の中の番号」にすると、範囲の始まりがそろう。相手のタブを閉じると、比べるのをやめたことが知らされる。
-4. **目盛（User Story 4。ADR-019）**: ホイールで縦横を拡大・縮小、軸の数字の上のホイールでその軸だけ、左ドラッグで移動、ダブルクリックと「表示範囲を元に戻す」で初めの表示範囲に戻る。目盛を変えても計算し直さない。目盛の値がグラフの隅に出る。真円精度で半径を入れると偏差スケールに半径 ÷ 1000 が入り、「解析」のあと「データに合わせる」で全点が破線の内側に入る。Ctrl + ホイールで偏差スケールが 1・2・5 の刻みで変わる。サーボ応答精度の第 1 列・第 2 列は「解析」ボタンのすぐ下で切り替えられる。
+4. **目盛（User Story 4。ADR-019）**: ホイールで縦横を拡大・縮小、軸の数字の上のホイールでその軸だけ、左ドラッグで移動、ダブルクリックと「表示範囲を元に戻す」で初めの表示範囲に戻る。目盛を変えても計算し直さない。目盛の値がグラフの隅に出る。真円精度で半径を入れると偏差スケールに半径 ÷ 1000 が入り、「解析」のあと「データに合わせる」で全点が破線の内側に入る。Ctrl + ホイールで偏差スケールが 1・2・5 の刻みで変わる。サーボ応答精度の第 1 列・第 2 列は「解析」ボタンのすぐ下で切り替えられる。直線精度でグラフの隅の「最大化」を押すとそのグラフだけが広く出て、もう一度押すと前の並びに戻る（並べているときは左右の同じグラフが一緒に。ADR-020）。
 5. **状態の保存（User Story 5）**: 作業全体を `.tpcvw` に、1 つの解析を `.tpcva` に保存 → 元の CSV を別の場所に移してから開く → 同じ状態になる。`.tpcvw` を `.zip` に変えて中の CSV を取り出し、アプリで開ける。
    - 解析の設定を変えたまま閉じる → 確認の画面に、その解析とデータが並ぶ。「キャンセル」で閉じない。「保存して閉じる」で保存先を選ぶ画面を取り消すと、閉じない。その解析だけを `.tpcva` に保存してから閉じると、タブを開いた・データを読み込んだ変更が残っていれば確認が出る。作業全体を保存した直後は、確認せずに閉じる。
 6. **結果の CSV（User Story 6）**: 書き出して Excel で開く → 項目名が文字化けせず、数値が丸められていない。

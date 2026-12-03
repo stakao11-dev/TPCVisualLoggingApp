@@ -17,6 +17,11 @@
       "PowerShell(./scripts/build.ps1:*)",
       "PowerShell(.\\scripts\\build.ps1:*)",
 
+      "Bash(powershell -ExecutionPolicy Bypass -File scripts/test.ps1:*)",
+      "PowerShell(powershell -ExecutionPolicy Bypass -File scripts/test.ps1:*)",
+      "PowerShell(./scripts/test.ps1:*)",
+      "PowerShell(.\\scripts\\test.ps1:*)",
+
       "Bash(.venv/Scripts/python scripts/convert_pdf.py:*)",
       "PowerShell(.venv/Scripts/python scripts/convert_pdf.py:*)",
       "PowerShell(.\\.venv\\Scripts\\python scripts\\convert_pdf.py:*)",
@@ -41,6 +46,8 @@
 
       "Edit(./scripts/build.ps1)",
       "Write(./scripts/build.ps1)",
+      "Edit(./scripts/test.ps1)",
+      "Write(./scripts/test.ps1)",
 
       "Bash(dotnet add:*)",
       "Bash(nuget install:*)",
@@ -53,15 +60,11 @@
       "Edit(./**/packages.config)",
       "Write(./**/packages.config)",
 
-      "Bash(*bin/Debug/*)",
-      "Bash(*bin/Release/*)",
+      "Bash(*bin*TPCVisualLoggingApp.exe*)",
       "Bash(*vstest.console*)",
       "Bash(dotnet run:*)",
       "Bash(dotnet test:*)",
-      "PowerShell(*bin\\Debug\\*)",
-      "PowerShell(*bin\\Release\\*)",
-      "PowerShell(*bin/Debug/*)",
-      "PowerShell(*bin/Release/*)",
+      "PowerShell(*bin*TPCVisualLoggingApp.exe*)",
       "PowerShell(*vstest.console*)",
       "PowerShell(Start-Process:*)",
       "PowerShell(dotnet run:*)",

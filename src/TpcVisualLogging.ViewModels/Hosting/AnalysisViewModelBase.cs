@@ -25,9 +25,10 @@ namespace TpcVisualLogging.ViewModels.Hosting
     {
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
         private IReadOnlyList<ChartModel> _ownCharts = Array.Empty<ChartModel>();
+        private string? _maximizedChart;
         private AnalysisViewModelBase? _comparePeer;
         private double _displayXOffset;
-        private ScaleEditorViewModel? _scaleEditor;
+        private AnalysisViewModelBase? _comparePartner;
         private bool _isInputDifferentFromApplied;
         private bool _hasApplied;
         private DateTime? _lastAnalyzedAt;
@@ -51,6 +52,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
             _scale = new ScaleState();
             _scale.Changed += OnScaleChanged;
             RunCommand = new AsyncRelayCommand(RunAsync, AsyncRelayCommandOptions.AllowConcurrentExecutions);
+            ResetScaleCommand = new RelayCommand(() => Scale.ResetAxes());
             if (context.Dataset != null)
             {
                 SetDatasetCore(context.Dataset);
@@ -156,7 +158,6 @@ namespace TpcVisualLogging.ViewModels.Hosting
                 _scale.Changed += OnScaleChanged;
                 OnPropertyChanged();
                 RebuildCharts();
-                _scaleEditor?.Refresh();
                 OnScaleStateChanged();
             }
         }
@@ -177,6 +178,13 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
         /// <summary>グラフの境界の位置（直線精度の軌跡と L・Ex・Ey など。MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
+
+        /// <summary>1 つだけ広く出しているグラフの名前（ADR-020。並べるときは <see cref="ComparisonState"/> が左右で同じにする）。</summary>
+        public string? MaximizedChart
+        {
+            get => _maximizedChart;
+            set => SetProperty(ref _maximizedChart, value);
+        }
 
         /// <summary>この解析だけから作ったグラフのモデル（相手とそろえる前。「重ねる」や相手のそろえ方に使う）。</summary>
         public IReadOnlyList<ChartModel> OwnCharts => _ownCharts;
@@ -203,6 +211,16 @@ namespace TpcVisualLogging.ViewModels.Hosting
         {
             var charts = _comparePeer == null ? _ownCharts : ChartHarmonizer.Harmonize(_ownCharts, _comparePeer._ownCharts);
             SetProperty(ref _charts, charts, nameof(Charts));
+        }
+
+        /// <summary>
+        /// 比べている相手（並べる・重ねるのどちらでも。ComparisonState が決める）。比べていなければ null。
+        /// 目盛は共通なので、目盛をデータに合わせるとき（真円精度の偏差スケールの「データに合わせる」）に相手のデータも見る（FR-022）。
+        /// </summary>
+        public AnalysisViewModelBase? ComparePartner
+        {
+            get => _comparePartner;
+            internal set => _comparePartner = value;
         }
 
         /// <summary>
@@ -628,26 +646,21 @@ namespace TpcVisualLogging.ViewModels.Hosting
         private void OnScaleChanged(object? sender, EventArgs e)
         {
             RebuildCharts();
-            _scaleEditor?.Refresh();
             OnScaleStateChanged();
         }
 
         /// <summary>
-        /// 目盛が変わったとき（マウス、帯の数値、呼び出し、比べる相手との共有）の、解析ごとの処理（真円精度の偏差スケールの入力欄を合わせる、など）。
+        /// 目盛が変わったとき（マウス、「表示範囲を元に戻す」、比べる相手との共有）の、解析ごとの処理（真円精度の偏差スケールの入力欄を合わせる、など）。
         /// </summary>
         protected virtual void OnScaleStateChanged()
         {
         }
 
         /// <summary>
-        /// 帯の「目盛」で数値を入れる軸（目盛の軸の名前と画面の名前。FR-036）。解析ごとに上書きする。
+        /// 帯の「目盛」の「表示範囲を元に戻す」（すべての軸を初めの表示範囲に戻す。FR-035、ADR-019）。
+        /// 比べるときは目盛が共通なので、両方のグラフが戻る。
         /// </summary>
-        public virtual IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions => Array.Empty<(string, string)>();
-
-        /// <summary>帯の「目盛」（軸ごとの数値、自動に戻す、保存した目盛。User Story 4）。</summary>
-        public ScaleEditorViewModel ScaleEditor => _scaleEditor ??= new ScaleEditorViewModel(
-            this,
-            Context.SavedScales == null ? null : new SavedScalesViewModel(Context.SavedScales, ModuleId, () => Scale, Context.Confirm));
+        public IRelayCommand ResetScaleCommand { get; }
     }
 
     /// <summary>

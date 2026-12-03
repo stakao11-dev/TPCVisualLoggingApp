@@ -145,13 +145,6 @@ namespace TpcVisualLogging.ViewModels.Analyses.ServoResponse
             };
         }
 
-        /// <summary>帯の「目盛」で数値を入れる軸（時間と速度。FR-036）。</summary>
-        public override IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions => new[]
-        {
-            (AxisTime, Text.Get("Servo_AxisTime")),
-            (AxisSpeed, Text.Get("Servo_AxisSpeed")),
-        };
-
         /// <summary>横軸（時間）をずらせる（FR-034a）。</summary>
         public override bool SupportsXOffset => true;
 

@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using TpcVisualLogging.Data;
-using TpcVisualLogging.Persistence.UserSettings;
-using TpcVisualLogging.ViewModels.Shell;
 
 namespace TpcVisualLogging.ViewModels.Hosting
 {
@@ -31,20 +29,11 @@ namespace TpcVisualLogging.ViewModels.Hosting
     /// <summary>ViewModel を作るときに渡すもの。</summary>
     public sealed class AnalysisContext
     {
-        public AnalysisContext(Dataset? dataset = null, Func<DateTime>? clock = null,
-            SavedScaleStore? savedScales = null, IConfirmService? confirm = null)
+        public AnalysisContext(Dataset? dataset = null, Func<DateTime>? clock = null)
         {
             Dataset = dataset;
             Clock = clock ?? (() => DateTime.Now);
-            SavedScales = savedScales;
-            Confirm = confirm;
         }
-
-        /// <summary>保存した目盛の置き場所（FR-037）。null なら保存・呼び出しを出さない。</summary>
-        public SavedScaleStore? SavedScales { get; }
-
-        /// <summary>はい／いいえで確かめる（保存した目盛の上書きなど）。</summary>
-        public IConfirmService? Confirm { get; }
 
         /// <summary>初めから入れておくデータ（テストや状態のファイルから開くとき）。解析を先に選んで作るときは null（ADR-016）。</summary>
         public Dataset? Dataset { get; }

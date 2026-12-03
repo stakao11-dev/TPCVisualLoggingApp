@@ -46,7 +46,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Data.Columns.<列の番号>.Item` / `.Task` / `.Axis` | 列の役割の画面の、項目・タスク・軸（列の番号は 0 始まり。例: `Data.Columns.2.Item`） |
 | `Data.Columns.<列の番号>.UsedAs` | 列の役割の画面の、解析に使っている枠の印（例: 「X に使用」） |
 | `ColumnRolesDialog.OK` / `ColumnRolesDialog.Cancel` | 直した役割を反映する／何も変えずに閉じる |
-| `Analysis.Chart.<グラフの名前>` | グラフ（例: `Analysis.Chart.Main`、`Analysis.Chart.Locus`、`Analysis.Chart.L`） |
+| `Analysis.Chart.<グラフの名前>` | グラフ（例: `Analysis.Chart.Main`、`Analysis.Chart.Locus`、`Analysis.Chart.L`）。グラフの隅に出す今の目盛の値（FR-038。1 行に 1 つの軸）を、この部品の HelpText にも出す（グラフの中の文字は UI Automation で読めないため。E2E で目盛の変化を確かめるのに使う） |
 | `Analysis.AppliedSettings` | グラフに出す、計算に使った設定（FR-016a） |
 | `Analysis.ParityNote` | TPC-Excel との違いの注記 |
 | `Compare.Partner` | 比べる相手のタブを選ぶ部品（同じ解析で、データのあるほかのタブを、タブの見出しで並べる。選ぶと比べ始める。[ADR-018](../../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)） |
@@ -58,6 +58,7 @@ E2E のテストは、表示の文字ではなく、ここに挙げる `Automati
 | `Compare.Offset.Left.Up` / `.Down`、`Compare.Offset.Right.Up` / `.Down` | ずらし量を 1 刻み（1 点ぶん）変える ▲▼ のボタン（ADR-018 の追記） |
 | `Compare.Splitter` | 並べるときの左右の境界（つかんで動かし、ダブルクリックで元に戻す） |
 | `Analysis.Splitter.Locus` / `Analysis.Splitter.L` / `Analysis.Splitter.Ex` | 直線精度の、軌跡と L・Ex・Ey の境界、L と Ex の境界、Ex と Ey の境界 |
+| `Analysis.Chart.<グラフの名前>.Maximize` | 複数のグラフを出す解析（直線精度）の、各グラフの隅の「最大化／元に戻す」（押すたびに切り替わる。今の状態は切り替えの状態で読む。FR-031a、[ADR-020](../../../docs/02_design/decisions/ADR-020_maximize-chart-and-band-layout.md)）。例: `Analysis.Chart.Ex.Maximize` |
 | `Display.IndexAxis` | 直線精度の L・Ex・Ey の横軸の選び方（点の番号／範囲の中の番号。FR-034b）。帯の「表示」（「解析」ボタンの下） |
 | `Display.Series1Visible` / `Display.Series2Visible` | サーボ応答精度の第 1 列・第 2 列の表示・非表示（FR-019）。帯の「表示」 |
 | `Compare.Mode.SideBySide` / `Compare.Mode.Overlay` | 並べる／重ねる |

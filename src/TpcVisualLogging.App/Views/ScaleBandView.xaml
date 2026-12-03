@@ -3,59 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization">
   <!--
-    帯の「目盛」（T094。FR-035〜FR-038、User Story 4）。DataContext は AnalysisViewModelBase（比べるときは主。目盛は共有）。
-    軸ごとの最小・最大の数値（両方を空にすると自動）、自動に戻す、保存した目盛（名前を付けて保存、同じ種類の解析で呼び出す）。
-    解析ごとの目盛の部品（偏差スケール、列の表示、横軸の選び方）は、この下に置く。
-    AutomationId は Scale.<軸の名前>.Min / .Max、Scale.Reset、Scale.SaveName、Scale.Save、Scale.SavedList、Scale.Load
+    帯の「目盛」（T162。FR-035、ADR-019）。DataContext は AnalysisViewModelBase（比べるときは主。目盛は共有）。
+    目盛はグラフの上のマウスで変えるので、ここには「表示範囲を元に戻す」（すべての軸を初めの表示範囲に戻す）だけを置く。
+    AutomationId は Scale.Reset
   -->
   <StackPanel>
     <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Analysis_ScaleHeader}" />
-    <ItemsControl ItemsSource="{Binding ScaleEditor.Axes}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <StackPanel Margin="0,0,0,2">
-            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Label}" />
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <TextBox Grid.Column="0" MinWidth="0" Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="{x:Static loc:Strings.Scale_Min}"
-                       AutomationProperties.AutomationId="{Binding Key, StringFormat=Scale.{0}.Min}" />
-              <TextBlock Grid.Column="1" Text="–" VerticalAlignment="Center" Margin="4,0" />
-              <TextBox Grid.Column="2" MinWidth="0" Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="{x:Static loc:Strings.Scale_Max}"
-                       AutomationProperties.AutomationId="{Binding Key, StringFormat=Scale.{0}.Max}" />
-            </Grid>
-            <TextBlock Text="{x:Static loc:Strings.Scale_InputError}" Foreground="#C42B1C" TextWrapping="Wrap"
-                       Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
-          </StackPanel>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
     <Button AutomationProperties.AutomationId="Scale.Reset" Content="{x:Static loc:Strings.Scale_Reset}"
-            Command="{Binding ScaleEditor.ResetCommand}" HorizontalAlignment="Stretch" Padding="8,2" Margin="0,6,0,0" />
-    <TextBlock Text="{x:Static loc:Strings.Scale_MouseHint}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
-
-    <!-- 保存した目盛（FR-037）。その PC の中だけで使う -->
-    <StackPanel Visibility="{Binding ScaleEditor.SavedScales, Converter={StaticResource NotNullToVisibility}}" Margin="0,8,0,0">
-      <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static loc:Strings.Scale_SavedHeader}" />
-      <DockPanel>
-        <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="Scale.Load" Content="{x:Static loc:Strings.Scale_Load}"
-                Command="{Binding ScaleEditor.SavedScales.LoadCommand}" Padding="8,2" Margin="4,0,0,0" />
-        <ComboBox AutomationProperties.AutomationId="Scale.SavedList"
-                  ItemsSource="{Binding ScaleEditor.SavedScales.Names}" SelectedItem="{Binding ScaleEditor.SavedScales.SelectedName}" />
-      </DockPanel>
-      <DockPanel Margin="0,4,0,0">
-        <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="Scale.Save" Content="{x:Static loc:Strings.Scale_Save}"
-                Command="{Binding ScaleEditor.SavedScales.SaveCommand}" Padding="8,2" Margin="4,0,0,0" />
-        <TextBox AutomationProperties.AutomationId="Scale.SaveName" Text="{Binding ScaleEditor.SavedScales.NewName, UpdateSourceTrigger=PropertyChanged}"
-                 ToolTip="{x:Static loc:Strings.Scale_SaveName}" />
-      </DockPanel>
-      <TextBlock Text="{Binding ScaleEditor.SavedScales.Notice}" Foreground="#9A5B00" TextWrapping="Wrap"
-                 Visibility="{Binding ScaleEditor.SavedScales.Notice, Converter={StaticResource NonEmptyToVisibility}}" />
-    </StackPanel>
+            ToolTip="{x:Static loc:Strings.Scale_ResetTip}"
+            Command="{Binding ResetScaleCommand}" HorizontalAlignment="Stretch" Padding="8,2" />
   </StackPanel>
 </UserControl>

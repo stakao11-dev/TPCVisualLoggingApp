@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.ComponentModel;
 using System.Threading;
+using CommunityToolkit.Mvvm.Input;
 using TpcVisualLogging.Analysis.Circularity;
 using TpcVisualLogging.Analysis.Common;
 using TpcVisualLogging.ViewModels.Charts;
@@ -11,30 +13,30 @@ using TpcVisualLogging.ViewModels.Scales;
 namespace TpcVisualLogging.ViewModels.Analyses.Circularity
 {
     /// <summary>
-    /// 真円精度の ViewModel（T057。FR-022〜FR-027）。
-    /// 半径と中心は解析の設定（「解析」で計算し直す）、偏差スケールは目盛（変えたらすぐ、ずれの拡大だけを描き直す）。
+    /// 真円精度の ViewModel（T057、T161。FR-022〜FR-027、ADR-019）。
+    /// 半径・中心・偏差スケールは帯の「解析の設定」の並びで入れる。半径と中心は「解析」で計算し直し、
+    /// 偏差スケールは変えたらすぐ、ずれの拡大だけを描き直す（計算し直さない。値は目盛 <see cref="ScaleState.DeviationScale"/> に持つ）。
     /// </summary>
     public sealed class CircularityViewModel : AnalysisViewModel<CircularitySettings, CircularityResult>
     {
         public const string AxisX = "X";
         public const string AxisY = "Y";
 
-        /// <summary>偏差スケールの初めの値（TPC-Excel の説明書の例。目盛なので利用者がすぐ変えられる）。</summary>
-        public const double DefaultDeviationScale = 50;
+        /// <summary>偏差スケールの初期値は半径をこれで割った値（FR-022。説明書の例の 半径 50000 → 50 と同じ）。</summary>
+        public const double DeviationScalePerRadius = 1000;
 
         private static readonly CircularityCalculator Calculator = new CircularityCalculator();
 
         private string _radiusText = string.Empty;
         private string _centerXText = string.Empty;
         private string _centerYText = string.Empty;
-        private string _deviationScaleText;
-        private IReadOnlyList<string> _scaleMessages = Array.Empty<string>();
+        private string _deviationScaleText = string.Empty;
+        private IReadOnlyList<string> _deviationScaleMessages = Array.Empty<string>();
 
         public CircularityViewModel(AnalysisContext context, ColumnRequirement columns)
             : base(context, CircularityModule.ModuleId, columns)
         {
-            Scale.DeviationScale = DefaultDeviationScale;
-            _deviationScaleText = Text.FormatNumber(DefaultDeviationScale);
+            FitDeviationScaleCommand = new RelayCommand(FitDeviationScale, () => HasApplied);
         }
 
         public string RadiusText
@@ -45,6 +47,10 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
                 if (SetProperty(ref _radiusText, value ?? string.Empty))
                 {
                     OnInputChanged();
+
+                    // 利用者がまだ偏差スケールを決めていなければ、半径 ÷ 1000 を入れる（半径が空なら空。FR-022）
+                    double r = Text.ParseNumber(_radiusText);
+                    Scale.SuggestDeviationScale(r > 0 && !double.IsInfinity(r) ? r / DeviationScalePerRadius : (double?)null);
                 }
             }
         }
@@ -76,7 +82,10 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
         /// <summary>X-Y の軌跡を、最初に「解析」を押すまで出す（中心・半径の見当をつけるため。FR-010）。</summary>
         protected override bool ShowsLocusPreview => true;
 
-        /// <summary>偏差スケールの入力欄（目盛。0 より大きい値だけを使う）。</summary>
+        /// <summary>
+        /// 偏差スケールの入力欄（解析の設定の並び。0 より大きい値だけを使う。FR-022、FR-027）。
+        /// 空にすると、まだ決めていないのと同じ扱い（次に半径を変えたら半径 ÷ 1000 を入れる）。
+        /// </summary>
         public string DeviationScaleText
         {
             get => _deviationScaleText;
@@ -87,9 +96,16 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
                     return;
                 }
 
+                if (_deviationScaleText.Trim().Length == 0)
+                {
+                    DeviationScaleMessages = Array.Empty<string>();
+                    Scale.ClearDeviationScale();
+                    return;
+                }
+
                 double scale = Text.ParseNumber(_deviationScaleText);
                 var errors = CircularityCalculator.ValidateScale(scale);
-                ScaleMessages = errors.Select(Text.ErrorMessage).ToList();
+                DeviationScaleMessages = errors.Select(Text.ErrorMessage).ToList();
                 if (errors.Count == 0)
                 {
                     Scale.DeviationScale = scale;
@@ -97,27 +113,88 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
             }
         }
 
-        /// <summary>帯の「目盛」で数値を入れる軸（FR-036）。</summary>
-        public override IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions { get; } = new[] { (AxisX, "X"), (AxisY, "Y") };
+        /// <summary>偏差スケールの入力の誤り。</summary>
+        public IReadOnlyList<string> DeviationScaleMessages
+        {
+            get => _deviationScaleMessages;
+            private set => SetProperty(ref _deviationScaleMessages, value);
+        }
 
         /// <summary>
-        /// 偏差スケールがマウス（Ctrl + ホイール）や保存した目盛の呼び出しで変わったら、入力欄を合わせる（FR-035、User Story 4 の受け入れ条件 3）。
+        /// 偏差スケールの「データに合わせる」（FR-022、ADR-019）。すべての点のずれ |r − R| の最大値を 1・2・5 の刻みで切り上げた値にする
+        /// （すべての点が破線の内側に入る最小の値）。比べているときは、2 つのデータの両方が収まる値（目盛は共通）。
+        /// まだ「解析」を押していなければ押せない（計算の結果のずれを使う）。押したときだけ変え、計算し直さない。
         /// </summary>
-        protected override void OnScaleStateChanged()
+        public IRelayCommand FitDeviationScaleCommand { get; }
+
+        private void FitDeviationScale()
         {
-            if (Scale.DeviationScale is double d && !d.Equals(Text.ParseNumber(_deviationScaleText)))
+            double max = MaxDeviation(this);
+            if (ComparePartner is CircularityViewModel partner)
             {
-                SetProperty(ref _deviationScaleText, Text.FormatNumber(d), nameof(DeviationScaleText));
-                ScaleMessages = Array.Empty<string>();
+                max = Math.Max(max, MaxDeviation(partner));
+            }
+
+            double fitted = ScaleState.CeilTo125(max);
+            if (fitted > 0)
+            {
+                Scale.DeviationScale = fitted;
             }
         }
 
-        /// <summary>目盛の入力の誤り。</summary>
-        public IReadOnlyList<string> ScaleMessages
+        /// <summary>計算に使った半径からの、すべての点のずれ |r − R| の最大値（まだ計算していなければ 0）。</summary>
+        private static double MaxDeviation(CircularityViewModel vm)
         {
-            get => _scaleMessages;
-            private set => SetProperty(ref _scaleMessages, value);
+            if (vm.AppliedSettings == null || vm.Result == null)
+            {
+                return 0;
+            }
+
+            double radius = vm.AppliedSettings.Radius;
+            double max = 0;
+            foreach (double d in vm.Result.Distance)
+            {
+                double dev = Math.Abs(d - radius);
+                if (dev > max)
+                {
+                    max = dev;
+                }
+            }
+
+            return max;
         }
+
+        protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.PropertyName == nameof(HasApplied))
+            {
+                FitDeviationScaleCommand?.NotifyCanExecuteChanged();
+            }
+        }
+
+        /// <summary>
+        /// 偏差スケールがマウス（Ctrl + ホイール）、「データに合わせる」、半径からの初期値、比べる相手との共有で変わったら、入力欄を合わせる。
+        /// </summary>
+        protected override void OnScaleStateChanged()
+        {
+            if (Scale.DeviationScale is double d)
+            {
+                if (!d.Equals(Text.ParseNumber(_deviationScaleText)))
+                {
+                    SetProperty(ref _deviationScaleText, Text.FormatNumber(d), nameof(DeviationScaleText));
+                    DeviationScaleMessages = Array.Empty<string>();
+                }
+            }
+            else if (!Scale.IsDeviationScaleUserSet && _deviationScaleText.Length > 0)
+            {
+                SetProperty(ref _deviationScaleText, string.Empty, nameof(DeviationScaleText));
+                DeviationScaleMessages = Array.Empty<string>();
+            }
+        }
+
+        /// <summary>描くときの偏差スケール。空なら計算に使った半径 ÷ 1000。</summary>
+        private double DrawingDeviationScale(double appliedRadius) => Scale.DeviationScale ?? (appliedRadius / DeviationScalePerRadius);
 
         protected override CircularitySettings CaptureInputSettings() =>
             new CircularitySettings(Text.ParseNumber(RadiusText), Text.ParseNumber(CenterXText), Text.ParseNumber(CenterYText));
@@ -132,7 +209,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
         protected override IReadOnlyList<ChartModel> BuildCharts(CircularitySettings applied, CircularityResult result)
         {
             double r = applied.Radius;
-            double scale = Scale.DeviationScale ?? DefaultDeviationScale;
+            double scale = DrawingDeviationScale(r);
             var (ix, iy) = CircularityCalculator.IdealCircle(r);
             var (innerX, innerY) = CircularityCalculator.IdealCircle(r - (r / 12));
             var (outerX, outerY) = CircularityCalculator.IdealCircle(r + (r / 12));
@@ -186,7 +263,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Circularity
             AnalysisViewModel<CircularitySettings, CircularityResult> other, CircularitySettings otherApplied, CircularityResult otherResult)
         {
             double r = applied.Radius;
-            double scale = Scale.DeviationScale ?? DefaultDeviationScale;
+            double scale = DrawingDeviationScale(r);
             var (ix, iy) = CircularityCalculator.IdealCircle(r);
             var (innerX, innerY) = CircularityCalculator.IdealCircle(r - (r / 12));
             var (outerX, outerY) = CircularityCalculator.IdealCircle(r + (r / 12));

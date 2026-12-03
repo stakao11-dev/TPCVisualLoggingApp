@@ -267,18 +267,7 @@ namespace TpcVisualLogging.ViewModels.Analyses.Linearity
             }
         }
 
-        /// <summary>帯の「目盛」で数値を入れる軸（軌跡の X・Y、軸別の横軸 1 つと縦軸 3 つ。FR-036）。</summary>
-        public override IReadOnlyList<(string Key, string Label)> ScaleAxisDefinitions => new[]
-        {
-            (AxisLocusX, Text.Get("Scale_LocusX")),
-            (AxisLocusY, Text.Get("Scale_LocusY")),
-            (AxisIndex, IndexAxisLabel),
-            (AxisL, Text.Get("Line_AxisL")),
-            (AxisEx, Text.Get("Line_AxisEx")),
-            (AxisEy, Text.Get("Line_AxisEy")),
-        };
-
-        /// <summary>目盛（横軸の選び方を含む）が変わったら、選択の部品に知らせる（比べる相手や保存した目盛の呼び出しで変わることがある）。</summary>
+        /// <summary>目盛（横軸の選び方を含む）が変わったら、選択の部品に知らせる（比べる相手との共有で変わることがある）。</summary>
         protected override void OnScaleStateChanged() => OnPropertyChanged(nameof(IndexAxis));
 
         /// <summary>横軸の選び方の選択肢（画面の選択の部品に使う）。</summary>

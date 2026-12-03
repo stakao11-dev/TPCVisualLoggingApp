@@ -498,46 +498,37 @@
   <data name="Scale_Auto" xml:space="preserve">
     <value>自動</value>
   </data>
-  <data name="Scale_Min" xml:space="preserve">
-    <value>最小</value>
-  </data>
-  <data name="Scale_Max" xml:space="preserve">
-    <value>最大</value>
-  </data>
   <data name="Scale_Reset" xml:space="preserve">
-    <value>自動に戻す</value>
+    <value>表示範囲を元に戻す</value>
   </data>
-  <data name="Scale_InputError" xml:space="preserve">
-    <value>最小より大きい最大を数値で入れてください。</value>
+  <data name="Scale_ResetTip" xml:space="preserve">
+    <value>すべてのグラフの軸を初めの表示範囲に戻します。グラフをダブルクリックしても戻せます。</value>
   </data>
-  <data name="Scale_MouseHint" xml:space="preserve">
-    <value>グラフの上: ホイールで拡大・縮小、ダブルクリックで自動に戻す。真円精度は Ctrl + ホイールで偏差スケール。</value>
+  <data name="Chart_MaximizeTip" xml:space="preserve">
+    <value>このグラフだけを広く表示</value>
   </data>
-  <data name="Scale_SavedHeader" xml:space="preserve">
-    <value>保存した目盛</value>
+  <data name="Chart_RestoreAllTip" xml:space="preserve">
+    <value>すべてのグラフを表示</value>
   </data>
-  <data name="Scale_SaveName" xml:space="preserve">
-    <value>名前</value>
+  <data name="Analysis_DisplayHeader" xml:space="preserve">
+    <value>表示</value>
   </data>
-  <data name="Scale_Save" xml:space="preserve">
-    <value>保存</value>
+  <data name="Circle_DeviationScaleTip" xml:space="preserve">
+    <value>装置の要求精度から決める値です。初めは半径 ÷ 1000 が入ります。変えるとすぐ描き直します（グラフの上の Ctrl + ホイールでも変えられます）。</value>
   </data>
-  <data name="Scale_Load" xml:space="preserve">
-    <value>呼び出す</value>
+  <data name="Circle_FitDeviationScale" xml:space="preserve">
+    <value>データに合わせる</value>
   </data>
-  <data name="Scale_OverwriteTitle" xml:space="preserve">
-    <value>保存した目盛</value>
+  <data name="Circle_FitDeviationScaleTip" xml:space="preserve">
+    <value>すべての点が破線の内側に入る最小の値（1・2・5 の刻み）にします。「解析」のあとに使えます。</value>
   </data>
-  <data name="Scale_OverwriteMessage" xml:space="preserve">
-    <value>「{0}」という名前の目盛があります。上書きしますか？</value>
+  <data name="Compare_OffsetBoxTip" xml:space="preserve">
+    <value>ホイールで 10 刻み、Shift + ホイールで 1 刻み変えます（1 刻みは 1 点ぶん）。</value>
   </data>
-  <data name="Scale_FileRecovered" xml:space="preserve">
-    <value>保存した目盛のファイルを読めなかったので、{0} に名前を変えて残し、空で始めました。</value>
+  <data name="Compare_OffsetUpTip" xml:space="preserve">
+    <value>1 刻み（1 点ぶん）増やします。</value>
   </data>
-  <data name="Scale_LocusX" xml:space="preserve">
-    <value>軌跡の X</value>
-  </data>
-  <data name="Scale_LocusY" xml:space="preserve">
-    <value>軌跡の Y</value>
+  <data name="Compare_OffsetDownTip" xml:space="preserve">
+    <value>1 刻み（1 点ぶん）減らします。</value>
   </data>
 </root>

@@ -36,6 +36,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>並べるときの左右の境界の位置（MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
 
+        /// <summary>タブの画面（左右の並び）にはグラフを直に置かないので、使わない（グラフの最大化は解析の側で持つ。ADR-020）。</summary>
+        public string? MaximizedChart { get; set; }
+
         public IAnalysisModule Module { get; }
 
         /// <summary>解析の ViewModel。タブを切り替えても作り直さない（FR-014）。</summary>
@@ -266,16 +269,10 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>タブが 1 つもないか（最初の画面を出す。ADR-016）。</summary>
         public bool HasNoTabs => Tabs.Count == 0;
 
-        /// <summary>保存した目盛の置き場所（解析を作るときに渡す。FR-037）。</summary>
-        public TpcVisualLogging.Persistence.UserSettings.SavedScaleStore? SavedScales { get; set; }
-
-        /// <summary>はい／いいえで確かめる（解析を作るときに渡す）。</summary>
-        public TpcVisualLogging.ViewModels.Shell.IConfirmService? Confirm { get; set; }
-
         /// <summary>解析の空のタブを作り、そのタブを選ぶ（データはあとでタブに読み込む。ADR-016）。</summary>
         public AnalysisTabViewModel Open(IAnalysisModule module, Func<DateTime>? clock = null)
         {
-            var vm = module.CreateViewModel(new AnalysisContext(null, clock, SavedScales, Confirm));
+            var vm = module.CreateViewModel(new AnalysisContext(null, clock));
             var tab = new AnalysisTabViewModel(module, vm, this);
             Tabs.Add(tab);
             SelectedTab = tab;

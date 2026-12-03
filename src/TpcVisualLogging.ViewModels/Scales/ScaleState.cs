@@ -43,13 +43,16 @@ namespace TpcVisualLogging.ViewModels.Scales
 
     /// <summary>
     /// 目盛（data-model §3 の ScaleState）。変えても計算し直さない値（FR-013）。
-    /// 軸の名前ごとに範囲か「自動」（null）を持つ。真円精度は偏差スケールも持つ。
+    /// 軸の名前ごとに範囲か「自動」（null。初めの表示範囲）を持つ。範囲はグラフの上のマウスで変える（FR-035、ADR-019）。
+    /// 真円精度は偏差スケールも持つ。偏差スケールは解析の設定の並びで入れるが、変えたらすぐ描き直す（計算し直さない）ので、
+    /// 目盛と同じくここに持ち、比べるときは共通にする（FR-022、FR-027）。
     /// 比べるときは、2 つのデータで 1 つの ScaleState を共有する（FR-033）。
     /// </summary>
     public sealed class ScaleState
     {
         private readonly Dictionary<string, AxisRange?> _ranges = new Dictionary<string, AxisRange?>(StringComparer.Ordinal);
         private double? _deviationScale;
+        private bool _isDeviationScaleUserSet;
         private IndexAxisMode _indexAxis = IndexAxisMode.PointNumber;
 
         /// <summary>範囲や偏差スケールが変わった。</summary>
@@ -57,7 +60,10 @@ namespace TpcVisualLogging.ViewModels.Scales
 
         public IReadOnlyDictionary<string, AxisRange?> Ranges => _ranges;
 
-        /// <summary>真円精度の偏差スケール（それ以外の解析では null）。</summary>
+        /// <summary>
+        /// 真円精度の偏差スケール（それ以外の解析と、まだ決めていないときは null）。
+        /// ここに入れるのは利用者が決めた値（入力欄、Ctrl + ホイール、「データに合わせる」）で、入れると <see cref="IsDeviationScaleUserSet"/> が true になる。
+        /// </summary>
         public double? DeviationScale
         {
             get => _deviationScale;
@@ -68,11 +74,50 @@ namespace TpcVisualLogging.ViewModels.Scales
                     throw new ArgumentOutOfRangeException(nameof(value), "偏差スケールは 0 より大きくする。");
                 }
 
+                _isDeviationScaleUserSet = true;
                 if (_deviationScale != value)
                 {
                     _deviationScale = value;
                     OnChanged();
                 }
+            }
+        }
+
+        /// <summary>偏差スケールを利用者が決めたか（決めたあとは、半径を変えても初期値で上書きしない。FR-022）。</summary>
+        public bool IsDeviationScaleUserSet => _isDeviationScaleUserSet;
+
+        /// <summary>
+        /// 偏差スケールの初期値（半径 ÷ 1000。半径が空なら null）を入れる。利用者がもう決めていれば何もしない（FR-022、ADR-019）。
+        /// </summary>
+        public void SuggestDeviationScale(double? value)
+        {
+            if (_isDeviationScaleUserSet)
+            {
+                return;
+            }
+
+            if (value.HasValue && !(value.Value > 0))
+            {
+                value = null;
+            }
+
+            if (_deviationScale != value)
+            {
+                _deviationScale = value;
+                OnChanged();
+            }
+        }
+
+        /// <summary>
+        /// 利用者が偏差スケールの入力欄を空にした。まだ決めていないのと同じ扱いに戻す（次に半径を変えたら初期値を入れる）。
+        /// </summary>
+        public void ClearDeviationScale()
+        {
+            _isDeviationScaleUserSet = false;
+            if (_deviationScale.HasValue)
+            {
+                _deviationScale = null;
+                OnChanged();
             }
         }
 
@@ -129,7 +174,7 @@ namespace TpcVisualLogging.ViewModels.Scales
             }
         }
 
-        /// <summary>指定した軸だけを自動に戻す（グラフをダブルクリックしたとき、そのグラフの軸。FR-035）。</summary>
+        /// <summary>指定した軸だけを初めの表示範囲（自動）に戻す（グラフをダブルクリックしたとき、そのグラフの軸。FR-035）。</summary>
         public void ResetAxes(params string[] axes)
         {
             if (axes == null || axes.Length == 0)
@@ -161,6 +206,35 @@ namespace TpcVisualLogging.ViewModels.Scales
             return value;
         }
 
+        /// <summary>
+        /// 1・2・5 の刻み（…0.5、1、2、5、10、20、50…）で、<paramref name="value"/> 以上の最小の値（偏差スケールの「データに合わせる」。FR-022）。
+        /// 0 以下や数値でなければ NaN。
+        /// </summary>
+        public static double CeilTo125(double value)
+        {
+            if (!(value > 0) || double.IsInfinity(value))
+            {
+                return double.NaN;
+            }
+
+            int exponent = (int)Math.Floor(Math.Log10(value));
+            for (int e = exponent - 1; e <= exponent + 1; e++)
+            {
+                foreach (var m in Mantissas)
+                {
+                    double candidate = Math.Round(m * Math.Pow(10, e), 12);
+
+                    // 小数の誤差で、刻みの上の値（20 など）を次の刻みへ上げないよう、相対で少しの幅を持たせる
+                    if (candidate >= value * (1 - 1e-12))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            return double.NaN;
+        }
+
         private static readonly double[] Mantissas = { 1, 2, 5 };
 
         private static double NextOnSequence(double value, bool up)
@@ -182,7 +256,7 @@ namespace TpcVisualLogging.ViewModels.Scales
                 : candidates.Where(c => c < value - eps).Max();
         }
 
-        /// <summary>すべての軸を自動に戻す（偏差スケールは残す）。</summary>
+        /// <summary>すべての軸を初めの表示範囲（自動）に戻す（帯の「表示範囲を元に戻す」。偏差スケールは解析の設定なので残す）。</summary>
         public void ResetAxes()
         {
             if (_ranges.Count == 0)
@@ -194,7 +268,7 @@ namespace TpcVisualLogging.ViewModels.Scales
             OnChanged();
         }
 
-        /// <summary>中身を写す（保存した目盛の呼び出しなど）。</summary>
+        /// <summary>中身を写す（状態のファイルから開くときなど）。</summary>
         public void CopyFrom(ScaleState other)
         {
             _ranges.Clear();
@@ -204,6 +278,7 @@ namespace TpcVisualLogging.ViewModels.Scales
             }
 
             _deviationScale = other._deviationScale;
+            _isDeviationScaleUserSet = other._isDeviationScaleUserSet;
             _indexAxis = other._indexAxis;
             OnChanged();
         }

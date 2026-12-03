@@ -10,12 +10,13 @@
     - 並べる: 同じ解析のグラフを左右に 2 つ。見出しにそれぞれのファイル名。自動の軸は左右でそろう（ViewModel が行う）。
     - 重ねる: 解析の ViewModel が作った重ねたグラフを、同じグラフの部品で 1 つ出す。
     右の帯: 比べているときは「左／右」の切り替えで、データと解析の設定を 1 つ分だけ出す（ADR-018）。
-    比べる（相手のタブを選ぶ、比べ方、横軸のずらし量、やめる）、目盛（1 つだけ）。
-    解析ごとの部品（グラフ、解析の設定、目盛）は [AnalysisView] の印で選ぶ（AnalysisPartSelector）。
+    帯の並びは データ → 解析の設定 → 「解析」 → 表示 → 比べる（相手のタブを選ぶ、比べ方、横軸のずらし量、やめる） → 目盛（1 つだけ）（ADR-019）。
+    解析ごとの部品（グラフ、解析の設定、表示、目盛）は [AnalysisView] の印で選ぶ（AnalysisPartSelector）。
   -->
   <UserControl.Resources>
     <comp:AnalysisPartSelector x:Key="ChartsPart" Part="Charts" />
     <comp:AnalysisPartSelector x:Key="SettingsPart" Part="Settings" />
+    <comp:AnalysisPartSelector x:Key="DisplayPart" Part="Display" />
     <comp:AnalysisPartSelector x:Key="ScalePart" Part="Scale" />
     <Style x:Key="SideHeader" TargetType="TextBlock">
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -108,6 +109,9 @@
         <ContentControl Content="{Binding BandViewModel}" ContentTemplateSelector="{StaticResource SettingsPart}" />
         <views:AnalysisRunPanel DataContext="{Binding BandViewModel}" />
 
+        <!-- 表示（列の表示・非表示、横軸の選び方。比べるときも 1 つだけで、両方に効く。ADR-019） -->
+        <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource DisplayPart}" />
+
         <!-- 比べる（FR-032〜FR-034a。このタブにデータを読み込んでから） -->
         <StackPanel Visibility="{Binding ViewModel.HasData, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.Compare_Header}" />
@@ -149,7 +153,7 @@
               <TextBlock Style="{StaticResource FieldLabel}">
                 <Run Text="{x:Static loc:Strings.Compare_OffsetHeader}" /><Run Text="{Binding Comparison.XOffsetUnit, Mode=OneWay, StringFormat=（{0}）}" />
               </TextBlock>
-              <!-- 数値の入力欄（ピッタリ合わせる）と、▲▼・ホイール（マウスで少しずつ。1 刻みは 1 点ぶん。Shift で 10 刻み。MVP の確認 #18） -->
+              <!-- 数値の入力欄（ピッタリ合わせる）と、▲▼（1 刻み）・入力欄の上のホイール（10 刻み。Shift で 1 刻み）。1 刻みは 1 点ぶん（FR-034a、ADR-019） -->
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
@@ -163,20 +167,20 @@
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideLeft}" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Left" Margin="0,2" Tag="Left"
-                         PreviewMouseWheel="OnOffsetMouseWheel"
+                         PreviewMouseWheel="OnOffsetMouseWheel" ToolTip="{x:Static loc:Strings.Compare_OffsetBoxTip}"
                          Text="{Binding Comparison.PrimaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
                 <RepeatButton Grid.Row="0" Grid.Column="2" Content="▲" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
-                              AutomationProperties.AutomationId="Compare.Offset.Left.Up" Command="{Binding Comparison.PrimaryOffsetUpCommand}" />
+                              AutomationProperties.AutomationId="Compare.Offset.Left.Up" ToolTip="{x:Static loc:Strings.Compare_OffsetUpTip}" Command="{Binding Comparison.PrimaryOffsetUpCommand}" />
                 <RepeatButton Grid.Row="0" Grid.Column="3" Content="▼" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
-                              AutomationProperties.AutomationId="Compare.Offset.Left.Down" Command="{Binding Comparison.PrimaryOffsetDownCommand}" />
+                              AutomationProperties.AutomationId="Compare.Offset.Left.Down" ToolTip="{x:Static loc:Strings.Compare_OffsetDownTip}" Command="{Binding Comparison.PrimaryOffsetDownCommand}" />
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Compare_SideRight}" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.AutomationId="Compare.Offset.Right" Margin="0,2" Tag="Right"
-                         PreviewMouseWheel="OnOffsetMouseWheel"
+                         PreviewMouseWheel="OnOffsetMouseWheel" ToolTip="{x:Static loc:Strings.Compare_OffsetBoxTip}"
                          Text="{Binding Comparison.SecondaryOffsetText, UpdateSourceTrigger=PropertyChanged}" />
                 <RepeatButton Grid.Row="1" Grid.Column="2" Content="▲" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
-                              AutomationProperties.AutomationId="Compare.Offset.Right.Up" Command="{Binding Comparison.SecondaryOffsetUpCommand}" />
+                              AutomationProperties.AutomationId="Compare.Offset.Right.Up" ToolTip="{x:Static loc:Strings.Compare_OffsetUpTip}" Command="{Binding Comparison.SecondaryOffsetUpCommand}" />
                 <RepeatButton Grid.Row="1" Grid.Column="3" Content="▼" Padding="6,0" Margin="2,2,0,2" Delay="400" Interval="80"
-                              AutomationProperties.AutomationId="Compare.Offset.Right.Down" Command="{Binding Comparison.SecondaryOffsetDownCommand}" />
+                              AutomationProperties.AutomationId="Compare.Offset.Right.Down" ToolTip="{x:Static loc:Strings.Compare_OffsetDownTip}" Command="{Binding Comparison.SecondaryOffsetDownCommand}" />
               </Grid>
               <TextBlock Text="{x:Static loc:Strings.Compare_OffsetError}" Foreground="#C42B1C" TextWrapping="Wrap"
                          Visibility="{Binding Comparison.HasOffsetError, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
@@ -187,7 +191,7 @@
           </StackPanel>
         </StackPanel>
 
-        <!-- 目盛（比べるときも 1 つだけ。FR-033）。軸ごとの数値・自動に戻す・保存した目盛（共通。US4）と、解析ごとの目盛の部品 -->
+        <!-- 目盛（比べるときも 1 つだけ。FR-033）。「表示範囲を元に戻す」（共通。ADR-019）と、解析ごとの目盛の部品（今はない） -->
         <views:ScaleBandView DataContext="{Binding ViewModel}"
                              Visibility="{Binding ViewModel.HasData, Converter={StaticResource BoolToVisibility}}" />
         <ContentControl Content="{Binding ViewModel}" ContentTemplateSelector="{StaticResource ScalePart}" />

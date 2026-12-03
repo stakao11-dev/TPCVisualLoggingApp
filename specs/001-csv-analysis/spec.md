@@ -6,7 +6,7 @@
 
 **Status**: Approved
 
-**Input**: User description: "spec 001 の草案を作って"。根拠は [ADR-001](../../docs/02_design/decisions/ADR-001_phase1-scope.md)（第 1 段階の範囲と spec の分け方）、[ADR-006](../../docs/02_design/decisions/ADR-006_no-point-limit.md)（点数の上限をなくす）、[ADR-008](../../docs/02_design/decisions/ADR-008_screen-layout.md)（画面の並べ方）、[ADR-010](../../docs/02_design/decisions/ADR-010_multicolumn-csv-import.md)（多列の CSV の読み込み）、[ADR-011](../../docs/02_design/decisions/ADR-011_spec001-tpcexcel-parity.md)（TPC-Excel から引き継ぐ範囲、状態の保存、結果の CSV 出力）、[ADR-012](../../docs/02_design/decisions/ADR-012_ui-language.md)（画面の言語）、[ADR-014](../../docs/02_design/decisions/ADR-014_confirm-unsaved-on-exit.md)（閉じるときの保存の確認）、[ADR-016](../../docs/02_design/decisions/ADR-016_analysis-first-flow.md)（解析を先に選び、そのタブにデータを読み込む）、[ADR-017](../../docs/02_design/decisions/ADR-017_control-cycle-unit.md)（制御周期の単位）、[ADR-018](../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)（比べる相手はほかのタブから選び、横軸の起点を合わせる）、[ADR-019](../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)（目盛はマウスで動かし、偏差スケールは要求精度から決める）。ADR-014、016〜019 は Approved のあとの変更。
+**Input**: User description: "spec 001 の草案を作って"。根拠は [ADR-001](../../docs/02_design/decisions/ADR-001_phase1-scope.md)（第 1 段階の範囲と spec の分け方）、[ADR-006](../../docs/02_design/decisions/ADR-006_no-point-limit.md)（点数の上限をなくす）、[ADR-008](../../docs/02_design/decisions/ADR-008_screen-layout.md)（画面の並べ方）、[ADR-010](../../docs/02_design/decisions/ADR-010_multicolumn-csv-import.md)（多列の CSV の読み込み）、[ADR-011](../../docs/02_design/decisions/ADR-011_spec001-tpcexcel-parity.md)（TPC-Excel から引き継ぐ範囲、状態の保存、結果の CSV 出力）、[ADR-012](../../docs/02_design/decisions/ADR-012_ui-language.md)（画面の言語）、[ADR-014](../../docs/02_design/decisions/ADR-014_confirm-unsaved-on-exit.md)（閉じるときの保存の確認）、[ADR-016](../../docs/02_design/decisions/ADR-016_analysis-first-flow.md)（解析を先に選び、そのタブにデータを読み込む）、[ADR-017](../../docs/02_design/decisions/ADR-017_control-cycle-unit.md)（制御周期の単位）、[ADR-018](../../docs/02_design/decisions/ADR-018_compare-across-tabs.md)（比べる相手はほかのタブから選び、横軸の起点を合わせる）、[ADR-019](../../docs/02_design/decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)（目盛はマウスで動かし、偏差スケールは要求精度から決める）、[ADR-020](../../docs/02_design/decisions/ADR-020_maximize-chart-and-band-layout.md)（1 つのグラフを広く出す切り替え）。ADR-014、016〜020 は Approved のあとの変更。
 
 ## 概要
 
@@ -118,6 +118,7 @@
 4. **Given** 真円精度のタブで半径を入れた状態, **When** 偏差スケールをまだ自分で入れていない, **Then** 偏差スケールに半径 ÷ 1000 が入る。「解析」のあとで「データに合わせる」を押すと、すべての点が破線の内側に入る最小の値（1・2・5 の刻みで切り上げた値）になる。
 5. **Given** 解析のグラフ, **When** グラフを見る, **Then** 今の目盛の値がグラフの隅に書かれている（プリントスクリーンで写したときにも残る）。
 6. **Given** 直線精度の軸別直線精度, **When** 目盛を変える, **Then** 横軸は 3 つのグラフで共通に変わり、縦軸はグラフごとに変えられる。
+7. **Given** 直線精度のグラフ（軌跡と L・Ex・Ey）, **When** グラフの隅の「最大化」を押す, **Then** そのグラフだけがグラフの場所いっぱいに出る。もう一度押すと、すべてのグラフが大きくする前の並びで出る（FR-031a、ADR-020）。
 
 ---
 
@@ -258,7 +259,8 @@
 - **FR-028**: アプリは、基準直線の始点 (X, Y)、終点 (X, Y)、解析する範囲（開始と終了の点の番号）の入力を受け付けなければならない。
 - **FR-029**: アプリは、直線精度のタブにデータを読み込んだとき、始点に最初の点、終点に最後の点、範囲にデータ全体を初期値として入れなければならない。初期値が目安であり、利用者が直す前提の値であることを画面で分かるようにする。
 - **FR-030**: アプリは、範囲の各点から基準直線へ垂線を下ろした誤差のベクトルの X 成分 Ex、Y 成分 Ey と、長さ L = √(Ex² + Ey²) を求めなければならない（TPC-Excel と同じ式。L は常に正）。
-- **FR-031**: アプリは、軌跡（範囲の点と理想直線）と、軸別直線精度（L、Ex、Ey の 3 段。横軸は点の番号で 3 段共通、縦軸は pls）を、1 つの画面で同時に表示しなければならない（ADR-008）。
+- **FR-031**: アプリは、軌跡（範囲の点と理想直線）と、軸別直線精度（L、Ex、Ey の 3 段。横軸は点の番号で 3 段共通、縦軸は pls）を、1 つの画面で同時に表示しなければならない（ADR-008）。初めはすべてのグラフを同時に出し、利用者が 1 つのグラフだけを一時的に広く出すことはできる（FR-031a）。
+- **FR-031a**: アプリは、複数のグラフを 1 つの画面に出す解析（直線精度）で、各グラフの隅のボタンで、そのグラフだけをグラフの場所いっぱいに出し、もう一度押すとすべてのグラフに戻せるようにしなければならない（[ADR-020](../../docs/02_design/decisions/ADR-020_maximize-chart-and-band-layout.md)）。比べて並べるときは、左右の同じグラフを一緒に大きくする。重ねるときは、重ねたグラフで同じように切り替える。目盛は変えない（ほかのグラフを隠していても、L・Ex・Ey の横軸は共通のまま）。元に戻したら、境界は大きくする前の位置に戻す。どのグラフを大きくしているかはタブを切り替えても残すが、状態のファイルには入れない。
 
 #### 比べる
 
@@ -353,6 +355,7 @@
 - **横軸の起点を自動で合わせる**: 動き始めを自動で見つけて合わせるのは spec 003 で、#15 の「動いている範囲を選ぶ」と合わせて行う（ADR-018）。そのため spec 003 では、サーボ応答精度にも範囲を持たせ、範囲の始まりを起点にした横軸をサーボ応答精度にも使えるようにし、動き始めの見つけ方を比べる 2 つのデータで同じにする。マウスでグラフの線をつかんでずらす操作は入れない（backlog B-009）。
 - **取得（spec 002）の入口**: 解析のタブの中から取得を始める（ADR-016）。何を記録するかを解析ごとに変えるかは spec 002 で決める。
 - **マウス操作の細部**: FR-035 のとおり（ADR-019）。ホイールの 1 段の倍率など、細かい値は実装で決める。
+- **1 つのグラフを広く出す**（2026-12-03。Approved の spec の変更。ADR-020）: 直線精度で、グラフの隅のボタンで 1 つだけを広く出せるようにした（FR-031a）。ボタンの絵とツールチップの文は実装で決める。帯の項目が増えたときの整理（グラフの見え方の操作をグラフの側へ、帯の節の開け閉め、「解析」ボタンの固定）は spec 003 で行う（backlog B-010）。spec 001 の帯の並びは ADR-019 のまま。
 - **TPC-Excel との違いの表示**: 違いが出る場面でその場に注記を出し、あわせて一覧を画面から見られるようにする。表示の場所と文は `/speckit-plan` で決める。
 - **動作環境**: Windows の PC で、Excel がなくても動く（constitution「技術的な制約」）。インターネットにつながっていなくても、すべての機能が使える。
 - **利用者向けの説明書**: 2 つの言語で用意するかは決めておらず、この spec の範囲に入れない（ADR-012）。
