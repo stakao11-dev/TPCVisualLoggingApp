@@ -55,3 +55,9 @@
 - **plan**（[research.md](../../../specs/001-csv-analysis/research.md) R18、[data-model.md](../../../specs/001-csv-analysis/data-model.md)）: `Workspace.IsDirty` を、作業全体の変更と、解析ごとの変更（`AnalysisInstance` ごとの印）に分ける。
 - **E2E**: 確認の画面に AutomationId を付ける（[contracts/ui-automation.md](../../../specs/001-csv-analysis/contracts/ui-automation.md)）。ViewModel のテストで、変更の数え方と 3 つの選択の動きを確かめる。
 - **spec 002**: 取得したデータも、作業全体の変更に数える。
+
+## 追記（2026-12-03）: 作業全体の変更の数え方を ADR-016 に合わせて読み替える（追記の漏れを補う）
+
+- [ADR-016](ADR-016_analysis-first-flow.md)（2026-12-01）で、左のデータの一覧をなくし、データは解析のタブのものになった。
+- そのため、「『保存していない変更』の範囲」の表の作業全体の変更は、「データを開く・閉じる」を**「解析のタブにデータを読み込む・置き換える」**に読み替える。「CSV を開いただけでも、作業全体の変更に数える（データの一覧に加わり…）」も、**「タブに CSV を読み込んだだけでも数える」**に読み替える。
+- spec 001 の FR-039a は、この読み替えで直してある（2026-12-01。ADR-016 の「影響」）。この ADR のほかの決定は変わらない。

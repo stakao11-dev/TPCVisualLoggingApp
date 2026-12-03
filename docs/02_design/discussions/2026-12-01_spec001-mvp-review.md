@@ -1,9 +1,9 @@
 # 検討: spec 001 の MVP（User Story 1）を画面で確かめて気づいた点
 
-- **ステータス**: 検討中（検討中 / 決定済み / 見送り）
+- **ステータス**: 決定済み（検討中 / 決定済み / 見送り）。#1〜#34 の直し方はすべて決まった。spec 003 に回した点（#10、#15、#21、#32）は spec 003 で扱う
 - **作成日**: 2026-12-01
 - **関係者**: Shunsuke
-- **決定の記録**: （直し方が決まったら書く）
+- **決定の記録**: [ADR-016](../decisions/ADR-016_analysis-first-flow.md)（#3、#4）、[ADR-017](../decisions/ADR-017_control-cycle-unit.md)（#8）、[ADR-018](../decisions/ADR-018_compare-across-tabs.md)（#16、#17、#18）、[ADR-019](../decisions/ADR-019_scale-by-mouse-and-deviation-scale.md)（#23〜#27）、[ADR-020](../decisions/ADR-020_maximize-chart-and-band-layout.md)（#31、#32）。ほかは spec を変えずに直したか、spec 003 に回した（各行の「直し方」）
 
 ## 何を決めたいか
 

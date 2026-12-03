@@ -522,7 +522,7 @@ Task: "T054 LinearityCalculator in src/TpcVisualLogging.Analysis/Linearity/"
 2. US1 → TPC-Excel と同じ解析（MVP）
 3. US2 → 多列の CSV
 4. US3 → 比べる
-5. US4 → 目盛の操作と保存
+5. US4 → 目盛のマウス操作（ADR-019）と、1 つのグラフを広く出す切り替え（ADR-020）
 6. US5 → 状態の保存と閉じるときの確認
 7. US6 → 結果の CSV
 8. US7 → 言語の設定と訳し漏れの確認

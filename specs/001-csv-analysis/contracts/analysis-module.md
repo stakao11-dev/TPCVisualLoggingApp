@@ -9,7 +9,7 @@ constitution 原則 III（新しい解析は、既存の解析や取得・表示
 | 層 | 部品 | 中身 | 依存してよいもの |
 |---|---|---|---|
 | 計算 | `TpcVisualLogging.Analysis` | 解析の設定と列の値から結果を求める純粋な計算 | `Data` だけ |
-| ViewModel | `TpcVisualLogging.ViewModels` | 解析の設定の入力欄、「解析」、結果からグラフのモデルを作る | `Data`、`Analysis`、`Localization` |
+| ViewModel | `TpcVisualLogging.ViewModels` | 解析の設定の入力欄、「解析」、結果からグラフのモデルを作る | `Data`、`Analysis`、`Persistence`、`Localization` |
 | 画面 | `TpcVisualLogging.App` | 解析の画面（XAML）。グラフのモデルを `Plotting` で描く | すべて |
 
 ## 計算の層
@@ -74,7 +74,7 @@ public partial class LinearityDisplayView : UserControl { }
 1. `Analysis` に、設定、結果、`IAnalysisCalculator` の実装を足す。
 2. `ViewModels` に、`AnalysisViewModelBase` を継いだ ViewModel と `IAnalysisModule` の実装を足す。
 3. `Localization` の 2 つの resx に、文字列を足す（resx はファイルへの追記）。
-4. `App` に、`[AnalysisView]` を付けた画面の部品（グラフ、解析の設定、必要なら目盛）を足す。
+4. `App` に、`[AnalysisView]` を付けた画面の部品（グラフ、解析の設定、必要なら表示と目盛）を足す。
 5. テストを足す。
 
 ## 確かめること
