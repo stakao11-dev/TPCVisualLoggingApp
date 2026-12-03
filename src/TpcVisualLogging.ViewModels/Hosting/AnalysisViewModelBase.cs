@@ -25,6 +25,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     {
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
         private IReadOnlyList<ChartModel> _ownCharts = Array.Empty<ChartModel>();
+        private string? _maximizedChart;
         private AnalysisViewModelBase? _comparePeer;
         private double _displayXOffset;
         private AnalysisViewModelBase? _comparePartner;
@@ -177,6 +178,13 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
         /// <summary>グラフの境界の位置（直線精度の軌跡と L・Ex・Ey など。MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
+
+        /// <summary>1 つだけ広く出しているグラフの名前（ADR-020。並べるときは <see cref="ComparisonState"/> が左右で同じにする）。</summary>
+        public string? MaximizedChart
+        {
+            get => _maximizedChart;
+            set => SetProperty(ref _maximizedChart, value);
+        }
 
         /// <summary>この解析だけから作ったグラフのモデル（相手とそろえる前。「重ねる」や相手のそろえ方に使う）。</summary>
         public IReadOnlyList<ChartModel> OwnCharts => _ownCharts;

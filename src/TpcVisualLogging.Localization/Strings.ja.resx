@@ -504,6 +504,12 @@
   <data name="Scale_ResetTip" xml:space="preserve">
     <value>すべてのグラフの軸を初めの表示範囲に戻します。グラフをダブルクリックしても戻せます。</value>
   </data>
+  <data name="Chart_MaximizeTip" xml:space="preserve">
+    <value>このグラフだけを広く表示</value>
+  </data>
+  <data name="Chart_RestoreAllTip" xml:space="preserve">
+    <value>すべてのグラフを表示</value>
+  </data>
   <data name="Analysis_DisplayHeader" xml:space="preserve">
     <value>表示</value>
   </data>

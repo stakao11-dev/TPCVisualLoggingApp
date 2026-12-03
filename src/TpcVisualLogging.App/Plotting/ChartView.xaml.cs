@@ -47,6 +47,9 @@ namespace TpcVisualLogging.App.Plotting
             Plot.PreviewMouseMove += OnMouseMove;
             Plot.PreviewMouseUp += OnMouseUp;
             Plot.LostMouseCapture += (_, __) => EndDrag(commit: true);
+
+            // 「最大化」のボタンの AutomationId は、グラフの AutomationId（Analysis.Chart.<名前>）に .Maximize を付ける（ADR-020）
+            Loaded += (_, __) => AutomationProperties.SetAutomationId(MaximizeButton, AutomationProperties.GetAutomationId(this) + ".Maximize");
         }
 
         public ChartModel? Model

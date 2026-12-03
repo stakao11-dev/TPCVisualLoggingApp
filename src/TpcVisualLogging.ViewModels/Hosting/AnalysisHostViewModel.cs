@@ -36,6 +36,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>並べるときの左右の境界の位置（MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
 
+        /// <summary>タブの画面（左右の並び）にはグラフを直に置かないので、使わない（グラフの最大化は解析の側で持つ。ADR-020）。</summary>
+        public string? MaximizedChart { get; set; }
+
         public IAnalysisModule Module { get; }
 
         /// <summary>解析の ViewModel。タブを切り替えても作り直さない（FR-014）。</summary>

@@ -28,6 +28,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     public sealed class ComparisonState : ObservableObject, IDisposable
     {
         private readonly ScaleState _secondaryOwnScale;
+        private readonly string? _secondaryOwnMaximizedChart;
         private CompareMode _mode;
         private bool _canOverlay = true;
         private string _overlayUnavailableReason = string.Empty;
@@ -58,6 +59,10 @@ namespace TpcVisualLogging.ViewModels.Hosting
             _secondaryOwnScale = Secondary.Scale;
             Secondary.Scale = Primary.Scale;
             Secondary.CopyDisplayOptionsFrom(Primary);
+
+            // 1 つだけ広く出すグラフも左右で同じにする（ADR-020）。相手の並びは、やめたときに戻す
+            _secondaryOwnMaximizedChart = Secondary.MaximizedChart;
+            Secondary.MaximizedChart = Primary.MaximizedChart;
             Primary.ComparePartner = Secondary;
             Secondary.ComparePartner = Primary;
             Overlay = new OverlayChartsViewModel(primary.GetType()) { Scale = Primary.Scale };
@@ -299,8 +304,9 @@ namespace TpcVisualLogging.ViewModels.Hosting
             Primary.DisplayXOffset = 0;
             Secondary.DisplayXOffset = 0;
 
-            // 相手のタブは、比べる前の目盛に戻る（FR-033）
+            // 相手のタブは、比べる前の目盛と、比べる前のグラフの並びに戻る（FR-033、ADR-020）
             Secondary.Scale = _secondaryOwnScale;
+            Secondary.MaximizedChart = _secondaryOwnMaximizedChart;
         }
 
         private void ApplyOffsets()
@@ -340,6 +346,11 @@ namespace TpcVisualLogging.ViewModels.Hosting
         {
             // 表示だけの設定（サーボ応答精度の列の表示・非表示など）は、主に合わせる
             Secondary.CopyDisplayOptionsFrom(Primary);
+            if (e.PropertyName == nameof(AnalysisViewModelBase.MaximizedChart))
+            {
+                Secondary.MaximizedChart = Primary.MaximizedChart;
+            }
+
             OnAnyChanged(e);
         }
 
@@ -349,6 +360,12 @@ namespace TpcVisualLogging.ViewModels.Hosting
             {
                 SecondaryDatasetReplaced?.Invoke(this, EventArgs.Empty);
                 return;
+            }
+
+            if (e.PropertyName == nameof(AnalysisViewModelBase.MaximizedChart))
+            {
+                // 並べるときは、どちらの側で押しても左右の同じグラフを一緒に大きくする（ADR-020）
+                Primary.MaximizedChart = Secondary.MaximizedChart;
             }
 
             OnAnyChanged(e);
@@ -414,6 +431,7 @@ namespace TpcVisualLogging.ViewModels.Hosting
     {
         private IReadOnlyList<ChartModel> _charts = Array.Empty<ChartModel>();
         private bool _hasApplied;
+        private string? _maximizedChart;
 
         public OverlayChartsViewModel(Type analysisViewModelType)
         {
@@ -422,6 +440,13 @@ namespace TpcVisualLogging.ViewModels.Hosting
 
         /// <summary>重ねたグラフの境界の位置（MVP の確認 #22）。</summary>
         public IDictionary<string, double[]> SplitLayout { get; } = new Dictionary<string, double[]>();
+
+        /// <summary>重ねたグラフで 1 つだけ広く出しているグラフの名前（ADR-020。主・相手の並びとは別に持つ）。</summary>
+        public string? MaximizedChart
+        {
+            get => _maximizedChart;
+            set => SetProperty(ref _maximizedChart, value);
+        }
 
         /// <summary>目盛（主の目盛。重ねたグラフの上でマウスで変えた範囲の書き戻し先。FR-035）。</summary>
         public ScaleState? Scale { get; internal set; }

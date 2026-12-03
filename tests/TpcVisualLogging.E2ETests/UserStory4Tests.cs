@@ -137,6 +137,99 @@ namespace TpcVisualLogging.E2ETests
             Assert.That(typeNames, Is.Empty, "部品の型の名前が画面に出ていない");
         }
 
+        /// <summary>
+        /// 直線精度で、グラフの隅の「最大化」で 1 つだけを広く出し、もう一度押すと前の並びに戻る（T168。FR-031a、ADR-020、受け入れ条件 7）。
+        /// </summary>
+        [Test]
+        public void Linearity_MaximizeOneChart_AndRestoreLayout()
+        {
+            using var session = AppSession.Launch();
+            session.Click("StartPage.Open.Linearity");
+            session.OpenCsv(Sample("linsmpl1.csv"));
+            session.Click("Analysis.Run");
+            string[] names = { "Locus", "L", "Ex", "Ey" };
+            Assert.That(session.Find("Analysis.Chart.Ey"), Is.Not.Null);
+
+            // 境界を動かしてから試す（元に戻したときに、動かしたあとの位置に戻ること）
+            int locusWidth = session.Find("Analysis.Chart.Locus")!.BoundingRectangle.Width;
+            var splitter = session.Find("Analysis.Splitter.Locus")!.BoundingRectangle;
+            var grip = new Point(splitter.Left + (splitter.Width / 2), splitter.Top + (splitter.Height / 2));
+            Mouse.MoveTo(grip);
+            Mouse.Down(MouseButton.Left);
+            Mouse.MoveTo(new Point(grip.X - 40, grip.Y));
+            Mouse.MoveTo(new Point(grip.X - 80, grip.Y));
+            Mouse.Up(MouseButton.Left);
+            System.Threading.Thread.Sleep(300);
+
+            Assert.That(session.Find("Analysis.Chart.Locus")!.BoundingRectangle.Width, Is.LessThan(locusWidth - 40), "境界を動かした");
+
+            var before = names.ToDictionary(n => n, n => session.Find("Analysis.Chart." + n)!.BoundingRectangle);
+            var area = Rectangle.FromLTRB(before["Locus"].Left, before["L"].Top, before["Ey"].Right, before["Ey"].Bottom);
+
+            var button = session.Find("Analysis.Chart.Ex.Maximize")?.AsToggleButton();
+            Assert.That(button, Is.Not.Null, "複数のグラフを出す解析では、グラフの隅に「最大化」がある");
+            Assert.That(button!.ToggleState, Is.EqualTo(FlaUI.Core.Definitions.ToggleState.Off));
+            button.Toggle();
+
+            var ex = AppSessionExtensions.WaitFor(() =>
+            {
+                var r = session.Find("Analysis.Chart.Ex")!.BoundingRectangle;
+                return r.Width > before["Ex"].Width + 100 ? (object)r : null;
+            }, 5);
+            Assert.That(ex, Is.Not.Null, "Ex が広くなる");
+            var big = session.Find("Analysis.Chart.Ex")!.BoundingRectangle;
+            Assert.That(big.Left, Is.EqualTo(area.Left).Within(3), "グラフの場所いっぱい（左）");
+            Assert.That(big.Right, Is.EqualTo(area.Right).Within(3), "グラフの場所いっぱい（右）");
+            Assert.That(big.Top, Is.EqualTo(area.Top).Within(3), "グラフの場所いっぱい（上）");
+            Assert.That(big.Bottom, Is.EqualTo(area.Bottom).Within(3), "グラフの場所いっぱい（下）");
+            foreach (var other in new[] { "Locus", "L", "Ey" })
+            {
+                Assert.That(session.WaitUntilGone("Analysis.Chart." + other, 3), Is.True, other + " は見えない");
+            }
+
+            Assert.That(session.WaitUntilGone("Analysis.Splitter.Locus", 3), Is.True, "境界も隠す");
+            Assert.That(session.Find("Analysis.Chart.Ex.Maximize")!.AsToggleButton().ToggleState,
+                Is.EqualTo(FlaUI.Core.Definitions.ToggleState.On), "今の状態は切り替えの状態で読める");
+
+            session.Find("Analysis.Chart.Ex.Maximize")!.AsToggleButton().Toggle();
+            Assert.That(session.Find("Analysis.Chart.Locus", 5), Is.Not.Null);
+            System.Threading.Thread.Sleep(300);
+            foreach (var n in names)
+            {
+                var r = session.Find("Analysis.Chart." + n)!.BoundingRectangle;
+                Assert.That(r.Left, Is.EqualTo(before[n].Left).Within(2), n + " の位置が前と同じ");
+                Assert.That(r.Top, Is.EqualTo(before[n].Top).Within(2), n + " の位置が前と同じ");
+                Assert.That(r.Width, Is.EqualTo(before[n].Width).Within(2), n + " の大きさが前と同じ");
+                Assert.That(r.Height, Is.EqualTo(before[n].Height).Within(2), n + " の大きさが前と同じ");
+            }
+        }
+
+        /// <summary>グラフが 1 つだけの解析には「最大化」を出さない（ADR-020）。</summary>
+        [TestCase("ServoResponse")]
+        [TestCase("Circularity")]
+        public void SingleChartAnalyses_HaveNoMaximize(string analysis)
+        {
+            using var session = AppSession.Launch();
+            AutomationElement chart;
+            if (analysis == "ServoResponse")
+            {
+                chart = OpenServo(session);
+            }
+            else
+            {
+                session.Click("StartPage.Open.Circularity");
+                session.OpenCsv(Sample("cirsmpl2.csv"));
+                session.SetText("Analysis.Settings.Radius", "50000");
+                session.SetText("Analysis.Settings.CenterX", "750000");
+                session.SetText("Analysis.Settings.CenterY", "800000");
+                session.Click("Analysis.Run");
+                chart = session.Find("Analysis.Chart.Main")!;
+            }
+
+            Assert.That(chart, Is.Not.Null);
+            Assert.That(session.Find("Analysis.Chart.Main.Maximize", 2), Is.Null, "グラフが 1 つなら「最大化」はない");
+        }
+
         [Test]
         public void Circularity_DeviationScaleFollowsRadius_AndFitsData()
         {

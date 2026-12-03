@@ -12,8 +12,12 @@
                Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVisibility}}" />
     <plot:ChartView ScaleTarget="{Binding Scale}" Model="{Binding Preview}" AutomationProperties.AutomationId="Analysis.Preview"
                     Visibility="{Binding Preview, Converter={StaticResource NotNullToVisibility}}" />
-    <!-- 軌跡と L・Ex・Ey の境界、L・Ex・Ey の 3 段の境界は動かせる（MVP の確認 #22）。どのグラフも最小の大きさを持つ（FR-031） -->
-    <Grid Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" views:SplitLayout.Key="Linearity.Columns">
+    <!--
+      軌跡と L・Ex・Ey の境界、L・Ex・Ey の 3 段の境界は動かせる（MVP の確認 #22）。どのグラフも最小の大きさを持つ（FR-031）。
+      各グラフの隅の「最大化」で、1 つだけをこの場所いっぱいに出せる（FR-031a、ADR-020）
+    -->
+    <Grid Visibility="{Binding HasApplied, Converter={StaticResource BoolToVisibility}}" views:SplitLayout.Key="Linearity.Columns"
+          views:ChartMaximize.Scope="True">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" MinWidth="160" />
         <ColumnDefinition Width="Auto" />

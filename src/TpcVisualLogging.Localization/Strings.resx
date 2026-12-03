@@ -504,6 +504,12 @@
   <data name="Scale_ResetTip" xml:space="preserve">
     <value>Returns the axes of all charts to their initial range. You can also double-click a chart.</value>
   </data>
+  <data name="Chart_MaximizeTip" xml:space="preserve">
+    <value>Show only this chart</value>
+  </data>
+  <data name="Chart_RestoreAllTip" xml:space="preserve">
+    <value>Show all charts</value>
+  </data>
   <data name="Analysis_DisplayHeader" xml:space="preserve">
     <value>Display</value>
   </data>
