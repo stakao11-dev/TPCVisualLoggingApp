@@ -316,22 +316,45 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for Phase 6b ⚠️
 
-- [ ] T155 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を作り直す。数値の入力と保存した目盛のテストを消し、「表示範囲を元に戻す」ですべての軸が初めの表示範囲に戻ること、横だけ・縦だけの書き戻し（片方の軸の名前だけを書き戻すと、もう片方は変わらない）、直線精度の横軸が 3 つで共通・縦軸がグラフごとであること（FR-036）、今の目盛の値（FR-038）を確かめる
-- [ ] T156 [P] [US4] `UnitTests/ViewModels/DeviationScaleTests.cs` を書く。半径を入れると偏差スケールに半径 ÷ 1000 が入ること（30000 → 30）、利用者が入れたあとは半径を変えても上書きしないこと、半径が空なら空、「データに合わせる」がずれの最大値を 1・2・5 の刻みで切り上げた値になること（まだ「解析」していなければ使えない）、比べるときは 2 つのデータの両方が収まる値になること、偏差スケールを変えても計算し直さないこと（FR-022、FR-027）
-- [ ] T157 [P] [US4] `UnitTests/ViewModels/AxisAlignmentTests.cs` に、ずらし量のホイールが 10 刻み、Shift + ホイールが 1 刻み、▲▼ が 1 刻みであることを足す（FR-034a）
-- [ ] T158 [P] [US4] `E2ETests/UserStory4Tests.cs` を作り直す。保存した目盛のテストを消し、グラフの上のホイール・左ドラッグ・ダブルクリックで目盛が変わって戻ること、`Scale.Reset` で戻ること、真円精度で `Analysis.Settings.Radius` を入れると `Analysis.Settings.DeviationScale` に半径 ÷ 1000 が入り、`Analysis.Settings.FitDeviationScale` で値が変わること
+- [X] T155 [P] [US4] `UnitTests/ViewModels/ScaleEditingTests.cs` を作り直す。数値の入力と保存した目盛のテストを消し、「表示範囲を元に戻す」ですべての軸が初めの表示範囲に戻ること、横だけ・縦だけの書き戻し（片方の軸の名前だけを書き戻すと、もう片方は変わらない）、直線精度の横軸が 3 つで共通・縦軸がグラフごとであること（FR-036）、今の目盛の値（FR-038）を確かめる
+- [X] T156 [P] [US4] `UnitTests/ViewModels/DeviationScaleTests.cs` を書く。半径を入れると偏差スケールに半径 ÷ 1000 が入ること（30000 → 30）、利用者が入れたあとは半径を変えても上書きしないこと、半径が空なら空、「データに合わせる」がずれの最大値を 1・2・5 の刻みで切り上げた値になること（まだ「解析」していなければ使えない）、比べるときは 2 つのデータの両方が収まる値になること、偏差スケールを変えても計算し直さないこと（FR-022、FR-027）
+- [X] T157 [P] [US4] `UnitTests/ViewModels/AxisAlignmentTests.cs` に、ずらし量のホイールが 10 刻み、Shift + ホイールが 1 刻み、▲▼ が 1 刻みであることを足す（FR-034a）
+- [X] T158 [P] [US4] `E2ETests/UserStory4Tests.cs` を作り直す。保存した目盛のテストを消し、グラフの上のホイール・左ドラッグ・ダブルクリックで目盛が変わって戻ること、`Scale.Reset` で戻ること、真円精度で `Analysis.Settings.Radius` を入れると `Analysis.Settings.DeviationScale` に半径 ÷ 1000 が入り、`Analysis.Settings.FitDeviationScale` で値が変わること
 
 ### Implementation for Phase 6b
 
-- [ ] T159 [US4] 保存した目盛を消す（`Persistence/UserSettings/SavedScaleStore.cs` とその DTO は、状態のファイル（US5）で目盛の形を使うなら `ScaleDocument` だけを残す。`ViewModels/Scales/ScaleEditorViewModel.cs` の `ScaleAxisEditor`・`SavedScalesViewModel`、`AnalysisContext.SavedScales`、`MainViewModel` の `savedScales`、`App/Views/ScaleBandView.xaml` の数値の欄と保存、それらのテストと文字列）。T155 を通す
-- [ ] T160 [US4] `App/Plotting/ChartView.xaml.cs` に、左ドラッグでの移動と、軸の目盛の数字の上のホイールでその軸だけの拡大・縮小を足す（真円精度はいつも縦横の両方）。書き戻しは `ScaleState.SetRanges`。T158 を通す
-- [ ] T161 [US4] `CircularityViewModel.cs` で、偏差スケールの初期値（半径 ÷ 1000。利用者が入れていなければ）と「データに合わせる」（`FitDeviationScaleCommand`。比べるときは相手の結果も見る）を作る。`App/Analyses/CircularitySettingsView.xaml` に偏差スケールの入力欄と「データに合わせる」を移し、`CircularityScaleView.xaml` から消す。T156 を通す
-- [ ] T162 [US4] 解析の画面の部品に「表示」（`AnalysisViewPart.Display`）を足し、`AnalysisHostView.xaml` の「解析」ボタンのすぐ下に置く。サーボ応答精度の第 1 列・第 2 列と、直線精度の L・Ex・Ey の横軸の選び方を「表示」に移す（AutomationId は `Display.*`）。帯の「目盛」は「表示範囲を元に戻す」（ツールチップ「グラフをダブルクリックしても戻せます」）だけにする
-- [ ] T163 [US4] 比べるときの横軸のずらし量のホイールを 10 刻み、Shift + ホイールを 1 刻みにし、入力欄と ▲▼ に刻みのツールチップを付ける（`AnalysisHostView.xaml.cs`、ADR-019）。T157 を通す
-- [ ] T164 [US4] Phase 6b で使う文字列を 2 つの resx に足し、使わなくなった文字列（保存した目盛、目盛の最小・最大など）を消す
-- [ ] T165 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 を確かめ直す
+- [X] T159 [US4] 保存した目盛を消す（`Persistence/UserSettings/SavedScaleStore.cs` とその DTO は、状態のファイル（US5）で目盛の形を使うなら `ScaleDocument` だけを残す。`ViewModels/Scales/ScaleEditorViewModel.cs` の `ScaleAxisEditor`・`SavedScalesViewModel`、`AnalysisContext.SavedScales`、`MainViewModel` の `savedScales`、`App/Views/ScaleBandView.xaml` の数値の欄と保存、それらのテストと文字列）。T155 を通す
+- [X] T160 [US4] `App/Plotting/ChartView.xaml.cs` に、左ドラッグでの移動と、軸の目盛の数字の上のホイールでその軸だけの拡大・縮小を足す（真円精度はいつも縦横の両方）。書き戻しは `ScaleState.SetRanges`。T158 を通す
+- [X] T161 [US4] `CircularityViewModel.cs` で、偏差スケールの初期値（半径 ÷ 1000。利用者が入れていなければ）と「データに合わせる」（`FitDeviationScaleCommand`。比べるときは相手の結果も見る）を作る。`App/Analyses/CircularitySettingsView.xaml` に偏差スケールの入力欄と「データに合わせる」を移し、`CircularityScaleView.xaml` から消す。T156 を通す
+- [X] T162 [US4] 解析の画面の部品に「表示」（`AnalysisViewPart.Display`）を足し、`AnalysisHostView.xaml` の「解析」ボタンのすぐ下に置く。サーボ応答精度の第 1 列・第 2 列と、直線精度の L・Ex・Ey の横軸の選び方を「表示」に移す（AutomationId は `Display.*`）。帯の「目盛」は「表示範囲を元に戻す」（ツールチップ「グラフをダブルクリックしても戻せます」）だけにする
+- [X] T163 [US4] 比べるときの横軸のずらし量のホイールを 10 刻み、Shift + ホイールを 1 刻みにし、入力欄と ▲▼ に刻みのツールチップを付ける（`AnalysisHostView.xaml.cs`、ADR-019）。T157 を通す
+- [X] T164 [US4] Phase 6b で使う文字列を 2 つの resx に足し、使わなくなった文字列（保存した目盛、目盛の最小・最大など）を消す
+- [X] T165 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 を確かめ直す（2026-12-03 Shunsuke が確かめた。気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #30〜#32。#30 は T166 で直した。#31 は ADR-020 で Phase 6c、#32 は spec 003（backlog B-010）。T166 の直しも 2026-12-03 Shunsuke が確かめた）
+- [X] T166 [US4] MVP の確認 #30: 解析にない部品（真円精度の「表示」、どの解析にもない目盛の部品）の場所に ViewModel の型の名前が出ていたのを直す（`App/Composition/AnalysisPartSelector.cs` で、部品がないときは何も出さない形を返す）。`E2ETests/UserStory4Tests.cs` に、3 つの解析で帯に型の名前が出ないことを確かめるテストを足す（直す前に失敗することを確かめた）
 
 **Checkpoint**: マウスだけで目盛を変え、偏差スケールを要求精度から決められる
+
+---
+
+## Phase 6c: 1 つのグラフを広く出す（ADR-020、FR-031a）
+
+**Goal**: 複数のグラフを出す解析（直線精度）で、各グラフの隅のボタンで 1 つだけをグラフの場所いっぱいに出し、もう一度押すとすべてのグラフに戻せる（[ADR-020](../../docs/02_design/decisions/ADR-020_maximize-chart-and-band-layout.md)、FR-031、FR-031a、User Story 4 の受け入れ条件 7）
+
+**Independent Test**: 直線精度で Ex の「最大化」を押すと Ex だけが広く出て、もう一度押すと境界の位置も含めて前の並びに戻る。並べているときは左右の Ex が一緒に大きくなる
+
+### Tests for Phase 6c ⚠️
+
+- [ ] T167 [P] [US4] `UnitTests/ViewModels/ChartMaximizeTests.cs` を書く。大きくしているグラフの名前（`ILayoutMemory.MaximizedChart`。初めは null）を、同じ名前で切り替えると null に戻り、別の名前で切り替えるとそのグラフに移ること、目盛と計算の結果は変わらないこと、並べるときは左右の解析で同じグラフになること（どちらで切り替えても）、重ねるときは重ねたグラフの側で持つこと、比べるのをやめると相手のタブは比べる前の状態に戻ること
+- [ ] T168 [P] [US4] `E2ETests/UserStory4Tests.cs` に足す。直線精度で「解析」のあと `Analysis.Chart.Ex.Maximize` を押すと、`Analysis.Chart.Ex` がグラフの場所いっぱいになり、ほかのグラフが見えなくなること、もう一度押すと 4 つのグラフが前と同じ位置と大きさに戻ること（境界を動かしてから試す）。サーボ応答精度と真円精度のグラフには `.Maximize` がないこと
+
+### Implementation for Phase 6c
+
+- [ ] T169 [US4] `ViewModels/Hosting/ILayoutMemory.cs` に `MaximizedChart` と切り替えの処理を足し、`AnalysisViewModelBase` と `OverlayChartsViewModel` で持つ。並べるときは `ComparisonState` が左右で同じにし、やめたら相手を比べる前の状態に戻す。T167 を通す
+- [ ] T170 [US4] グラフの場所で 1 つだけを広く出す部品を作る（`App/Views/ChartMaximize.cs` など。`SplitLayout` と同じく Grid に付ける形で、解析の名前で分岐しない。原則 III）。`App/Plotting/ChartView.xaml` の右上の隅に「最大化／元に戻す」の切り替えボタン（`Analysis.Chart.<グラフの名前>.Maximize`。ツールチップ付き）を足し、複数のグラフを出す場所でだけ出す。`App/Analyses/LinearityChartsView.xaml` で使う。元に戻したら境界は `SplitLayout` の覚えた位置に戻す。T168 を通す
+- [ ] T171 [US4] Phase 6c で使う文字列（ボタンのツールチップ）を 2 つの resx に足す
+- [ ] T172 [US4] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 4 のうち、1 つのグラフを広く出す操作を確かめる
+
+**Checkpoint**: 直線精度で、見たいグラフだけを 1 回の操作で広く出し、1 回で戻せる
 
 ---
 
