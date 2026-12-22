@@ -6,9 +6,14 @@
                  xmlns:comp="clr-namespace:TpcVisualLogging.App.Composition"
                  xmlns:views="clr-namespace:TpcVisualLogging.App.Views"
                  AutomationProperties.AutomationId="MainWindow"
-                 Title="{x:Static loc:Strings.AppTitle}"
+                 Title="{Binding WindowTitle}"
                  Width="1400" Height="860" MinWidth="900" MinHeight="600"
                  WindowStartupLocation="CenterScreen">
+  <!-- 作業全体の上書き保存と名前を付けて保存（MVP の確認 #36）。解析ごとの保存には付けない -->
+  <ui:FluentWindow.InputBindings>
+    <KeyBinding Modifiers="Ctrl" Key="S" Command="{Binding SaveWorkspaceCommand}" />
+    <KeyBinding Modifiers="Ctrl+Shift" Key="S" Command="{Binding SaveWorkspaceAsCommand}" />
+  </ui:FluentWindow.InputBindings>
   <!--
     画面の並べ方は ADR-008 の案 E。左にデータの一覧、中央に 1 つの解析を広く（タブで切り替える）。
     右の「解析の設定」と「目盛」の帯は、解析の画面（Analyses/）の中に置く。
@@ -19,7 +24,8 @@
       タイトルバー（最小化・最大化・閉じる）。FluentWindow はタイトルバーの部分も自分で描くので、WPF UI の TitleBar を置く。
       置かないと標準のボタンが出ない（docs/02_design/discussions/2026-12-01_spec001-mvp-review.md の #5）
     -->
-    <ui:TitleBar DockPanel.Dock="Top" Title="{x:Static loc:Strings.AppTitle}" AutomationProperties.AutomationId="TitleBar" />
+    <!-- タイトルには作業全体のファイルの名前と、保存していない変更の「*」を出す（MVP の確認 #36） -->
+    <ui:TitleBar DockPanel.Dock="Top" Title="{Binding WindowTitle}" AutomationProperties.AutomationId="TitleBar" />
 
     <!-- モック専用の exe のときだけ、いつも出す（constitution 原則 I、ADR-005） -->
     <Border DockPanel.Dock="Top" Background="#FFF4CE" Padding="8,4"
@@ -29,22 +35,39 @@
 
     <Menu DockPanel.Dock="Top">
       <MenuItem Header="{x:Static loc:Strings.Menu_File}" AutomationProperties.AutomationId="Menu.File">
+        <!--
+          「開く」の組と「保存」の組を区切り線で分け、形の違うアイコンで見分けやすくする（MVP の確認 #37）。
+          解析ごとの保存は、どのタブを保存するかが分かるようにタブの中に置く（#35）。
+        -->
         <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenCsv}" AutomationProperties.AutomationId="Menu.File.OpenCsv"
-                  Command="{Binding OpenCsvCommand}" />
-        <Separator />
+                  Command="{Binding OpenCsvCommand}">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="DocumentTable24" /></MenuItem.Icon>
+        </MenuItem>
         <!-- 状態のファイル（FR-039。作業全体 .tpcvw と解析ごと .tpcva） -->
         <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenWorkspace}" AutomationProperties.AutomationId="Menu.File.OpenWorkspace"
-                  Command="{Binding OpenWorkspaceCommand}" />
+                  Command="{Binding OpenWorkspaceCommand}">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></MenuItem.Icon>
+        </MenuItem>
         <MenuItem Header="{x:Static loc:Strings.Menu_File_OpenAnalysis}" AutomationProperties.AutomationId="Menu.File.OpenAnalysis"
-                  Command="{Binding OpenAnalysisFileCommand}" />
+                  Command="{Binding OpenAnalysisFileCommand}">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="FolderOpen24" /></MenuItem.Icon>
+        </MenuItem>
+        <Separator />
+        <!-- 作業全体の上書き保存と名前を付けて保存（#36。Ctrl+S、Ctrl+Shift+S は下の InputBindings） -->
         <MenuItem Header="{x:Static loc:Strings.Menu_File_SaveWorkspace}" AutomationProperties.AutomationId="Menu.File.SaveWorkspace"
-                  Command="{Binding SaveWorkspaceCommand}" />
-        <MenuItem Header="{x:Static loc:Strings.Menu_File_SaveAnalysis}" AutomationProperties.AutomationId="Menu.File.SaveAnalysis"
-                  Command="{Binding SaveAnalysisCommand}" />
+                  Command="{Binding SaveWorkspaceCommand}" InputGestureText="Ctrl+S">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="Save24" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="{x:Static loc:Strings.Menu_File_SaveWorkspaceAs}" AutomationProperties.AutomationId="Menu.File.SaveWorkspaceAs"
+                  Command="{Binding SaveWorkspaceAsCommand}" InputGestureText="Ctrl+Shift+S">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="SaveEdit24" /></MenuItem.Icon>
+        </MenuItem>
         <Separator />
         <!-- 閉じる操作。右上の × と同じく、保存していない変更があれば確かめる（FR-039a。MainWindow.xaml.cs の OnClosing） -->
         <MenuItem Header="{x:Static loc:Strings.Menu_File_Exit}" AutomationProperties.AutomationId="Menu.File.Exit"
-                  Click="OnExit" />
+                  Click="OnExit">
+          <MenuItem.Icon><ui:SymbolIcon Symbol="SignOut24" /></MenuItem.Icon>
+        </MenuItem>
       </MenuItem>
       <MenuItem Header="{x:Static loc:Strings.Menu_Analysis}" AutomationProperties.AutomationId="Menu.Analysis"
                 ItemsSource="{Binding AnalysisMenu}">
@@ -87,8 +110,27 @@
                   Visibility="{Binding HasNoTabs, Converter={StaticResource InverseBoolToVisibility}}">
         <TabControl.ItemTemplate>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding Header}" VerticalAlignment="Center" />
+            <!--
+              見出しは保存していない変更があれば「*」で終わる（DisplayHeader。MVP の確認 #35）。
+              右クリックでこのタブの解析を保存する。ContextMenu は見た目の木の外にあるので、主の窓の ViewModel を Tag で渡す
+            -->
+            <StackPanel Orientation="Horizontal" Background="Transparent"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}">
+              <StackPanel.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{x:Static loc:Strings.Tab_Menu_Save}" AutomationProperties.AutomationId="Tab.Menu.Save"
+                            Command="{Binding PlacementTarget.Tag.SaveAnalysisCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}">
+                    <MenuItem.Icon><ui:SymbolIcon Symbol="Save24" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="{x:Static loc:Strings.Tab_Menu_SaveAs}" AutomationProperties.AutomationId="Tab.Menu.SaveAs"
+                            Command="{Binding PlacementTarget.Tag.SaveAnalysisAsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                            CommandParameter="{Binding}">
+                    <MenuItem.Icon><ui:SymbolIcon Symbol="SaveEdit24" /></MenuItem.Icon>
+                  </MenuItem>
+                </ContextMenu>
+              </StackPanel.ContextMenu>
+              <TextBlock Text="{Binding DisplayHeader}" VerticalAlignment="Center" />
               <Button Content="✕" Padding="4,0" Margin="6,0,0,0"
                       ToolTip="{x:Static loc:Strings.Tab_Close}"
                       AutomationProperties.Name="{x:Static loc:Strings.Tab_Close}"

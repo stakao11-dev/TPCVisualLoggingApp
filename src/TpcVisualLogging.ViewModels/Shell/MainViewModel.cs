@@ -67,8 +67,10 @@ namespace TpcVisualLogging.ViewModels.Shell
             CancelImportCommand = new RelayCommand(() => _importCts?.Cancel());
             OpenWorkspaceCommand = new AsyncRelayCommand(() => OpenStateFileFromDialogAsync(StateFileKind.Workspace));
             OpenAnalysisFileCommand = new AsyncRelayCommand(() => OpenStateFileFromDialogAsync(StateFileKind.Analysis));
-            SaveWorkspaceCommand = new AsyncRelayCommand(SaveWorkspaceInteractiveAsync);
-            SaveAnalysisCommand = new AsyncRelayCommand(SaveAnalysisInteractiveAsync, () => Host.SelectedTab != null);
+            SaveWorkspaceCommand = new AsyncRelayCommand(() => SaveWorkspaceInteractiveCoreAsync(askForName: false));
+            SaveWorkspaceAsCommand = new AsyncRelayCommand(() => SaveWorkspaceInteractiveCoreAsync(askForName: true));
+            SaveAnalysisCommand = new AsyncRelayCommand<AnalysisTabViewModel?>(t => SaveAnalysisInteractiveAsync(t, askForName: false), t => (t ?? Host.SelectedTab) != null);
+            SaveAnalysisAsCommand = new AsyncRelayCommand<AnalysisTabViewModel?>(t => SaveAnalysisInteractiveAsync(t, askForName: true), t => (t ?? Host.SelectedTab) != null);
             Host.PropertyChanged += OnHostPropertyChanged;
             Host.Tabs.CollectionChanged += OnTabsChanged;
         }
@@ -79,17 +81,59 @@ namespace TpcVisualLogging.ViewModels.Shell
         /// <summary>「解析ごとのファイルを開く」（今の作業に加える）。</summary>
         public IAsyncRelayCommand OpenAnalysisFileCommand { get; }
 
-        /// <summary>「作業全体を保存」（名前がなければ保存先を選ぶ）。</summary>
+        /// <summary>「作業全体を上書き保存」（Ctrl+S。名前がなければ名前を付けて保存と同じ。MVP の確認 #36）。</summary>
         public IAsyncRelayCommand SaveWorkspaceCommand { get; }
 
-        /// <summary>「今の解析を解析ごとのファイルに保存」。</summary>
-        public IAsyncRelayCommand SaveAnalysisCommand { get; }
+        /// <summary>「作業全体に名前を付けて保存」（Ctrl+Shift+S。いつも保存先を選ぶ）。</summary>
+        public IAsyncRelayCommand SaveWorkspaceAsCommand { get; }
 
-        /// <summary>最後に保存・読み込みした作業全体のファイル（data-model §3 の FilePath）。</summary>
+        /// <summary>
+        /// 「この解析を上書き保存」。引数のタブ（なければ選んでいるタブ）を、そのタブの保存先に書く。保存先がなければ選ぶ（MVP の確認 #35、#36）。
+        /// </summary>
+        public IAsyncRelayCommand<AnalysisTabViewModel?> SaveAnalysisCommand { get; }
+
+        /// <summary>「この解析に名前を付けて保存」。いつも保存先を選び、以後の上書き保存の先にする。</summary>
+        public IAsyncRelayCommand<AnalysisTabViewModel?> SaveAnalysisAsCommand { get; }
+
+        /// <summary>最後に保存・読み込みした作業全体のファイル（data-model §3 の FilePath）。上書き保存の先。</summary>
         public string? WorkspaceFilePath
         {
             get => _workspaceFilePath;
-            private set => SetProperty(ref _workspaceFilePath, value);
+            private set
+            {
+                if (SetProperty(ref _workspaceFilePath, value))
+                {
+                    OnPropertyChanged(nameof(WindowTitle));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 窓のタイトル（MVP の確認 #36）。作業全体のファイルの名前（まだなければ「無題」）と、保存していない変更の「*」を、アプリの名前の前に出す。
+        /// ファイルの名前がなく、変更もなければ、アプリの名前だけ。
+        /// </summary>
+        public string WindowTitle
+        {
+            get
+            {
+                bool unsaved = HasUnsavedChanges;
+                if (_workspaceFilePath == null && !unsaved)
+                {
+                    return Strings.AppTitle;
+                }
+
+                string name = _workspaceFilePath == null ? Text.Get("WindowTitle_Untitled") : Path.GetFileName(_workspaceFilePath);
+                return Text.Format("WindowTitle_Format", name, unsaved ? " *" : string.Empty, Strings.AppTitle);
+            }
+        }
+
+        protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.PropertyName == nameof(HasUnsavedChanges))
+            {
+                OnPropertyChanged(nameof(WindowTitle));
+            }
         }
 
         /// <summary>
@@ -265,6 +309,7 @@ namespace TpcVisualLogging.ViewModels.Shell
             {
                 OpenCsvCommand.NotifyCanExecuteChanged();
                 SaveAnalysisCommand.NotifyCanExecuteChanged();
+                SaveAnalysisAsCommand.NotifyCanExecuteChanged();
             }
         }
 
@@ -336,7 +381,7 @@ namespace TpcVisualLogging.ViewModels.Shell
             switch (_unsaved.Ask(changes))
             {
                 case UnsavedChangesChoice.Save:
-                    return await SaveWorkspaceInteractiveCoreAsync().ConfigureAwait(true);
+                    return await SaveWorkspaceInteractiveCoreAsync(askForName: false).ConfigureAwait(true);
                 case UnsavedChangesChoice.Discard:
                     return true;
                 default:
@@ -377,9 +422,9 @@ namespace TpcVisualLogging.ViewModels.Shell
 
         /// <summary>
         /// 1 つの解析を解析ごとのファイルに保存する（比べている主のタブなら、相手の解析とデータも入れる。FR-039、ADR-018）。
-        /// その解析の「解析の中の変更」の印だけを消す。
+        /// その解析の「解析の中の変更」の印だけを消し、保存したファイルをそのタブの上書き保存の先にする（MVP の確認 #36）。
         /// </summary>
-        public Task<bool> SaveAnalysisAsync(AnalysisTabViewModel tab, string path)
+        public async Task<bool> SaveAnalysisAsync(AnalysisTabViewModel tab, string path)
         {
             if (tab == null)
             {
@@ -387,7 +432,13 @@ namespace TpcVisualLogging.ViewModels.Shell
             }
 
             var tabs = WorkspaceMapper.TabsForAnalysisFile(tab);
-            return WriteAsync(path, StateFileKind.Analysis, tabs, tab, onlyMarkSaved: tab);
+            bool ok = await WriteAsync(path, StateFileKind.Analysis, tabs, tab, onlyMarkSaved: tab).ConfigureAwait(true);
+            if (ok)
+            {
+                tab.FilePath = path;
+            }
+
+            return ok;
         }
 
         private async Task<bool> WriteAsync(string path, StateFileKind kind, IReadOnlyList<AnalysisTabViewModel> tabs, AnalysisTabViewModel? selected, AnalysisTabViewModel? onlyMarkSaved = null)
@@ -427,15 +478,16 @@ namespace TpcVisualLogging.ViewModels.Shell
 
         private static string AppVersion => typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
 
-        private Task SaveWorkspaceInteractiveAsync() => SaveWorkspaceInteractiveCoreAsync();
-
-        /// <summary>作業全体を保存する。名前がなければ保存先を選ぶ。保存できたら true。</summary>
-        private async Task<bool> SaveWorkspaceInteractiveCoreAsync()
+        /// <summary>
+        /// 作業全体を保存する。上書き保存（<paramref name="askForName"/> が false）は、名前があればそこに書き、なければ保存先を選ぶ。
+        /// 名前を付けて保存はいつも選ぶ（今のファイルがあれば、その場所と名前を初めに出す）。保存できたら true。
+        /// </summary>
+        private async Task<bool> SaveWorkspaceInteractiveCoreAsync(bool askForName)
         {
-            string? path = WorkspaceFilePath;
+            string? path = askForName ? null : WorkspaceFilePath;
             if (path == null)
             {
-                path = _dialogs?.PickStateFileToSave(StateFileKind.Workspace, SuggestedWorkspaceName());
+                path = _dialogs?.PickStateFileToSave(StateFileKind.Workspace, WorkspaceFilePath ?? SuggestedWorkspaceName());
                 if (path == null)
                 {
                     return false;
@@ -452,22 +504,37 @@ namespace TpcVisualLogging.ViewModels.Shell
             return name + StateFileFormat.WorkspaceExtension;
         }
 
-        private async Task SaveAnalysisInteractiveAsync()
+        /// <summary>
+        /// 1 つの解析を保存する（引数がなければ選んでいるタブ）。上書き保存はタブの保存先に書き、なければ保存先を選ぶ。
+        /// 名前を付けて保存はいつも選ぶ（今の保存先があれば、その場所と名前を初めに出す）。
+        /// </summary>
+        private async Task SaveAnalysisInteractiveAsync(AnalysisTabViewModel? tab, bool askForName)
         {
-            var tab = Host.SelectedTab;
+            tab ??= Host.SelectedTab;
             if (tab == null)
             {
                 return;
             }
 
+            string? path = askForName ? null : tab.FilePath;
+            if (path == null)
+            {
+                path = _dialogs?.PickStateFileToSave(StateFileKind.Analysis, tab.FilePath ?? SuggestedAnalysisName(tab));
+                if (path == null)
+                {
+                    return;
+                }
+            }
+
+            await SaveAnalysisAsync(tab, path).ConfigureAwait(true);
+        }
+
+        private static string SuggestedAnalysisName(AnalysisTabViewModel tab)
+        {
             string baseName = tab.ViewModel.Dataset == null
                 ? tab.Module.Id
                 : Path.GetFileNameWithoutExtension(tab.ViewModel.Dataset.SourceFileName) + "_" + tab.Module.Id;
-            string? path = _dialogs?.PickStateFileToSave(StateFileKind.Analysis, baseName + StateFileFormat.AnalysisExtension);
-            if (path != null)
-            {
-                await SaveAnalysisAsync(tab, path).ConfigureAwait(true);
-            }
+            return baseName + StateFileFormat.AnalysisExtension;
         }
 
         // ---- 開く（T105。FR-039、FR-040、contracts/state-file.md） ----
@@ -548,10 +615,16 @@ namespace TpcVisualLogging.ViewModels.Shell
 
                 WorkspaceMapper.RestoreComparisons(created, notices);
 
-                var selected = replace
-                    ? created.FirstOrDefault(c => string.Equals(c.Doc.Id, file.Session.SelectedAnalysisId, StringComparison.OrdinalIgnoreCase)).Tab
-                    : null;
+                // 保存したときに選んでいた解析（解析ごとのファイルでは、保存した主のタブ）
+                var saved = created.FirstOrDefault(c => string.Equals(c.Doc.Id, file.Session.SelectedAnalysisId, StringComparison.OrdinalIgnoreCase)).Tab;
+                var selected = replace ? saved : null;
                 selected ??= created.Count > 0 ? created[0].Tab : null;
+
+                // 解析ごとのファイルから開いた主のタブは、そのファイルに上書き保存する。一緒に入っていた比べる相手のタブは保存先を持たない（MVP の確認 #36）
+                if (!replace && (saved ?? (created.Count > 0 ? created[0].Tab : null)) is { } primary)
+                {
+                    primary.FilePath = path;
+                }
                 if (selected != null)
                 {
                     Host.SelectedTab = selected;

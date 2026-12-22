@@ -12,7 +12,7 @@ namespace TpcVisualLogging.ViewModels.Shell
         /// <summary>開く状態のファイル（作業全体 <c>.tpcvw</c> か解析ごと <c>.tpcva</c>）を選ぶ。取り消したら null。</summary>
         string? PickStateFileToOpen(StateFileKind kind);
 
-        /// <summary>状態のファイルの保存先を選ぶ。<paramref name="suggestedFileName"/> は初めに入れておく名前。取り消したら null。</summary>
+        /// <summary>状態のファイルの保存先を選ぶ。<paramref name="suggestedFileName"/> は初めに入れておく名前（名前を付けて保存で今のファイルがあれば、その絶対パス。そのときは場所も合わせる）。取り消したら null。</summary>
         string? PickStateFileToSave(StateFileKind kind, string suggestedFileName);
     }
 

@@ -44,6 +44,14 @@ namespace TpcVisualLogging.App.Services
                 AddExtension = true,
                 OverwritePrompt = true,
             };
+
+            // 名前を付けて保存で今のファイルを渡されたら、その場所を開いて名前を出す（MVP の確認 #36）
+            if (System.IO.Path.IsPathRooted(suggestedFileName))
+            {
+                dialog.InitialDirectory = System.IO.Path.GetDirectoryName(suggestedFileName);
+                dialog.FileName = System.IO.Path.GetFileName(suggestedFileName);
+            }
+
             return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FileName : null;
         }
 

@@ -120,6 +120,33 @@ namespace TpcVisualLogging.ViewModels.Hosting
             }
         }
 
+        /// <summary>
+        /// タブの見出しに出す文字。保存していない変更があれば「*」を付ける（MVP の確認 #35）。
+        /// 比べる相手の一覧や確認の画面には、印のない <see cref="Header"/> を使う。
+        /// </summary>
+        public string DisplayHeader => IsDirty ? Header + " *" : Header;
+
+        private string? _filePath;
+
+        /// <summary>
+        /// この解析の上書き保存の先（data-model の AnalysisInstance.FilePath。MVP の確認 #36）。
+        /// 解析ごとのファイルから開いてできたタブ（比べる組なら主のタブ）か、解析ごとのファイルに保存したタブが持つ。
+        /// </summary>
+        public string? FilePath
+        {
+            get => _filePath;
+            internal set => SetProperty(ref _filePath, value);
+        }
+
+        protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.PropertyName == nameof(Header) || e.PropertyName == nameof(IsDirty))
+            {
+                OnPropertyChanged(nameof(DisplayHeader));
+            }
+        }
+
         /// <summary>このタブが主の、比べる組（比べていなければ null）。</summary>
         public ComparisonState? Comparison
         {

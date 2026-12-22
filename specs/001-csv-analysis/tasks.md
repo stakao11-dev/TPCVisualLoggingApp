@@ -398,15 +398,15 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for Phase 7b ⚠️
 
-- [ ] T176 [P] [US5] `UnitTests/ViewModels/SaveCommandsTests.cs` を書く。作業全体: 上書き保存は、名前がなければ保存先を選び（取り消せば保存しない）、あれば選ばずにそのファイルに書くこと、名前を付けて保存はいつも保存先を選び、以後の上書き保存の先と窓のタイトル（`MainViewModel.WindowTitle`。ファイル名と、変更があれば「*」）が変わること、作業全体のファイルを開くと上書き保存の先がそのファイルになること。解析ごと: タブごとに保存先（`AnalysisTabViewModel.FilePath`）を覚え、上書き保存はそこに書き、なければ保存先を選ぶこと、名前を付けて保存で保存先が変わること、解析ごとのファイルを開いてできたタブ（比べる組なら主のタブだけ）は開いたファイルを保存先に持ち、作業全体のファイルから開いたタブ・新しいタブ・比べる相手として一緒に入っていたタブは持たないこと、タブの見出し（`Header`）が変更のあるときだけ「*」で終わること
-- [ ] T177 [P] [US5] `E2ETests/UserStory5Tests.cs` に足す。`Menu.File` に `Menu.File.SaveAnalysis` がなく、`Menu.File.SaveWorkspace` と `Menu.File.SaveWorkspaceAs` があること、タブの中に `Analysis.Save` と `Analysis.SaveAs` があること、解析の設定を変えるとタブの見出しが「*」で終わること
+- [X] T176 [P] [US5] `UnitTests/ViewModels/SaveCommandsTests.cs` を書く。作業全体: 上書き保存は、名前がなければ保存先を選び（取り消せば保存しない）、あれば選ばずにそのファイルに書くこと、名前を付けて保存はいつも保存先を選び、以後の上書き保存の先と窓のタイトル（`MainViewModel.WindowTitle`。ファイル名と、変更があれば「*」）が変わること、作業全体のファイルを開くと上書き保存の先がそのファイルになること。解析ごと: タブごとに保存先（`AnalysisTabViewModel.FilePath`）を覚え、上書き保存はそこに書き、なければ保存先を選ぶこと、名前を付けて保存で保存先が変わること、解析ごとのファイルを開いてできたタブ（比べる組なら主のタブだけ）は開いたファイルを保存先に持ち、作業全体のファイルから開いたタブ・新しいタブ・比べる相手として一緒に入っていたタブは持たないこと、タブの見出し（`DisplayHeader`。比べる相手の一覧や確認の画面に使う `Header` には付けない）が変更のあるときだけ「*」で終わること
+- [X] T177 [P] [US5] `E2ETests/UserStory5Tests.cs` に足す。`Menu.File` に `Menu.File.SaveAnalysis` がなく、`Menu.File.SaveWorkspace` と `Menu.File.SaveWorkspaceAs` があること、タブの中に `Analysis.Save` と `Analysis.SaveAs` があること、解析の設定を変えるとタブの見出しが「*」で終わること
 
 ### Implementation for Phase 7b
 
-- [ ] T178 [US5] `ViewModels/Shell/MainViewModel.cs` の保存のコマンドを分ける（`SaveWorkspaceCommand`（上書き）、`SaveWorkspaceAsCommand`、タブを引数に取る `SaveAnalysisCommand`（上書き）と `SaveAnalysisAsCommand`）。`AnalysisTabViewModel` に `FilePath` を足し、解析ごとのファイルを開いたとき・保存したときに入れる。`WindowTitle` を足す。タブの `Header` に変更の印を付ける。T176 を通す
-- [ ] T179 [US5] 画面を直す。`App/MainWindow.xaml` の「ファイル」メニューから「解析を保存」を消し、「作業全体に名前を付けて保存…」を足す。Ctrl+S／Ctrl+Shift+S を作業全体の保存に結び付ける。窓のタイトル（`TitleBar` と `Title`）を `WindowTitle` に結び付ける。タブの中の上の帯（「CSV を開く」の近く）に `Analysis.Save`、`Analysis.SaveAs` のボタンを、タブの見出しに右クリックのメニュー（`Tab.Menu.Save`、`Tab.Menu.SaveAs`）を足す。MVP の確認 #37: 「ファイル」メニューの項目とタブの中の保存のボタン・右クリックのメニューに、WPF UI の `SymbolIcon` でアイコンを付ける（開く: 開いたフォルダー、CSV を開く: 表の書類、上書き保存: フロッピー、名前を付けて保存: フロッピーと鉛筆、終了: 扉。「開く」と「保存」は形の違うアイコンにし、メニューとボタンで同じものを使う）。「ファイル」メニューは区切り線で「開く」の組と「保存」の組に分ける。T177 を通す
-- [ ] T180 [US5] Phase 7b で使う文字列（メニューとボタンの名前、窓のタイトルの書き方）を 2 つの resx に足し、使わなくなった `Menu_File_SaveAnalysis` を消す
-- [ ] T181 [US5] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 5 のうち、保存の操作を確かめ直す
+- [X] T178 [US5] `ViewModels/Shell/MainViewModel.cs` の保存のコマンドを分ける（`SaveWorkspaceCommand`（上書き）、`SaveWorkspaceAsCommand`、タブを引数に取る `SaveAnalysisCommand`（上書き）と `SaveAnalysisAsCommand`）。`AnalysisTabViewModel` に `FilePath` を足し、解析ごとのファイルを開いたとき・保存したときに入れる。`WindowTitle` を足す。タブに変更の印を付けた見出し（`DisplayHeader`）を足す。T176 を通す
+- [X] T179 [US5] 画面を直す。`App/MainWindow.xaml` の「ファイル」メニューから「解析を保存」を消し、「作業全体に名前を付けて保存…」を足す。Ctrl+S／Ctrl+Shift+S を作業全体の保存に結び付ける。窓のタイトル（`TitleBar` と `Title`）を `WindowTitle` に結び付ける。タブの中の上の帯（「CSV を開く」の近く）に `Analysis.Save`、`Analysis.SaveAs` のボタンを、タブの見出しに右クリックのメニュー（`Tab.Menu.Save`、`Tab.Menu.SaveAs`）を足す。MVP の確認 #37: 「ファイル」メニューの項目とタブの中の保存のボタン・右クリックのメニューに、WPF UI の `SymbolIcon` でアイコンを付ける（開く: 開いたフォルダー、CSV を開く: 表の書類、上書き保存: フロッピー、名前を付けて保存: フロッピーと鉛筆、終了: 扉と矢印（SignOut24。ArrowExit24 と Door24 は、WPF UI の名前の一覧にはあるがフォントに絵がなく、正しく描かれない）。タブの中の「CSV を開く」のボタンにも、保存のボタンと見分けられるよう表の書類のアイコンを付ける。「開く」と「保存」は形の違うアイコンにし、メニューとボタンで同じものを使う）。「ファイル」メニューは区切り線で「開く」の組と「保存」の組に分ける。T177 を通す
+- [X] T180 [US5] Phase 7b で使う文字列（メニューとボタンの名前、窓のタイトルの書き方）を 2 つの resx に足し、使わなくなった `Menu_File_SaveAnalysis` を消す
+- [X] T181 [US5] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 5 のうち、保存の操作を確かめ直す（2026-12-22 Shunsuke が確かめた。終了のアイコンは、初めの ArrowExit24 が正しく描かれなかったので SignOut24 に替え、替えたあとも確かめた）
 
 **Checkpoint**: どのタブを、どのファイルに保存するかが画面から分かり、上書きと別名での保存を使い分けられる。「開く」と「保存」をアイコンで見分けられる
 

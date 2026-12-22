@@ -540,8 +540,32 @@
   <data name="Menu_File_SaveWorkspace" xml:space="preserve">
     <value>Save workspace</value>
   </data>
-  <data name="Menu_File_SaveAnalysis" xml:space="preserve">
-    <value>Save this analysis as file...</value>
+  <data name="Menu_File_SaveWorkspaceAs" xml:space="preserve">
+    <value>Save workspace as...</value>
+  </data>
+  <data name="Analysis_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Analysis_SaveAs" xml:space="preserve">
+    <value>Save as...</value>
+  </data>
+  <data name="Analysis_SaveTip" xml:space="preserve">
+    <value>Save this analysis to its analysis file (.tpcva). If it has not been saved yet, choose where to save it.</value>
+  </data>
+  <data name="Analysis_SaveAsTip" xml:space="preserve">
+    <value>Save this analysis to a new analysis file (.tpcva).</value>
+  </data>
+  <data name="Tab_Menu_Save" xml:space="preserve">
+    <value>Save this analysis</value>
+  </data>
+  <data name="Tab_Menu_SaveAs" xml:space="preserve">
+    <value>Save this analysis as...</value>
+  </data>
+  <data name="WindowTitle_Untitled" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="WindowTitle_Format" xml:space="preserve">
+    <value>{0}{1} - {2}</value>
   </data>
   <data name="FileFilter_Workspace" xml:space="preserve">
     <value>Workspace files (*.tpcvw)|*.tpcvw|All files (*.*)|*.*</value>
