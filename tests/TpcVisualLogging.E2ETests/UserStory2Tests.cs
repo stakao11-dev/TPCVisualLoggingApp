@@ -14,16 +14,8 @@ namespace TpcVisualLogging.E2ETests
     [Apartment(System.Threading.ApartmentState.STA)]
     public class UserStory2Tests
     {
-        private static string LoggingSample(string file)
-        {
-            var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
-            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "AGENTS.md")))
-            {
-                dir = dir.Parent;
-            }
-
-            return Path.Combine(dir!.FullName, "docs", "03_reference", "rtmc64", "source", "tpc-logging", file);
-        }
+        /// <summary>ロギングのサンプルの CSV の一時フォルダへのコピー（原本のフォルダを汚さない。<see cref="SampleFiles"/>）。</summary>
+        private static string LoggingSample(string file) => SampleFiles.CopyLogging(file);
 
         private static AutomationElement Part(AutomationElement dialog, string automationId) =>
             AppSessionExtensions.WaitFor(() => dialog.FindFirstDescendant(cf => cf.ByAutomationId(automationId)))

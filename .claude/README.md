@@ -42,7 +42,7 @@ settings.json は JSON なのでコメントを書けません。ルールを変
 | ルール | 意味・理由 |
 |---|---|
 | `*bin*TPCVisualLoggingApp.exe*` | ビルドした通常の exe を実行すると、DLL 経由で実機のコントローラと通信します。以前は `*bin/Debug/*` などフォルダで止めていましたが、テストの DLL のパス（`tests\...\bin\Debug\...`）にも当たり、テストのたびに確認が出たため、exe の名前で止めるように絞りました。**exe の名前（`AssemblyName`）を変えたときは、このルールも直してください** |
-| `*vstest.console*`、`dotnet test` | テストを直接実行する操作です。E2E（モック専用の exe を起動して画面を操作する）はここで確認します。実行中にウィンドウが開いてマウスやフォーカスを取るので、人が作業していないことを確かめてから実行します。単体テストは `scripts/test.ps1` を使えば確認なしで実行できます |
+| `*vstest.console*`、`dotnet test` | テストを直接実行する操作です。どの DLL でも、実機テストでも実行できてしまうので確認します。単体テストは `scripts/test.ps1`、E2E は `scripts/e2e.ps1` を使えば、DLL と絞り込みが固定された形で実行できます（e2e.ps1 を確認なしにするかは個人の設定で決めます。下の「個人用の設定」） |
 | `dotnet run` | exe の実行と同じ理由です |
 | `PowerShell(Start-Process:*)` | どのプログラムでも起動できてしまうため確認します |
 
@@ -57,6 +57,7 @@ settings.json は JSON なのでコメントを書けません。ルールを変
 | ルール | 意味・理由 |
 |---|---|
 | `scripts/build.ps1`、`scripts/test.ps1` の Edit / Write | どちらも確認なしで実行できます。中身を書き換えられると何でも実行できてしまうので、編集だけは確認します |
+| `scripts/e2e.ps1`、`scripts/manual-check.ps1` の Edit / Write | 個人の設定で確認なしにできるスクリプトです（下の「個人用の設定」）。理由は build.ps1、test.ps1 と同じです（2026-12-22 に足した） |
 | `PowerShell(Remove-Item:*)` | ファイルを削除する操作です |
 | `PowerShell(Stop-Process:*)` | 動いているプロセスを止める操作です。Visual Studio や通信中のプロセスを巻き込むおそれがあります |
 
@@ -101,13 +102,58 @@ MSBuild は PATH に入っていないので、このスクリプトで VS2026 �
 - 実行する DLL は `tests\TpcVisualLogging.UnitTests\bin\Debug\net48\TpcVisualLogging.UnitTests.dll` に固定しています。引数で別の DLL は指定できません。
 - 絞り込みには、常に `TestCategory!=Hardware` を付けます。`-Filter` に `Hardware` を含めると、実行せずに止まります（ADR-004）。
 - **実機テストを足すときは、`[Category("Hardware")]` と `[Explicit]` の両方を付けてください。** 分類を付け忘れると、このスクリプトで確認なしに実行されてしまいます。
-- E2E は実行しません。E2E は `vstest.console.exe` を直接呼ぶので、毎回確認が出ます。
+- E2E は実行しません。E2E は下の `scripts/e2e.ps1` で実行します。
 - build.ps1 と同じく、**BOM 付きの UTF-8** で保存しています。
+
+## E2E スクリプト（scripts/e2e.ps1）
+
+E2E テスト（quickstart の段 3）を、VS2026 の `vstest.console.exe` で実行します。
+
+```powershell
+.\scripts\e2e.ps1                                        # E2E をすべて実行する
+.\scripts\e2e.ps1 -Build                                 # 先に build.ps1 -Configuration E2E -Platform x64 でビルドしてから実行する
+.\scripts\e2e.ps1 -Filter "FullyQualifiedName~UserStory5" # vstest の /TestCaseFilter の書式で絞る
+```
+
+- 実行する DLL は `tests\TpcVisualLogging.E2ETests\bin\E2E\net48\TpcVisualLogging.E2ETests.dll` に固定しています。
+- テストが起動するのは `artifacts\e2e\` のモック専用の exe だけです。起動の前に、テスト（MockOnlyGuard）が通信ライブラリの DLL がないこと、モック専用の構成でビルドしたことを確かめます（ADR-005）。
+- test.ps1 と同じく、絞り込みには常に `TestCategory!=Hardware` を付けます。`-Filter` に `Hardware` を含めると、実行せずに止まります（ADR-004）。
+- 始める前に `artifacts\e2e\` の exe が開いていたら、実行せずに止まります（下の manual-check.ps1 で人が確認している窓かもしれないため、止めません）。
+- 始める前と終わったあと（失敗しても）に、後片付けをします。
+  - `artifacts\e2e\` の exe のうち、E2E を始めたあとに起動したプロセスが残っていたら止めます。ほかのプロセスには触りません。
+  - テストが作る一時フォルダ（`%TEMP%\TpcVisualLoggingE2E\` の下）を消します。人の確認用の `manual`、`manual-settings` は残します。テストで開くサンプルの CSV は、原本（`docs/03_reference/*/source/`）からこの一時フォルダにコピーして使います。
+- 実行中は窓が開いてマウスやフォーカスを取ります。人が PC で作業していないときに実行してください。
+- **BOM 付きの UTF-8** で保存しています。
+- settings.json では allow にしていません。確認なしで実行するかどうかは、下の「個人用の設定」で人ごとに決めます。
+
+## 人の確認用のスクリプト（scripts/manual-check.ps1）
+
+人が画面を確かめるときに、テスト用のサンプルを決まったフォルダにコピーし、そこを初期フォルダにしてモック専用の exe を起動します。
+
+```powershell
+.\scripts\manual-check.ps1          # サンプルをコピーして起動する
+.\scripts\manual-check.ps1 -Build   # 先に build.ps1 -Configuration E2E -Platform x64 でビルドしてから起動する
+.\scripts\manual-check.ps1 -Clean   # コピーの前に manual のフォルダを空にする（確認中に保存したファイルも消える）
+```
+
+- サンプルの CSV（TPC-Excel の `sampl-data` と、ロギングの `tpc-logging`）を `%TEMP%\TpcVisualLoggingE2E\manual\` にコピーします。サンプルは毎回上書きし、確認中に保存したファイルは残します。
+- 環境変数 `TPCVL_INITIAL_DIR` にそのフォルダを入れて起動するので、ファイルを選ぶ画面（開く、保存する）がそのフォルダから始まります（[contracts/user-settings.md](../specs/001-csv-analysis/contracts/user-settings.md)）。
+- 環境変数 `TPCVL_SETTINGS_DIR` に `%TEMP%\TpcVisualLoggingE2E\manual-settings\` を入れます。利用者の設定（`%LOCALAPPDATA%`）は書き換えません。
+- 起動するのは `artifacts\e2e\` のモック専用の exe だけです。起動の前に、E2E テストの MockOnlyGuard と同じ確認（通信ライブラリの DLL がない、本物の取得部品がない、モック専用の構成でビルドした）を行い、1 つでも満たさなければ起動しません（ADR-005）。
+- 起動したらスクリプトは終わります（exe の終わりは待ちません）。
+- **BOM 付きの UTF-8** で保存しています。
 
 ## 個人用の設定
 
 自分だけで使う許可は `.claude/settings.local.json` に書きます（Git では共有しません）。
 チーム全員に関係するルールは settings.json に書き、このファイルも直してください。
+
+よく使う個人用の許可:
+
+| ルール | 意味・理由 |
+|---|---|
+| `scripts/e2e.ps1`（Bash から `powershell -ExecutionPolicy Bypass -File scripts/e2e.ps1`、PowerShell からはそれに加えて `./scripts/e2e.ps1`、`.\scripts\e2e.ps1`） | E2E を確認なしで最後まで実行できます。E2E はマウスとフォーカスを取るので、「自分の PC では作業していないときに任せる」と決めた人だけが入れます。チーム共通の settings.json には入れません |
+| `scripts/manual-check.ps1`（書き方は e2e.ps1 と同じ） | 人の確認のためにモック専用の exe を確認なしで起動できます。exe を起動するので、チーム共通の settings.json には入れず、使う人だけが入れます |
 
 ## 設定が効いているか確かめる
 

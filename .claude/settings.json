@@ -49,6 +49,10 @@
       "Write(./scripts/build.ps1)",
       "Edit(./scripts/test.ps1)",
       "Write(./scripts/test.ps1)",
+      "Edit(./scripts/e2e.ps1)",
+      "Write(./scripts/e2e.ps1)",
+      "Edit(./scripts/manual-check.ps1)",
+      "Write(./scripts/manual-check.ps1)",
 
       "Bash(dotnet add:*)",
       "Bash(nuget install:*)",

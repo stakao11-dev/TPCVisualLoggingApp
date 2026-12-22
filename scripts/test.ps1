@@ -6,7 +6,7 @@
     Claude Code の許可設定 (.claude/settings.json) では、テストの実行はこのスクリプトだけを確認なしで許可している。
     そのため、次のことをスクリプトの中で固定し、引数では変えられないようにしている。
     - 実行するのは tests/TpcVisualLogging.UnitTests の DLL だけ。画面を出さず、exe も起動しない。
-      E2E (モック専用の exe を起動するテスト) はここでは実行しない。E2E は vstest.console を直接呼び、人の確認を得て実行する。
+      E2E (モック専用の exe を起動するテスト) はここでは実行しない。E2E は scripts/e2e.ps1 で実行する。
     - 実機テスト (TestCategory=Hardware) は常に除く。-Filter に Hardware を含めた場合は実行せずに止まる (ADR-004)。
       実機テストを足すときは、[Category("Hardware")] と [Explicit] の両方を付けること。
 

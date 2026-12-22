@@ -12,6 +12,15 @@ namespace TpcVisualLogging.App.Services
     /// </summary>
     public sealed class FileDialogService : IFileDialogService
     {
+        /// <summary>
+        /// テストのときの初期フォルダ（環境変数 TPCVL_INITIAL_DIR。contracts/user-settings.md）。
+        /// ないとき、空のとき、フォルダがないときは null（初期フォルダを指定しない）。
+        /// </summary>
+        private static string? TestInitialDirectory =>
+            System.Environment.GetEnvironmentVariable("TPCVL_INITIAL_DIR") is { Length: > 0 } dir && System.IO.Directory.Exists(dir)
+                ? dir
+                : null;
+
         public string? PickCsvToOpen()
         {
             var dialog = new OpenFileDialog
@@ -20,6 +29,7 @@ namespace TpcVisualLogging.App.Services
                 CheckFileExists = true,
                 Multiselect = false,
             };
+            ApplyTestInitialDirectory(dialog);
             return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FileName : null;
         }
 
@@ -31,6 +41,7 @@ namespace TpcVisualLogging.App.Services
                 CheckFileExists = true,
                 Multiselect = false,
             };
+            ApplyTestInitialDirectory(dialog);
             return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FileName : null;
         }
 
@@ -44,6 +55,7 @@ namespace TpcVisualLogging.App.Services
                 AddExtension = true,
                 OverwritePrompt = true,
             };
+            ApplyTestInitialDirectory(dialog);
 
             // 名前を付けて保存で今のファイルを渡されたら、その場所を開いて名前を出す（MVP の確認 #36）
             if (System.IO.Path.IsPathRooted(suggestedFileName))
@@ -53,6 +65,14 @@ namespace TpcVisualLogging.App.Services
             }
 
             return dialog.ShowDialog(Application.Current?.MainWindow) == true ? dialog.FileName : null;
+        }
+
+        private static void ApplyTestInitialDirectory(FileDialog dialog)
+        {
+            if (TestInitialDirectory is { } dir)
+            {
+                dialog.InitialDirectory = dir;
+            }
         }
 
         private static string Filter(StateFileKind kind) =>
