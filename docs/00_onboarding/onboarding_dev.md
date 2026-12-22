@@ -69,7 +69,7 @@ TPCVisualLoggingApp は、C# で作る Windows アプリケーションです。
   - 普段回す自動テストでは通信ライブラリの DLL を読み込まず、モックに差し替えます。
   - 実機をつないだテスト（実機テスト）は普段のテストとは別の分類（`[Category("Hardware")]` と `[Explicit]`）にし、人が安全を確かめて許可したときだけ行います。実機テストが送るのはロギングのコマンドだけで、軸の動作は人が別のツールで行います（[ADR-004](../02_design/decisions/ADR-004_hardware-test.md)）。
   - 例外として、本物の取得部品を含まず、通常とは別のフォルダ（`artifacts/e2e/`）に出力したモック専用の exe は、E2E テストのために人の確認なしに起動できます。起動の前に、E2E テストが DLL と本物の取得部品がないこと、モック専用の構成でビルドされたことを確かめます。この exe は画面に「モックで動いています」を常に出します（constitution 原則 I、[ADR-005](../02_design/decisions/ADR-005_e2e-mock-exe.md)）。
-- Claude Code は、通常の exe の実行や E2E テストの実行の前に、毎回確認を求めます（[7 章](#7-claude-code-を使うとき)）。
+- Claude Code は、通常の exe の実行や E2E テストの実行の前に、毎回確認を求めます（[7 章](#7-claude-code-を使うとき)）。E2E は、個人の設定で `scripts/e2e.ps1` を allow にすれば確認なしで実行できます。
 - RTMC64 のソフトウェアパッケージに入っているセッティング PC、設定ソフト、サンプルなどのプログラムも、ビルド・実行しないでください（[sdk.md](../03_reference/rtmc64/sdk.md)「注意」）。
 
 ## 3. 開発環境のセットアップ
@@ -119,6 +119,8 @@ TPCVisualLoggingApp は、C# で作る Windows アプリケーションです。
 | [tests/](../../tests/) | 自動テストです（下の表） |
 | [scripts/build.ps1](../../scripts/build.ps1) | VS2026 の MSBuild でビルドするスクリプトです |
 | [scripts/test.ps1](../../scripts/test.ps1) | 単体テストと ViewModel のテストを VS2026 の vstest.console で実行するスクリプトです |
+| [scripts/e2e.ps1](../../scripts/e2e.ps1) | E2E テスト（モック専用の exe を起動して画面を操作する）を VS2026 の vstest.console で実行し、後片付けまでするスクリプトです |
+| [scripts/manual-check.ps1](../../scripts/manual-check.ps1) | 人が画面を確かめるときに、サンプルを `%TEMP%\TpcVisualLoggingE2E\manual\` にコピーし、そこを開く・保存する画面の初期フォルダにしてモック専用の exe を起動するスクリプトです |
 | [scripts/convert_pdf.py](../../scripts/convert_pdf.py) | PDF マニュアルを Markdown に変換するスクリプトです |
 | [scripts/extract_vba.py](../../scripts/extract_vba.py) | Excel ファイル（TPC-Excel など）から VBA のソースコードを取り出すスクリプトです |
 | [scripts/export_tpcexcel_result.ps1](../../scripts/export_tpcexcel_result.ps1) | 開いている TPC-Excel V11 の「測定結果」シートを、正解値の CSV に書き出すスクリプトです。手順は [v11-expected-values.md](../03_reference/tpcexcel/v11-expected-values.md) にあります |
@@ -193,10 +195,12 @@ powershell -ExecutionPolicy Bypass -File scripts/test.ps1 -Filter "FullyQualifie
 
 - `test.ps1` は、実機テスト（`TestCategory=Hardware`）を常に除きます。`-Filter` に `Hardware` を入れると、実行せずに止まります。
 - **実機テストを足すときは、`[Category("Hardware")]` と `[Explicit]` の両方を付けてください。** 分類を付け忘れると、普段のテストで実行されてしまいます。
-- 段 3（E2E）は、`artifacts/e2e/` のモック専用の exe を起動し、実行中に窓を開いてマウスやフォーカスを取ります。人が作業していないときに、vstest.console を直接呼んで実行します。
+- 段 3（E2E）は、`artifacts/e2e/` のモック専用の exe を起動し、実行中に窓を開いてマウスやフォーカスを取ります。人が作業していないときに、[e2e.ps1](../../scripts/e2e.ps1) で実行します。終わったら、残ったモック専用の exe と一時フォルダを片付けます。E2E で開くサンプルの CSV は、原本から一時フォルダにコピーして使うので、原本のフォルダは汚れません。
   ```powershell
-  & "<VS2026>\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" tests\TpcVisualLogging.E2ETests\bin\E2E\net48\TpcVisualLogging.E2ETests.dll /Platform:x64
+  powershell -ExecutionPolicy Bypass -File scripts/e2e.ps1 -Build                                  # E2E 構成をビルドしてから実行する
+  powershell -ExecutionPolicy Bypass -File scripts/e2e.ps1 -Filter "FullyQualifiedName~UserStory5"  # 絞り込む
   ```
+  Claude Code に確認なしで最後まで任せたいときは、自分の `.claude/settings.local.json` で e2e.ps1 を allow にします（[.claude/README.md](../../.claude/README.md)「個人用の設定」）。
 - TPC-Excel と計算をそろえるテスト（原則 II）は、V11 の 7 つのサンプルを [v11-expected-values.md](../03_reference/tpcexcel/v11-expected-values.md) の入力値で解析し、正解値と比べます。
 - グラフの画像の比較では、正解の画像を `tests/TpcVisualLogging.UnitTests/Baselines/` に置きます。食い違うと、テストが実際の画像と差分の画像を `TestResults/` に書きます。**正解の画像を置き換えるのは、人が差分を見て正しい変化だと判断したときだけ**です。コミットメッセージに理由を書きます（[research.md](../../specs/001-csv-analysis/research.md) R16）。今は正解の画像をまだ置いていないので、このテストは「判定なし」で終わります。
 - どのテストで spec のどの項目を確かめるかは、[quickstart.md](../../specs/001-csv-analysis/quickstart.md)「自動テスト」にあります。
@@ -252,7 +256,7 @@ TPC-Excel のマクロにはパスワードがかかっていますが、ソー�
 | 区分 | 主な操作 |
 |---|---|
 | 確認なしで実行 | 読むだけの git コマンド（status、diff、log など）、`build.ps1`、`test.ps1`（段 1・2 のテスト）、`convert_pdf.py` |
-| 毎回確認 | git commit、push、merge、checkout など。通常の exe の実行と、E2E など vstest.console・`dotnet test` の直接の実行。パッケージの追加。ファイルの削除。`build.ps1`・`test.ps1` の書き換え |
+| 毎回確認 | git commit、push、merge、checkout など。通常の exe の実行と、vstest.console・`dotnet test` の直接の実行。E2E（`e2e.ps1`。個人の設定で確認なしにできる）。パッケージの追加。ファイルの削除。`build.ps1`・`test.ps1`・`e2e.ps1` の書き換え |
 | 常に拒否 | `git push --force`、`git reset --hard`、`git clean`、`rm -rf`。原本の資料（`docs/03_reference/*/source/` の PDF や TPC-Excel）と、製品のソフトウェアパッケージ（`docs/03_reference/*/sdk/`）の書き換え。`.env` や署名鍵の読み取り |
 
 [AGENTS.md](../../AGENTS.md) には、AI エージェントに守らせるルールを書いています。人が作業するときにも同じ考え方で進めてください。

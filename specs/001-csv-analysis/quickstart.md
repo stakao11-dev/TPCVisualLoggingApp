@@ -20,7 +20,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration E2E -P
 
 ## 自動テスト
 
-段 1・2 は `scripts/test.ps1` で実行する。`.claude/settings.json` で allow（確認なし）にしている。実行する DLL を固定し、実機テスト（`TestCategory=Hardware`）を常に除く（ADR-004）。段 3（E2E）は `vstest.console` を直接呼ぶので ask（人の確認が要る）。
+段 1・2 は `scripts/test.ps1` で実行する。`.claude/settings.json` で allow（確認なし）にしている。実行する DLL を固定し、実機テスト（`TestCategory=Hardware`）を常に除く（ADR-004）。段 3（E2E）は `scripts/e2e.ps1` で実行する。実行する DLL を固定し、実機テストを除き、終わったら残ったモック専用の exe と一時フォルダを片付ける。settings.json では allow にせず、確認なしにするかは個人の設定（`.claude/settings.local.json`）で決める（実行中にマウスとフォーカスを取るため）。E2E で開くサンプルの CSV は、原本からテストごとの一時フォルダにコピーして使う。
 
 ```powershell
 # 段 1・2（単体テストと ViewModel のテスト）。画面を出さない
@@ -29,7 +29,9 @@ powershell -ExecutionPolicy Bypass -File scripts/test.ps1
 & "<VS2026>\Common7\IDE\Extensions\TestPlatform\vstest.console.exe" tests\TpcVisualLogging.UnitTests\bin\Debug\net48\TpcVisualLogging.UnitTests.dll /Platform:x64 "/TestCaseFilter:TestCategory!=Hardware"
 
 # 段 3（E2E）。モック専用の exe を起動する。起動の前に ADR-005 の確認をテストが行う
-& "<VS2026>\...\vstest.console.exe" tests\TpcVisualLogging.E2ETests\bin\E2E\net48\TpcVisualLogging.E2ETests.dll /Platform:x64
+powershell -ExecutionPolicy Bypass -File scripts/e2e.ps1          # -Build で先に E2E 構成をビルド、-Filter で絞り込み
+# 中身は次と同じ（実機テストを除く絞り込みと、後片付けが付く）
+& "<VS2026>\...\vstest.console.exe" tests\TpcVisualLogging.E2ETests\bin\E2E\net48\TpcVisualLogging.E2ETests.dll /Platform:x64 "/TestCaseFilter:TestCategory!=Hardware"
 ```
 
 期待する結果: すべて通る。主なテストと、確かめる spec の項目:

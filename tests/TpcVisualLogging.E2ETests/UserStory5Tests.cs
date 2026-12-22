@@ -14,16 +14,8 @@ namespace TpcVisualLogging.E2ETests
     [Apartment(System.Threading.ApartmentState.STA)]
     public class UserStory5Tests
     {
-        private static string Sample(string file)
-        {
-            var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
-            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "AGENTS.md")))
-            {
-                dir = dir.Parent;
-            }
-
-            return Path.Combine(dir!.FullName, "docs", "03_reference", "tpcexcel", "source", "Tpc-Excel2024_V11", "sampl-data", file);
-        }
+        /// <summary>サンプルの CSV の一時フォルダへのコピー（原本のフォルダを汚さない。<see cref="SampleFiles"/>）。</summary>
+        private static string Sample(string file) => SampleFiles.Copy(file);
 
         [Test]
         public void ClosingWithUnsavedChanges_AsksAndCancelKeepsWindowOpen()

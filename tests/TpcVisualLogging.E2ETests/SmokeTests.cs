@@ -15,6 +15,24 @@ namespace TpcVisualLogging.E2ETests
             Assert.That(MockOnlyGuard.Check(AppSession.ExePath), Is.Empty);
         }
 
+        /// <summary>
+        /// 環境変数 TPCVL_INITIAL_DIR で、ファイルを選ぶ画面の初期フォルダを渡せる（contracts/user-settings.md。人の確認用の scripts/manual-check.ps1 が使う）。
+        /// フォルダを付けずにファイル名だけを入れて開ければ、初期フォルダがそこになっている。
+        /// </summary>
+        [Test]
+        public void FileDialog_StartsInTestInitialDirectory()
+        {
+            string csv = SampleFiles.Copy("cirsmpl2.csv");
+            using var session = AppSession.Launch(initialFolder: System.IO.Path.GetDirectoryName(csv));
+
+            session.Click("StartPage.Open.Circularity");
+            session.OpenCsv("cirsmpl2.csv");
+
+            var fileName = session.Find("Analysis.DataFileName");
+            Assert.That(fileName, Is.Not.Null, "ファイル名だけで、初期フォルダの CSV を開ける");
+            Assert.That(fileName!.Name, Is.EqualTo("cirsmpl2.csv"));
+        }
+
         [Test]
         public void Launch_ShowsMainWindowAndMockBanner()
         {
