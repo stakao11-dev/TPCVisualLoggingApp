@@ -368,25 +368,47 @@ plan.md「Project Structure」に従う。下では次の略を使う。
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T097 [P] [US5] `UnitTests/Data/DataCsvWriterTests.cs` を書く。[contracts/data-csv.md](contracts/data-csv.md)「アプリが書くデータの CSV」の形で書いた CSV を `CsvImporter` で読むと、すべての値（`Decimal` は `G17` で往復、`Hex`、`Time`）が同じになること。説明行が日本語でも英語でも読め、日本語の項目名が化けずに列の役割が見分けられること（UTF-8 の BOM で UTF-8 と判定されること。状態のファイルの ZIP から取り出したファイルをそのまま読む場合も含む。FR-041）
-- [ ] T098 [P] [US5] `UnitTests/Persistence/StateFileTests.cs` を書く（[contracts/state-file.md](contracts/state-file.md)）。比べる組は、主のタブと相手のタブ、比べ方、横軸のずらし量で持つ（ADR-018。比べている主のタブの解析ごとのファイルには、相手の解析とデータも入る）。作業全体（3 つのデータ、真円精度と直線精度のタブ、直線精度で比べている）と解析ごと（比べている直線精度）を保存して読むと、データのすべての値、列の役割（直した印も）、入力欄の設定と計算に使った設定、目盛、比べる組み合わせが同じになること（SC-004、受け入れ条件 1、2）。`formatVersion` を 2 にして知らない項目を足したファイルを開け、新しい版の知らせが出ること、必須でない項目を消したファイルを既定の値で開けること、ZIP でない・`manifest.json` がない・`files` にあるファイルがない・データの CSV が読めない、のそれぞれで開かずに理由を返すこと、`kind` と拡張子が違えば `kind` に従って知らせること、ZIP の中の CSV を取り出して `CsvImporter` で読めること（受け入れ条件 5〜7）
-- [ ] T099 [P] [US5] `UnitTests/ViewModels/WorkspaceSaveLoadTests.cs` を書く。作業全体のファイルを開くと今の作業が置き換わり、解析ごとのファイルを開くと加わること（Id が重なれば振り直す。受け入れ条件 3）、作業全体の中の 1 つの解析を解析ごとのファイルに保存できること（受け入れ条件 4）、英語の画面で保存したファイルを日本語の画面で開けること（逆も。User Story 7 の受け入れ条件 4）
-- [ ] T100 [P] [US5] `UnitTests/ViewModels/UnsavedChangesTests.cs` を書く（FR-039a、ADR-014）。解析の中の変更（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）で `AnalysisInstance.IsDirty` が true になり、その解析を `.tpcva` に保存するか作業全体を保存すると false になること。作業全体の変更（タブを開く・閉じる、タブに CSV を読み込む・置き換える、列の役割を直す。ADR-016）で `IsWorkspaceDirty` が true になり、作業全体の保存でだけ false になること。入力欄を元の値に戻すと変更なしになること。閉じる・作業全体のファイルを開く操作で、`HasUnsavedChanges` が false なら確かめず、true なら確認を求め、「保存して閉じる」（名前がなければ保存先を選ぶ。取り消し・失敗なら閉じない）、「保存しないで閉じる」、「キャンセル」のとおりに動くこと、確認に保存していない解析の名前とデータのファイル名が並ぶこと（受け入れ条件 8〜10）
-- [ ] T101 [P] [US5] `E2ETests/UserStory5Tests.cs` を書く。CSV を開いて解析の設定を変えたまま主の窓を閉じると `UnsavedChangesDialog` が出て、`UnsavedChangesDialog.Cancel` で閉じないこと
+- [X] T097 [P] [US5] `UnitTests/Data/DataCsvWriterTests.cs` を書く。[contracts/data-csv.md](contracts/data-csv.md)「アプリが書くデータの CSV」の形で書いた CSV を `CsvImporter` で読むと、すべての値（`Decimal` は `G17` で往復、`Hex`、`Time`）が同じになること。説明行が日本語でも英語でも読め、日本語の項目名が化けずに列の役割が見分けられること（UTF-8 の BOM で UTF-8 と判定されること。状態のファイルの ZIP から取り出したファイルをそのまま読む場合も含む。FR-041）
+- [X] T098 [P] [US5] `UnitTests/Persistence/StateFileTests.cs` を書く（[contracts/state-file.md](contracts/state-file.md)）。比べる組は、主のタブと相手のタブ、比べ方、横軸のずらし量で持つ（ADR-018。比べている主のタブの解析ごとのファイルには、相手の解析とデータも入る）。作業全体（3 つのデータ、真円精度と直線精度のタブ、直線精度で比べている）と解析ごと（比べている直線精度）を保存して読むと、データのすべての値、列の役割（直した印も）、入力欄の設定と計算に使った設定、目盛、比べる組み合わせが同じになること（SC-004、受け入れ条件 1、2）。`formatVersion` を 2 にして知らない項目を足したファイルを開け、新しい版の知らせが出ること、必須でない項目を消したファイルを既定の値で開けること、ZIP でない・`manifest.json` がない・`files` にあるファイルがない・データの CSV が読めない、のそれぞれで開かずに理由を返すこと、`kind` と拡張子が違えば `kind` に従って知らせること、ZIP の中の CSV を取り出して `CsvImporter` で読めること（受け入れ条件 5〜7）
+- [X] T099 [P] [US5] `UnitTests/ViewModels/WorkspaceSaveLoadTests.cs` を書く。作業全体のファイルを開くと今の作業が置き換わり、解析ごとのファイルを開くと加わること（Id が重なれば振り直す。受け入れ条件 3）、作業全体の中の 1 つの解析を解析ごとのファイルに保存できること（受け入れ条件 4）、英語の画面で保存したファイルを日本語の画面で開けること（逆も。User Story 7 の受け入れ条件 4）
+- [X] T100 [P] [US5] `UnitTests/ViewModels/UnsavedChangesTests.cs` を書く（FR-039a、ADR-014）。解析の中の変更（入力欄、計算に使った設定、目盛、比べる組み合わせ、解析に使う列）で `AnalysisInstance.IsDirty` が true になり、その解析を `.tpcva` に保存するか作業全体を保存すると false になること。作業全体の変更（タブを開く・閉じる、タブに CSV を読み込む・置き換える、列の役割を直す。ADR-016）で `IsWorkspaceDirty` が true になり、作業全体の保存でだけ false になること。入力欄を元の値に戻すと変更なしになること。閉じる・作業全体のファイルを開く操作で、`HasUnsavedChanges` が false なら確かめず、true なら確認を求め、「保存して閉じる」（名前がなければ保存先を選ぶ。取り消し・失敗なら閉じない）、「保存しないで閉じる」、「キャンセル」のとおりに動くこと、確認に保存していない解析の名前とデータのファイル名が並ぶこと（受け入れ条件 8〜10）
+- [X] T101 [P] [US5] `E2ETests/UserStory5Tests.cs` を書く。CSV を開いて解析の設定を変えたまま主の窓を閉じると `UnsavedChangesDialog` が出て、`UnsavedChangesDialog.Cancel` で閉じないこと
 
 ### Implementation for User Story 5
 
-- [ ] T102 [US5] `Data/Csv/DataCsvWriter.cs` を作る（64ch 形式の説明行を列の役割から作る、`G17`、HEX は 8 桁の大文字、TIM は `yyyy/MM/dd HH:mm:ss`、区切り ` , `、CRLF、UTF-8（**BOM 付き**。読み込みの規則で UTF-8 と判定されるため。contracts/data-csv.md））。T097 を通す
-- [ ] T103 [US5] `Persistence/StateFile/Manifest.cs`、`SessionDocument.cs`（データ、解析、比べる組み合わせ、目盛の DTO。解析の設定は `JsonElement`）、`StateFileWriter.cs`、`StateFileReader.cs` を作る。ZIP は `System.IO.Compression`、JSON は System.Text.Json、数値は `G17`。版の扱い（知らない項目を読み飛ばす、足りない項目を既定で補う、新しい版の知らせ）と壊れたファイルの検査は contracts/state-file.md のとおり。T098 を通す
-- [ ] T104 [US5] 各モジュール（`ServoResponseModule.cs`、`CircularityModule.cs`、`LinearityModule.cs`）に `SaveSettings` / `LoadSettings`（入力欄の設定、計算に使った設定、目盛）を書く
-- [ ] T105 [US5] `ViewModels/Shell/WorkspaceMapper.cs` を作る（Workspace ↔ `SessionDocument`。作業全体はすべて、解析ごとは 1 つの解析とそのデータ。結果は保存せず、開いたら計算に使った設定で計算し直す。data-model §5）。`MainViewModel.cs` に「作業全体を開く・保存」「解析ごとのファイルを開く・保存」のコマンドを足す。T099 を通す
-- [ ] T106 [US5] 保存していない変更を数える処理を作る。`ViewModels/Shell/MainViewModel.cs` に `IsWorkspaceDirty` と `HasUnsavedChanges`、`AnalysisViewModelBase.cs` に `IsDirty` と `LastSavedSnapshot`（比べにくいときは変更ありのまま）を足し、保存したあとに印を消す（data-model §3、§5）
-- [ ] T107 [US5] `ViewModels/Shell/UnsavedChangesViewModel.cs` と、閉じる・作業全体のファイルを開く操作での確認の流れ（data-model §3「閉じるときの確認」）を作る。T100 を通す
-- [ ] T108 [US5] `App/Views/UnsavedChangesDialog.xaml`（`UnsavedChangesDialog.*`）を作り、`App/MainWindow.xaml.cs` の `Closing` で確認の流れを呼ぶ。ファイルを選ぶ画面（`.tpcvw`、`.tpcva` のフィルター）を `App/Services/FileDialogService.cs` に作り、ViewModel からはインターフェイスで呼ぶ。T101 を通す
-- [ ] T109 [US5] User Story 5 で使う文字列（ファイルの種類、保存・開くのメニュー、確認の画面、壊れたファイル・新しい版の知らせ）を 2 つの resx に足す
-- [ ] T110 [US5] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 5 を確かめる
+- [X] T102 [US5] `Data/Csv/DataCsvWriter.cs` を作る（64ch 形式の説明行を列の役割から作る、`G17`、HEX は 8 桁の大文字、TIM は `yyyy/MM/dd HH:mm:ss`、区切り ` , `、CRLF、UTF-8（**BOM 付き**。読み込みの規則で UTF-8 と判定されるため。contracts/data-csv.md））。T097 を通す
+- [X] T103 [US5] `Persistence/StateFile/Manifest.cs`、`SessionDocument.cs`（データ、解析、比べる組み合わせ、目盛の DTO。解析の設定は `JsonElement`）、`StateFileWriter.cs`、`StateFileReader.cs` を作る。ZIP は `System.IO.Compression`、JSON は System.Text.Json、数値は `G17`。版の扱い（知らない項目を読み飛ばす、足りない項目を既定で補う、新しい版の知らせ）と壊れたファイルの検査は contracts/state-file.md のとおり。T098 を通す
+- [X] T104 [US5] 各モジュール（`ServoResponseModule.cs`、`CircularityModule.cs`、`LinearityModule.cs`）に `SaveSettings` / `LoadSettings`（入力欄の設定、計算に使った設定、目盛）を書く
+- [X] T105 [US5] `ViewModels/Shell/WorkspaceMapper.cs` を作る（Workspace ↔ `SessionDocument`。作業全体はすべて、解析ごとは 1 つの解析とそのデータ。結果は保存せず、開いたら計算に使った設定で計算し直す。data-model §5）。`MainViewModel.cs` に「作業全体を開く・保存」「解析ごとのファイルを開く・保存」のコマンドを足す。T099 を通す
+- [X] T106 [US5] 保存していない変更を数える処理を作る。`ViewModels/Shell/MainViewModel.cs` に `IsWorkspaceDirty` と `HasUnsavedChanges`、`AnalysisViewModelBase.cs` に `IsDirty` と `LastSavedSnapshot`（比べにくいときは変更ありのまま）を足し、保存したあとに印を消す（data-model §3、§5）
+- [X] T107 [US5] `ViewModels/Shell/UnsavedChangesViewModel.cs` と、閉じる・作業全体のファイルを開く操作での確認の流れ（data-model §3「閉じるときの確認」）を作る。T100 を通す
+- [X] T108 [US5] `App/Views/UnsavedChangesDialog.xaml`（`UnsavedChangesDialog.*`）を作り、`App/MainWindow.xaml.cs` の `Closing` で確認の流れを呼ぶ。ファイルを選ぶ画面（`.tpcvw`、`.tpcva` のフィルター）を `App/Services/FileDialogService.cs` に作り、ViewModel からはインターフェイスで呼ぶ。T101 を通す
+- [X] T109 [US5] User Story 5 で使う文字列（ファイルの種類、保存・開くのメニュー、確認の画面、壊れたファイル・新しい版の知らせ）を 2 つの resx に足す
+- [X] T110 [US5] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 5 を確かめる（2026-12-03 Shunsuke が確かめた。気づいた点は [2026-12-01_spec001-mvp-review.md](../../docs/02_design/discussions/2026-12-01_spec001-mvp-review.md) の #35、#36。Phase 7b で直す）
 
 **Checkpoint**: 作業を保存して続きから再開でき、保存し忘れを防げる
+
+---
+
+## Phase 7b: 保存の操作の作り直し（MVP の確認 #35〜#37）
+
+**Goal**: 解析ごとの保存をタブの中（帯のボタンとタブの見出しの右クリック）に移し、作業全体も解析ごとも「上書き保存」と「名前を付けて保存」に分ける。保存していないタブの見出しに「*」を付け、作業全体のファイルの名前を窓のタイトルに出す。メニューと保存のボタンにアイコンを付け、「開く」と「保存」を見分けやすくする（FR-039、FR-039a。[contracts/ui-automation.md](contracts/ui-automation.md)、[data-model.md](data-model.md) の `AnalysisInstance.FilePath`。spec は操作の置き場所と分け方を決めていないので ADR は書かない）
+
+**Independent Test**: タブの中の「保存」で解析ごとのファイルに保存したあと、設定を変えてもう一度「保存」を押すと、保存先を聞かずに同じファイルに上書きされる。「名前を付けて保存」では別のファイルに保存でき、以後の上書き保存はそのファイルになる。作業全体も Ctrl+S／Ctrl+Shift+S で同じように動く
+
+### Tests for Phase 7b ⚠️
+
+- [X] T176 [P] [US5] `UnitTests/ViewModels/SaveCommandsTests.cs` を書く。作業全体: 上書き保存は、名前がなければ保存先を選び（取り消せば保存しない）、あれば選ばずにそのファイルに書くこと、名前を付けて保存はいつも保存先を選び、以後の上書き保存の先と窓のタイトル（`MainViewModel.WindowTitle`。ファイル名と、変更があれば「*」）が変わること、作業全体のファイルを開くと上書き保存の先がそのファイルになること。解析ごと: タブごとに保存先（`AnalysisTabViewModel.FilePath`）を覚え、上書き保存はそこに書き、なければ保存先を選ぶこと、名前を付けて保存で保存先が変わること、解析ごとのファイルを開いてできたタブ（比べる組なら主のタブだけ）は開いたファイルを保存先に持ち、作業全体のファイルから開いたタブ・新しいタブ・比べる相手として一緒に入っていたタブは持たないこと、タブの見出し（`DisplayHeader`。比べる相手の一覧や確認の画面に使う `Header` には付けない）が変更のあるときだけ「*」で終わること
+- [X] T177 [P] [US5] `E2ETests/UserStory5Tests.cs` に足す。`Menu.File` に `Menu.File.SaveAnalysis` がなく、`Menu.File.SaveWorkspace` と `Menu.File.SaveWorkspaceAs` があること、タブの中に `Analysis.Save` と `Analysis.SaveAs` があること、解析の設定を変えるとタブの見出しが「*」で終わること
+
+### Implementation for Phase 7b
+
+- [X] T178 [US5] `ViewModels/Shell/MainViewModel.cs` の保存のコマンドを分ける（`SaveWorkspaceCommand`（上書き）、`SaveWorkspaceAsCommand`、タブを引数に取る `SaveAnalysisCommand`（上書き）と `SaveAnalysisAsCommand`）。`AnalysisTabViewModel` に `FilePath` を足し、解析ごとのファイルを開いたとき・保存したときに入れる。`WindowTitle` を足す。タブに変更の印を付けた見出し（`DisplayHeader`）を足す。T176 を通す
+- [X] T179 [US5] 画面を直す。`App/MainWindow.xaml` の「ファイル」メニューから「解析を保存」を消し、「作業全体に名前を付けて保存…」を足す。Ctrl+S／Ctrl+Shift+S を作業全体の保存に結び付ける。窓のタイトル（`TitleBar` と `Title`）を `WindowTitle` に結び付ける。タブの中の上の帯（「CSV を開く」の近く）に `Analysis.Save`、`Analysis.SaveAs` のボタンを、タブの見出しに右クリックのメニュー（`Tab.Menu.Save`、`Tab.Menu.SaveAs`）を足す。MVP の確認 #37: 「ファイル」メニューの項目とタブの中の保存のボタン・右クリックのメニューに、WPF UI の `SymbolIcon` でアイコンを付ける（開く: 開いたフォルダー、CSV を開く: 表の書類、上書き保存: フロッピー、名前を付けて保存: フロッピーと鉛筆、終了: 扉と矢印（SignOut24。ArrowExit24 と Door24 は、WPF UI の名前の一覧にはあるがフォントに絵がなく、正しく描かれない）。タブの中の「CSV を開く」のボタンにも、保存のボタンと見分けられるよう表の書類のアイコンを付ける。「開く」と「保存」は形の違うアイコンにし、メニューとボタンで同じものを使う）。「ファイル」メニューは区切り線で「開く」の組と「保存」の組に分ける。T177 を通す
+- [X] T180 [US5] Phase 7b で使う文字列（メニューとボタンの名前、窓のタイトルの書き方）を 2 つの resx に足し、使わなくなった `Menu_File_SaveAnalysis` を消す
+- [X] T181 [US5] 人が通常の exe を起動して、quickstart.md「人が画面で確かめる」の 5 のうち、保存の操作を確かめ直す（2026-12-22 Shunsuke が確かめた。終了のアイコンは、初めの ArrowExit24 が正しく描かれなかったので SignOut24 に替え、替えたあとも確かめた）
+
+**Checkpoint**: どのタブを、どのファイルに保存するかが画面から分かり、上書きと別名での保存を使い分けられる。「開く」と「保存」をアイコンで見分けられる
 
 ---
 

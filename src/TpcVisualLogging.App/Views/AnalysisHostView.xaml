@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:TpcVisualLogging.Localization;assembly=TpcVisualLogging.Localization"
              xmlns:comp="clr-namespace:TpcVisualLogging.App.Composition"
-             xmlns:views="clr-namespace:TpcVisualLogging.App.Views">
+             xmlns:views="clr-namespace:TpcVisualLogging.App.Views"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
   <!--
     解析のタブの中身（T085。ADR-008 の案 E、ADR-016、FR-032〜FR-034）。DataContext は AnalysisTabViewModel。
     - 1 つのデータ: 解析のグラフを広く出す。
@@ -98,10 +99,38 @@
 
         <!-- データ（「CSV を開く」はこのタブのデータだけ。右のデータは相手のタブで開き直す） -->
         <TextBlock Style="{StaticResource BandHeader}" Text="{x:Static loc:Strings.DatasetList_Header}" />
-        <Button AutomationProperties.AutomationId="Analysis.OpenCsv" Content="{x:Static loc:Strings.Analysis_OpenCsv}"
+        <Button AutomationProperties.AutomationId="Analysis.OpenCsv" AutomationProperties.Name="{x:Static loc:Strings.Analysis_OpenCsv}"
                 Command="{Binding DataContext.OpenCsvCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                 HorizontalAlignment="Stretch" Padding="8,4"
-                Visibility="{Binding Comparison.IsRightShown, Converter={StaticResource InverseBoolToVisibility}, FallbackValue=Visible}" />
+                Visibility="{Binding Comparison.IsRightShown, Converter={StaticResource InverseBoolToVisibility}, FallbackValue=Visible}">
+          <!-- 保存のボタンと見分けやすいよう、「ファイル」メニューの「CSV を開く」と同じアイコンを付ける（MVP の確認 #37） -->
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="DocumentTable24" Margin="0,0,6,0" />
+            <TextBlock Text="{x:Static loc:Strings.Analysis_OpenCsv}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <!--
+          この解析を解析ごとのファイル（.tpcva）に保存する（MVP の確認 #35〜#37）。上書き保存と名前を付けて保存。
+          比べている主のタブなら、相手の解析とデータも入る。アイコンは「ファイル」メニューの保存と同じ
+        -->
+        <UniformGrid Columns="2" Margin="0,4,0,0">
+          <Button AutomationProperties.AutomationId="Analysis.Save" AutomationProperties.Name="{x:Static loc:Strings.Analysis_Save}" ToolTip="{x:Static loc:Strings.Analysis_SaveTip}"
+                  Command="{Binding DataContext.SaveAnalysisCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                  CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="8,4" Margin="0,0,2,0">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="Save24" Margin="0,0,6,0" />
+              <TextBlock Text="{x:Static loc:Strings.Analysis_Save}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button AutomationProperties.AutomationId="Analysis.SaveAs" AutomationProperties.Name="{x:Static loc:Strings.Analysis_SaveAs}" ToolTip="{x:Static loc:Strings.Analysis_SaveAsTip}"
+                  Command="{Binding DataContext.SaveAnalysisAsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                  CommandParameter="{Binding}" HorizontalAlignment="Stretch" Padding="8,4" Margin="2,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="SaveEdit24" Margin="0,0,6,0" />
+              <TextBlock Text="{x:Static loc:Strings.Analysis_SaveAs}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </UniformGrid>
         <views:DataPanel DataContext="{Binding BandViewModel}" />
 
         <!-- 解析の設定 -->

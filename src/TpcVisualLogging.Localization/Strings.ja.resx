@@ -531,4 +531,127 @@
   <data name="Compare_OffsetDownTip" xml:space="preserve">
     <value>1 刻み（1 点ぶん）減らします。</value>
   </data>
+  <data name="Menu_File_OpenWorkspace" xml:space="preserve">
+    <value>作業全体のファイルを開く...</value>
+  </data>
+  <data name="Menu_File_OpenAnalysis" xml:space="preserve">
+    <value>解析ごとのファイルを開く...</value>
+  </data>
+  <data name="Menu_File_SaveWorkspace" xml:space="preserve">
+    <value>作業全体を上書き保存</value>
+  </data>
+  <data name="Menu_File_SaveWorkspaceAs" xml:space="preserve">
+    <value>作業全体に名前を付けて保存...</value>
+  </data>
+  <data name="Analysis_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Analysis_SaveAs" xml:space="preserve">
+    <value>名前を付けて保存...</value>
+  </data>
+  <data name="Analysis_SaveTip" xml:space="preserve">
+    <value>この解析を解析ごとのファイル（.tpcva）に上書き保存します。まだ保存していなければ、保存先を選びます。</value>
+  </data>
+  <data name="Analysis_SaveAsTip" xml:space="preserve">
+    <value>この解析を、名前を付けて解析ごとのファイル（.tpcva）に保存します。</value>
+  </data>
+  <data name="Tab_Menu_Save" xml:space="preserve">
+    <value>この解析を上書き保存</value>
+  </data>
+  <data name="Tab_Menu_SaveAs" xml:space="preserve">
+    <value>この解析に名前を付けて保存...</value>
+  </data>
+  <data name="WindowTitle_Untitled" xml:space="preserve">
+    <value>無題</value>
+  </data>
+  <data name="WindowTitle_Format" xml:space="preserve">
+    <value>{0}{1} - {2}</value>
+  </data>
+  <data name="FileFilter_Workspace" xml:space="preserve">
+    <value>作業全体のファイル (*.tpcvw)|*.tpcvw|すべてのファイル (*.*)|*.*</value>
+  </data>
+  <data name="FileFilter_Analysis" xml:space="preserve">
+    <value>解析ごとのファイル (*.tpcva)|*.tpcva|すべてのファイル (*.*)|*.*</value>
+  </data>
+  <data name="Unsaved_Title" xml:space="preserve">
+    <value>保存していない変更</value>
+  </data>
+  <data name="Unsaved_Message_Close" xml:space="preserve">
+    <value>保存していない変更があります。閉じる前に作業全体を保存しますか？</value>
+  </data>
+  <data name="Unsaved_Message_Open" xml:space="preserve">
+    <value>保存していない変更があります。作業全体のファイルを開くと、今の作業は置き換わります。先に作業全体を保存しますか？</value>
+  </data>
+  <data name="Unsaved_SaveAndClose" xml:space="preserve">
+    <value>保存して閉じる</value>
+  </data>
+  <data name="Unsaved_SaveAndOpen" xml:space="preserve">
+    <value>保存して開く</value>
+  </data>
+  <data name="Unsaved_DiscardAndClose" xml:space="preserve">
+    <value>保存しないで閉じる</value>
+  </data>
+  <data name="Unsaved_DiscardAndOpen" xml:space="preserve">
+    <value>保存しないで開く</value>
+  </data>
+  <data name="Unsaved_WorkspaceChanges" xml:space="preserve">
+    <value>作業全体の変更（タブを開く・閉じる、データの読み込み、列の役割の手直し）</value>
+  </data>
+  <data name="StateFile_SaveFailed_Title" xml:space="preserve">
+    <value>保存できません</value>
+  </data>
+  <data name="StateFile_SaveFailed" xml:space="preserve">
+    <value>{0} を保存できませんでした。{1}</value>
+  </data>
+  <data name="StateFile_OpenFailed_Title" xml:space="preserve">
+    <value>開けません</value>
+  </data>
+  <data name="StateFile_OpenFailed" xml:space="preserve">
+    <value>{0} を開けませんでした。何も開いていません。</value>
+  </data>
+  <data name="StateFile_Error_Unreadable" xml:space="preserve">
+    <value>ファイルを読めません: {0}</value>
+  </data>
+  <data name="StateFile_Error_NotZip" xml:space="preserve">
+    <value>状態のファイルではありません（ZIP として読めません）。</value>
+  </data>
+  <data name="StateFile_Error_MissingManifest" xml:space="preserve">
+    <value>ファイルの中に manifest.json がありません。</value>
+  </data>
+  <data name="StateFile_Error_InvalidManifest" xml:space="preserve">
+    <value>manifest.json が読めないか、必須の項目がありません。</value>
+  </data>
+  <data name="StateFile_Error_MissingFile" xml:space="preserve">
+    <value>ファイルの中に次のものがありません: {0}</value>
+  </data>
+  <data name="StateFile_Error_InvalidSession" xml:space="preserve">
+    <value>session.json が読めないか、中身が合いません。</value>
+  </data>
+  <data name="StateFile_Error_InvalidData" xml:space="preserve">
+    <value>ファイルの中のデータを読み込めません: {0}</value>
+  </data>
+  <data name="StateFile_Notice_Title" xml:space="preserve">
+    <value>開いたときの知らせ</value>
+  </data>
+  <data name="StateFile_Notice" xml:space="preserve">
+    <value>{0} を開きました。</value>
+  </data>
+  <data name="StateFile_NewerVersion" xml:space="preserve">
+    <value>新しい版のアプリで保存されたため、一部の情報が使われていません。</value>
+  </data>
+  <data name="StateFile_KindMismatch" xml:space="preserve">
+    <value>ファイルの種類が拡張子と違います: {0} を{1}として開きました。</value>
+  </data>
+  <data name="StateFile_Kind_Workspace" xml:space="preserve">
+    <value>作業全体のファイル</value>
+  </data>
+  <data name="StateFile_Kind_Analysis" xml:space="preserve">
+    <value>解析ごとのファイル</value>
+  </data>
+  <data name="StateFile_UnknownAnalysis" xml:space="preserve">
+    <value>このアプリの知らない解析は開いていません: {0}</value>
+  </data>
+  <data name="StateFile_CompareNotRestored" xml:space="preserve">
+    <value>比べる組を戻せませんでした: {0}</value>
+  </data>
 </root>

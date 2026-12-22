@@ -107,6 +107,22 @@ namespace TpcVisualLogging.UnitTests.ViewModels
         public ColumnRequirement Columns { get; } = new ColumnRequirement(new[] { "A" });
 
         public AnalysisViewModelBase CreateViewModel(AnalysisContext context) => new FakeAnalysisViewModel(context, Columns);
+
+        public System.Text.Json.JsonElement SaveSettings(AnalysisViewModelBase vm)
+        {
+            var f = (FakeAnalysisViewModel)vm;
+            return SettingsJson.Build(
+                w => SettingsJson.WriteNumber(w, "factor", f.Factor),
+                f.AppliedSettings == null ? null : w => SettingsJson.WriteNumber(w, "factor", f.AppliedSettings.Factor));
+        }
+
+        public void LoadSettings(AnalysisViewModelBase vm, System.Text.Json.JsonElement settings)
+        {
+            var f = (FakeAnalysisViewModel)vm;
+            f.Factor = SettingsJson.Number(SettingsJson.Input(settings), "factor") ?? 1;
+            var applied = SettingsJson.Number(SettingsJson.Applied(settings), "factor");
+            f.SetAppliedToRestore(applied.HasValue ? new FakeSettings(applied.Value) : null);
+        }
     }
 
     internal static class FakeData

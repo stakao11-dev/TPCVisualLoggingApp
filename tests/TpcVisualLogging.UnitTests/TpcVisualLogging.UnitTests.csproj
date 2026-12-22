@@ -17,6 +17,9 @@
   <ItemGroup>
     <!-- 画像の比較（ADR-013。当面は自前の比較） -->
     <Reference Include="System.Drawing" />
+    <!-- 状態のファイル（ZIP）の中身を確かめる（US5） -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\TpcVisualLogging.Data\TpcVisualLogging.Data.csproj" />

@@ -57,7 +57,7 @@ namespace TpcVisualLogging.App.Composition
             EncodingSetup.Register();
             var registry = AnalysisModuleRegistry.Discover(typeof(MainViewModel).Assembly);
             var dialogs = new Services.AppDialogs();
-            return new MainViewModel(registry, dialogs, dialogs, confirm: dialogs);
+            return new MainViewModel(registry, new Services.FileDialogService(), dialogs, confirm: dialogs, unsaved: dialogs);
         }
 
         /// <summary>

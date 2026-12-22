@@ -531,4 +531,127 @@
   <data name="Compare_OffsetDownTip" xml:space="preserve">
     <value>Decrease by 1 step (1 point).</value>
   </data>
+  <data name="Menu_File_OpenWorkspace" xml:space="preserve">
+    <value>Open workspace file...</value>
+  </data>
+  <data name="Menu_File_OpenAnalysis" xml:space="preserve">
+    <value>Open analysis file...</value>
+  </data>
+  <data name="Menu_File_SaveWorkspace" xml:space="preserve">
+    <value>Save workspace</value>
+  </data>
+  <data name="Menu_File_SaveWorkspaceAs" xml:space="preserve">
+    <value>Save workspace as...</value>
+  </data>
+  <data name="Analysis_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Analysis_SaveAs" xml:space="preserve">
+    <value>Save as...</value>
+  </data>
+  <data name="Analysis_SaveTip" xml:space="preserve">
+    <value>Save this analysis to its analysis file (.tpcva). If it has not been saved yet, choose where to save it.</value>
+  </data>
+  <data name="Analysis_SaveAsTip" xml:space="preserve">
+    <value>Save this analysis to a new analysis file (.tpcva).</value>
+  </data>
+  <data name="Tab_Menu_Save" xml:space="preserve">
+    <value>Save this analysis</value>
+  </data>
+  <data name="Tab_Menu_SaveAs" xml:space="preserve">
+    <value>Save this analysis as...</value>
+  </data>
+  <data name="WindowTitle_Untitled" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="WindowTitle_Format" xml:space="preserve">
+    <value>{0}{1} - {2}</value>
+  </data>
+  <data name="FileFilter_Workspace" xml:space="preserve">
+    <value>Workspace files (*.tpcvw)|*.tpcvw|All files (*.*)|*.*</value>
+  </data>
+  <data name="FileFilter_Analysis" xml:space="preserve">
+    <value>Analysis files (*.tpcva)|*.tpcva|All files (*.*)|*.*</value>
+  </data>
+  <data name="Unsaved_Title" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="Unsaved_Message_Close" xml:space="preserve">
+    <value>There are unsaved changes. Save the workspace before closing?</value>
+  </data>
+  <data name="Unsaved_Message_Open" xml:space="preserve">
+    <value>There are unsaved changes. Opening the workspace file replaces the current work. Save the workspace first?</value>
+  </data>
+  <data name="Unsaved_SaveAndClose" xml:space="preserve">
+    <value>Save and close</value>
+  </data>
+  <data name="Unsaved_SaveAndOpen" xml:space="preserve">
+    <value>Save and open</value>
+  </data>
+  <data name="Unsaved_DiscardAndClose" xml:space="preserve">
+    <value>Close without saving</value>
+  </data>
+  <data name="Unsaved_DiscardAndOpen" xml:space="preserve">
+    <value>Open without saving</value>
+  </data>
+  <data name="Unsaved_WorkspaceChanges" xml:space="preserve">
+    <value>Workspace changes (tabs opened or closed, data loaded, column roles edited)</value>
+  </data>
+  <data name="StateFile_SaveFailed_Title" xml:space="preserve">
+    <value>Cannot save</value>
+  </data>
+  <data name="StateFile_SaveFailed" xml:space="preserve">
+    <value>Could not save {0}. {1}</value>
+  </data>
+  <data name="StateFile_OpenFailed_Title" xml:space="preserve">
+    <value>Cannot open</value>
+  </data>
+  <data name="StateFile_OpenFailed" xml:space="preserve">
+    <value>Could not open {0}. Nothing was opened.</value>
+  </data>
+  <data name="StateFile_Error_Unreadable" xml:space="preserve">
+    <value>The file cannot be read: {0}</value>
+  </data>
+  <data name="StateFile_Error_NotZip" xml:space="preserve">
+    <value>The file is not a state file (it cannot be read as a ZIP file).</value>
+  </data>
+  <data name="StateFile_Error_MissingManifest" xml:space="preserve">
+    <value>The file has no manifest.json.</value>
+  </data>
+  <data name="StateFile_Error_InvalidManifest" xml:space="preserve">
+    <value>manifest.json cannot be read, or a required item is missing.</value>
+  </data>
+  <data name="StateFile_Error_MissingFile" xml:space="preserve">
+    <value>A file listed in the state file is missing: {0}</value>
+  </data>
+  <data name="StateFile_Error_InvalidSession" xml:space="preserve">
+    <value>session.json cannot be read, or its contents do not match.</value>
+  </data>
+  <data name="StateFile_Error_InvalidData" xml:space="preserve">
+    <value>The data in the file cannot be read: {0}</value>
+  </data>
+  <data name="StateFile_Notice_Title" xml:space="preserve">
+    <value>Opened with notes</value>
+  </data>
+  <data name="StateFile_Notice" xml:space="preserve">
+    <value>Opened {0}.</value>
+  </data>
+  <data name="StateFile_NewerVersion" xml:space="preserve">
+    <value>This file was saved by a newer version of the app, so some information is not used.</value>
+  </data>
+  <data name="StateFile_KindMismatch" xml:space="preserve">
+    <value>The file type differs from the extension: {0} was opened as {1}.</value>
+  </data>
+  <data name="StateFile_Kind_Workspace" xml:space="preserve">
+    <value>a workspace file</value>
+  </data>
+  <data name="StateFile_Kind_Analysis" xml:space="preserve">
+    <value>an analysis file</value>
+  </data>
+  <data name="StateFile_UnknownAnalysis" xml:space="preserve">
+    <value>An analysis this app does not know was not opened: {0}</value>
+  </data>
+  <data name="StateFile_CompareNotRestored" xml:space="preserve">
+    <value>The comparison could not be restored: {0}</value>
+  </data>
 </root>

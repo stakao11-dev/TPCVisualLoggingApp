@@ -97,6 +97,12 @@ namespace TpcVisualLogging.ViewModels.Hosting
         /// <summary>相手のタブのデータが置き換えられた（比べるのをやめる。FR-032）。</summary>
         public event EventHandler? SecondaryDatasetReplaced;
 
+        /// <summary>
+        /// 相手のタブの、比べる前の自分の目盛（比べている間は主の目盛を使うので、相手のタブの目盛はここにある）。
+        /// 状態のファイルには、相手のタブの目盛としてこれを書く（比べるのをやめたら戻る目盛。ADR-018）。
+        /// </summary>
+        public ScaleState SecondaryOwnScale => _secondaryOwnScale;
+
         /// <summary>主のタブの解析（左）。</summary>
         public AnalysisViewModelBase Primary { get; }
 
